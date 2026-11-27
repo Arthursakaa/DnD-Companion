@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCR-P01 Player Character Dashboard — Expanded Screen Prototype (Dark &amp; Light · v0.3 Tokens)</title>
+  <style>
+    /* ==========================================================================
+       Canonical Design Tokens — docs/design/design.md (v0.3)
+       Scoped strictly to SCR-P01 & Shared M3 Shell (Dark + Light Themes)
+       ========================================================================== */
+    :root {
+      --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+      --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+
+      --radius-xs: 4px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+
+      --touch-min: 48px;
+      --border-subtle: 1px solid var(--color-outline-variant);
+      --border-interactive: 1.5px solid var(--color-outline);
+
+      --canvas-bg: #08090f;
+      --canvas-card: #121521;
+      --canvas-border: #2a3045;
+      --canvas-ink: #eef0f6;
+      --canvas-muted: #9da4b8;
+    }
+
+    .theme-dark {
+      --color-bg: #0D0F18;
+      --color-surface: #141724;
+      --color-surface-container-low: #181B2A;
+      --color-surface-container: #1C2031;
+      --color-surface-container-high: #24293E;
+      --color-on-surface: #F2EDE2;
+      --color-on-surface-variant: #B5B0A4;
+
+      --color-primary: #8E9EFF;
+      --color-on-primary: #0B123B;
+      --color-primary-container: #293366;
+      --color-on-primary-container: #E0E4FF;
+
+      --color-secondary: #E8BA55;
+      --color-on-secondary: #211703;
+      --color-secondary-container: #4A3710;
+      --color-on-secondary-container: #FCE7B2;
+
+      --color-tertiary: #52D6C8;
+      --color-on-tertiary: #04201D;
+      --color-tertiary-container: #123D3B;
+      --color-on-tertiary-container: #B9F4EC;
+
+      --color-outline: #7A7B8C;
+      --color-outline-variant: #32374D;
+
+      --color-error: #F87171;
+      --color-error-container: #5C141A;
+      --color-on-error-container: #FFDAD6;
+      --color-hp-healthy: #4ADE80;
+      --color-hp-bloodied: #FBBF24;
+      --color-hp-critical: #F87171;
+
+      --hero-cloak: #293366;
+      --hero-tunic: #1C2031;
+      --hero-trim: #E8BA55;
+      --hero-line: #F2EDE2;
+      --hero-accent: #52D6C8;
+      --stage-backdrop: radial-gradient(circle at 50% 42%, #24293E 0%, #171A29 74%);
+    }
+
+    .theme-light {
+      --color-bg: #F5F2EA;
+      --color-surface: #FCFBF7;
+      --color-surface-container-low: #F1ECE1;
+      --color-surface-container: #EDE8DC;
+      --color-surface-container-high: #E3DDD0;
+      --color-on-surface: #17151C;
+      --color-on-surface-variant: #524E48;
+
+      --color-primary: #3B4CCA;
+      --color-on-primary: #FFFFFF;
+      --color-primary-container: #E0E5FF;
+      --color-on-primary-container: #131C5E;
+
+      --color-secondary: #7D5307;
+      --color-on-secondary: #FFFFFF;
+      --color-secondary-container: #FCECC7;
+      --color-on-secondary-container: #3B2500;
+
+      --color-tertiary: #0C6B63;
+      --color-on-tertiary: #FFFFFF;
+      --color-tertiary-container: #CEEEEA;
+      --color-on-tertiary-container: #063733;
+
+      --color-outline: #756F65;
+      --color-outline-variant: #CFC8B8;
+
+      --color-error: #B91C1C;
+      --color-error-container: #FFDAD6;
+      --color-on-error-container: #410002;
+      --color-hp-healthy: #146C34;
+      --color-hp-bloodied: #9A4A06;
+      --color-hp-critical: #B91C1C;
+
+      --hero-cloak: #D8DFF8;
+      --hero-tunic: #E3DDD0;
+      --hero-trim: #7D5307;
+      --hero-line: #17151C;
+      --hero-accent: #0C6B63;
+      --stage-backdrop: radial-gradient(circle at 50% 42%, #FCFBF7 0%, #E7E1D3 78%);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: var(--space-6);
+      font-family: var(--font-body);
+      background: var(--canvas-bg);
+      color: var(--canvas-ink);
+      line-height: 1.4;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      text-align: inherit;
+    }
+
+    .doc-header {
+      max-width: 1180px;
+      margin: 0 auto 20px auto;
+      background: var(--canvas-card);
+      border: 1px solid var(--canvas-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-4) 20px;
+    }
+    .doc-header h1 {
+      margin: 0 0 6px 0;
+      font-family: var(--font-heading);
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      font-size: 12px;
+      color: var(--canvas-muted);
+    }
+    .doc-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--canvas-border);
+      background: #191d2d;
+      color: var(--canvas-ink);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .band-label {
+      max-width: 1180px;
+      margin: 0 auto 10px auto;
+      font-family: var(--font-heading);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #E8BA55;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .band-label span {
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--canvas-muted);
+    }
+
+    /* ==========================================================================
+       Tablet / Expanded Shell (>= 840dp)
+       ========================================================================== */
+    .tablet-frame {
+      max-width: 1180px;
+      min-height: 684px;
+      margin: 0 auto 28px auto;
+      background: var(--color-surface);
+      color: var(--color-on-surface);
+      border: 2px solid var(--color-outline);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .system-status-bar {
+      height: 24px;
+      padding: 0 20px;
+      background: var(--color-bg);
+      color: var(--color-on-surface-variant);
+      border-bottom: var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .shell-body {
+      flex: 1;
+      display: flex;
+      min-height: 656px;
+    }
+
+    /* M3 NavigationRail */
+    .nav-rail {
+      width: 84px;
+      border-right: var(--border-subtle);
+      background: var(--color-surface-container-low);
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .rail-btn {
+      width: 68px;
+      min-height: 52px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--color-on-surface-variant);
+      text-align: center;
+      border-radius: var(--radius-sm);
+    }
+    .rail-btn.active { color: var(--color-on-surface); }
+    .rail-pill {
+      width: 56px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rail-btn.active .rail-pill {
+      background: var(--color-primary-container);
+      color: var(--color-on-primary-container);
+    }
+    .rail-spacer { flex: 1; }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-app-bar {
+      min-height: 56px;
+      padding: var(--space-2) 18px;
+      background: var(--color-surface);
+      border-bottom: var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    .top-title {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--color-on-surface);
+    }
+    .top-sub {
+      font-size: 12px;
+      color: var(--color-on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: var(--radius-pill);
+      background: var(--color-tertiary);
+      display: inline-block;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-synced {
+      background: var(--color-tertiary-container);
+      color: var(--color-on-tertiary-container);
+    }
+    .pill-gold {
+      background: var(--color-secondary-container);
+      color: var(--color-on-secondary-container);
+    }
+    .pill-neutral {
+      background: var(--color-surface-container-high);
+      color: var(--color-on-surface-variant);
+    }
+
+    /* Two-Pane Split (~40% Showcase Left / ~60% Info Right) */
+    .two-pane {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 40% 60%;
+      min-height: 0;
+    }
+
+    .left-showcase-pane {
+      background: var(--color-bg);
+      border-right: var(--border-subtle);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .char-name-display {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.15;
+      color: var(--color-on-surface);
+    }
+    .char-sub {
+      font-size: 12.5px;
+      color: var(--color-on-surface-variant);
+      margin-top: 2px;
+    }
+    .char-level-accent {
+      color: var(--color-secondary);
+      font-weight: 700;
+    }
+
+    /* Priority 1: Dominant Full Body Stage + Priority 4: Secondary Flanking Slots */
+    .stage-center {
+      display: grid;
+      grid-template-columns: 68px 1fr 68px;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .slot-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+    }
+    .equip-slot {
+      min-height: 54px;
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-container-low);
+      border: 1px solid var(--color-outline-variant);
+      padding: 5px 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 2px;
+    }
+    .equip-slot-role {
+      font-size: 8px;
+      text-transform: uppercase;
+      color: var(--color-on-surface-variant);
+      letter-spacing: 0.3px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .equip-slot-icon {
+      color: var(--color-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .equip-slot-item {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--color-on-surface);
+      line-height: 1.1;
+    }
+
+    .fullbody-stage-lg {
+      height: 290px;
+      border-radius: var(--radius-lg);
+      background: var(--stage-backdrop);
+      border: var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stage-corner-svg {
+      position: absolute;
+      inset: 8px;
+      width: calc(100% - 16px);
+      height: calc(100% - 16px);
+      pointer-events: none;
+    }
+    .hero-figure-svg {
+      display: block;
+      position: relative;
+      z-index: 1;
+      flex-shrink: 0;
+    }
+
+    /* Priority 3: 3-Row Combat Vitals Below Stage */
+    .vitals-card {
+      background: var(--color-surface-container);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--color-on-surface);
+    }
+    .hp-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hp-bar-track {
+      height: 8px;
+      border-radius: var(--radius-xs);
+      background: var(--color-surface-container-high);
+      overflow: hidden;
+    }
+    .hp-bar-fill {
+      height: 100%;
+      width: 75%;
+      border-radius: var(--radius-xs);
+      background: var(--color-hp-healthy);
+    }
+    .vitals-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .vital-badge {
+      min-height: 30px;
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--color-surface-container-high);
+      color: var(--color-on-surface);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .vital-badge.temp-hp {
+      background: var(--color-tertiary-container);
+      color: var(--color-on-tertiary-container);
+    }
+    .cond-chip {
+      min-height: 30px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--color-surface-container-high);
+      border: var(--border-subtle);
+      color: var(--color-on-surface);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cond-chip.custom {
+      background: var(--color-secondary-container);
+      color: var(--color-on-secondary-container);
+      border-color: transparent;
+    }
+    .contextual-slot-note {
+      border: 1px dashed var(--color-outline-variant);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 11px;
+      color: var(--color-on-surface-variant);
+      background: var(--color-surface-container-low);
+    }
+
+    /* Right Pane: Character Information */
+    .right-info-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--color-surface);
+    }
+    .secondary-tabs {
+      display: flex;
+      border-bottom: var(--border-subtle);
+      background: var(--color-surface);
+      padding: 0 14px;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .secondary-tabs::-webkit-scrollbar { display: none; }
+    .sec-tab {
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-on-surface-variant);
+      border-bottom: 2.5px solid transparent;
+      white-space: nowrap;
+    }
+    .sec-tab.active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+
+    .right-scroll-content {
+      flex: 1;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 12.5px;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-heading);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: var(--color-on-surface-variant);
+    }
+    .abilities-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    .ability-tile {
+      border-radius: var(--radius-sm);
+      padding: 10px 6px;
+      text-align: center;
+      background: var(--color-surface-container);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ability-tile span:first-child { font-size: 10px; font-weight: 700; color: var(--color-on-surface-variant); }
+    .ability-tile strong { font-size: 18px; color: var(--color-on-surface); }
+    .ability-tile span:last-child { font-size: 11px; color: var(--color-on-surface-variant); }
+
+    .two-col-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .tonal-panel {
+      border-radius: var(--radius-md);
+      padding: 12px;
+      background: var(--color-surface-container-low);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tonal-list {
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-container);
+      overflow: hidden;
+    }
+    .tonal-row {
+      min-height: 38px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .tonal-row + .tonal-row {
+      border-top: var(--border-subtle);
+    }
+
+    .scope-notice-box {
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      background: var(--color-surface-container-low);
+      border-left: 3px solid var(--color-secondary);
+      font-size: 12px;
+      color: var(--color-on-surface-variant);
+    }
+    .cta-row {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: var(--border-subtle);
+    }
+    .cta-btn {
+      min-height: var(--touch-min);
+      border: 1.5px solid var(--color-primary);
+      border-radius: var(--radius-md);
+      padding: 10px 18px;
+      font-family: var(--font-heading);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--color-on-primary-container);
+      background: var(--color-primary-container);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 900px) {
+      .two-pane { grid-template-columns: 1fr; }
+      .abilities-row { grid-template-columns: repeat(3, 1fr); }
+      .two-col-cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="doc-header">
+    <h1>SCR-P01 Player Character Dashboard — Expanded Screen Prototype (Dark &amp; Light · v0.3 Tokens)</h1>
+    <div class="doc-meta">
+      <span class="doc-pill">Expanded Window (&ge; 840dp · NavigationRail + Two-Pane Showcase-Left / Info-Right)</span>
+      <span class="doc-pill">Modern Arcane · Obsidian &amp; Astral (Dark) + Moonlit Vellum (Light)</span>
+      <span class="doc-pill">Revision 2 Hierarchy Preserved · WCAG 2.2 AA Verified</span>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       DARK MODE — OBSIDIAN & ASTRAL
+       ====================================================================== -->
+  <div class="band-label">
+    Dark Mode — Obsidian &amp; Astral (Expanded &ge; 840dp)
+    <span>Dominant 266px Full-Body Showcase Left (~40%) · Tonal 5-Tab Stats View Right (~60%)</span>
+  </div>
+
+  <main class="tablet-frame theme-dark" id="expanded-dark">
+    <div class="system-status-bar">
+      <span>19:45 · Tablet / Landscape Expanded Viewport (&ge; 840dp)</span>
+      <span>Wi-Fi · Online · Supabase Realtime Connected</span>
+    </div>
+
+    <div class="shell-body">
+      <nav class="nav-rail" aria-label="Campaign Navigation Rail Dark">
+        <button type="button" class="rail-btn" title="Exit to Unified Home">
+          <span class="rail-pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+          <span>Campaigns</span>
+        </button>
+        <button type="button" class="rail-btn active" aria-current="page">
+          <span class="rail-pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.8 3.1-6 7-6s7 2.2 7 6"/></svg></span>
+          <span>Character</span>
+        </button>
+        <button type="button" class="rail-btn">
+          <span class="rail-pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/></svg></span>
+          <span>Combat</span>
+        </button>
+        <button type="button" class="rail-btn">
+          <span class="rail-pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v18"/><path d="M5 4h12l-2 4 2 4H5"/></svg></span>
+          <span>Campaign</span>
+        </button>
+        <div class="rail-spacer"></div>
+        <div class="rail-btn">
+          <span class="rail-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-tertiary)" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <span style="color:var(--color-tertiary);">Synced</span>
+        </div>
+      </nav>
+
+      <div class="main-area">
+        <header class="top-app-bar">
+          <div>
+            <div class="top-title">Curse of the Astral Spire — Lyra Vance</div>
+            <div class="top-sub"><span class="live-dot" aria-hidden="true"></span>Player Role · Session Live · Persistent Two-Pane Layout</div>
+          </div>
+          <div class="top-actions">
+            <span class="status-pill pill-synced">Realtime Live</span>
+            <span class="status-pill pill-neutral">DM Controls HP/Status</span>
+          </div>
+        </header>
+
+        <div class="two-pane">
+          <section class="left-showcase-pane" aria-label="Full Body Character Showcase Pane Dark">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <h2 class="char-name-display">Lyra Vance</h2>
+                <div class="char-sub">Elf · Ranger · <span class="char-level-accent">Level 4</span> (DM-Synced)</div>
+              </div>
+              <span class="status-pill pill-neutral">DM Synced</span>
+            </div>
+
+            <div class="stage-center">
+              <div class="slot-col">
+                <button type="button" class="equip-slot">
+                  <span class="equip-slot-role">Weapon</span>
+                  <span class="equip-slot-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3c3 4 3 14 0 18"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="5" y1="12" x2="21" y2="12"/><path d="M18 9l3 3-3 3"/></svg></span>
+                  <span class="equip-slot-item">Longbow</span>
+                </button>
+                <button type="button" class="equip-slot">
+                  <span class="equip-slot-role">Off-hand</span>
+                  <span class="equip-slot-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4l5.5 5.5-8 8-4.5 1 1-4.5 6-10z"/><path d="M6 18l-2 2"/></svg></span>
+                  <span class="equip-slot-item">Dagger</span>
+                </button>
+              </div>
+
+              <div class="fullbody-stage-lg" role="img" aria-label="Full-body preset illustration of Lyra Vance">
+                <svg class="stage-corner-svg" viewBox="0 0 240 272" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M2 18V2h16 M222 2h16v16 M2 254v16h16 M222 270h16v-16" fill="none" stroke="var(--hero-trim)" stroke-width="1.4" stroke-opacity="0.45" />
+                </svg>
+                <svg class="hero-figure-svg" width="196" height="266" viewBox="0 0 140 190" aria-hidden="true">
+                  <ellipse cx="70" cy="179" rx="34" ry="5" fill="none" stroke="var(--hero-trim)" stroke-width="1.2" stroke-opacity="0.5" />
+                  <path d="M44 42 L38 78" stroke="var(--hero-trim)" stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M100 32 C114 68, 114 114, 100 150" fill="none" stroke="var(--hero-trim)" stroke-width="1.8" stroke-linecap="round" />
+                  <line x1="100" y1="32" x2="100" y2="150" stroke="var(--hero-line)" stroke-width="0.9" stroke-opacity="0.45" />
+                  <path d="M48 44 L34 134 L54 130 L70 136 L86 130 L102 134 L92 44 Z" fill="var(--hero-cloak)" stroke="var(--hero-line)" stroke-width="1.6" stroke-linejoin="round" />
+                  <path d="M55 21 L50 18 L55 26 M85 21 L90 18 L85 26" fill="none" stroke="var(--hero-line)" stroke-width="1.5" stroke-linejoin="round" />
+                  <circle cx="70" cy="23" r="11" fill="var(--hero-tunic)" stroke="var(--hero-line)" stroke-width="1.8" />
+                  <path d="M58 20 C60 10, 80 10, 82 20" fill="var(--hero-cloak)" stroke="var(--hero-line)" stroke-width="1.5" />
+                  <path d="M53 40 C60 33, 80 33, 87 40 L84 48 L56 48 Z" fill="var(--hero-cloak)" stroke="var(--hero-line)" stroke-width="1.5" />
+                  <path d="M53 45 L87 45 L84 94 L56 94 Z" fill="var(--hero-tunic)" stroke="var(--hero-line)" stroke-width="1.8" stroke-linejoin="round" />
+                  <rect x="55" y="81" width="30" height="6" rx="2" fill="var(--hero-trim)" fill-opacity="0.85" />
+                  <path d="M62 94 L70 112 L78 94" fill="var(--hero-cloak)" stroke="var(--hero-line)" stroke-width="1.4" />
+                  <path d="M53 47 L42 84 L48 86 M87 47 L99 84 L93 86" fill="none" stroke="var(--hero-line)" stroke-width="2" stroke-linecap="round" />
+                  <path d="M60 94 L56 144 L52 175 L61 177 L64 146 M80 94 L84 144 L88 175 L79 177 L76 146" fill="var(--hero-tunic)" stroke="var(--hero-line)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  <line x1="53" y1="150" x2="63" y2="150" stroke="var(--hero-accent)" stroke-width="1.6" />
+                  <line x1="77" y1="150" x2="87" y2="150" stroke="var(--hero-accent)" stroke-width="1.6" />
+                </svg>
+              </div>
+
+              <div class="slot-col">
+                <button type="button" class="equip-slot">
+                  <span class="equip-slot-role">Armor</span>
+                  <span class="equip-slot-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/></svg></span>
+                  <span class="equip-slot-item">Leather</span>
+                </button>
+                <button type="button" class="equip-slot">
+                  <span class="equip-slot-role">Accessory</span>
+                  <span class="equip-slot-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="6"/><path d="M9 7l3-3 3 3"/></svg></span>
+                  <span class="equip-slot-item">Cloak</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="vitals-card">
+              <div>
+                <div class="hp-top">
+                  <span class="hp-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--color-hp-healthy)" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-8.7C.7 9.2 2.2 5 6.2 4.3c2.2-.4 4.3.7 5.8 2.4 1.5-1.7 3.6-2.8 5.8-2.4 4 .7 5.5 4.9 3.7 8C19 16.5 12 21 12 21z"/></svg>
+                    Hit Points (DM-Synced)
+                  </span>
+                  <span>24 / 32 HP</span>
+                </div>
+                <div class="hp-bar-track" style="margin-top:5px;"><div class="hp-bar-fill"></div></div>
+              </div>
+              <div class="vitals-row">
+                <span class="vital-badge temp-hp">Temp HP: +5</span>
+                <span class="vital-badge">AC: 16</span>
+              </div>
+              <div class="vitals-row">
+                <button type="button" class="cond-chip">[Std] Poisoned · 2r</button>
+                <button type="button" class="cond-chip custom">[Custom] Marked</button>
+              </div>
+            </div>
+
+            <div class="contextual-slot-note">
+              <strong>Contextual Death Saving Throws:</strong> Hidden while HP &gt; 0. Appears automatically here when HP = 0 (Successes 0–3 / Failures 0–3, DM authority).
+            </div>
+          </section>
+
+          <section class="right-info-pane" aria-label="Character Information Pane Dark">
+            <div class="secondary-tabs" role="tablist">
+              <button type="button" class="sec-tab" role="tab" aria-selected="false">Overview</button>
+              <button type="button" class="sec-tab active" role="tab" aria-selected="true">Stats</button>
+              <button type="button" class="sec-tab" role="tab" aria-selected="false">Equipment &amp; Inventory</button>
+              <button type="button" class="sec-tab" role="tab" aria-selected="false">Features &amp; Spells</button>
+              <button type="button" class="sec-tab" role="tab" aria-selected="false">Notes (Private)</button>
+            </div>
+
+            <div class="right-scroll-content">
+              <div class="section-header">
+                <span>Ability Scores &amp; Modifiers (SRD 5.2.1 · Tabular Numerals)</span>
+                <span class="status-pill pill-gold" style="font-size:10px;">Stats Tab</span>
+              </div>
+
+              <div class="abilities-row">
+                <div class="ability-tile"><span>STR</span><strong>+0</strong><span>10</span></div>
+                <div class="ability-tile"><span>DEX</span><strong style="color:var(--color-primary);">+3</strong><span>17</span></div>
+                <div class="ability-tile"><span>CON</span><strong>+2</strong><span>14</span></div>
+                <div class="ability-tile"><span>INT</span><strong>+1</strong><span>12</span></div>
+                <div class="ability-tile"><span>WIS</span><strong>+2</strong><span>15</span></div>
+                <div class="ability-tile"><span>CHA</span><strong>-1</strong><span>8</span></div>
+              </div>
+
+              <div class="two-col-cards">
+                <div class="tonal-panel">
+                  <div class="section-header"><span>Saving Throws &amp; Combat</span></div>
+                  <div class="tonal-list">
+                    <div class="tonal-row"><span>Strength Save (Prof)</span><strong>+2</strong></div>
+                    <div class="tonal-row"><span>Dexterity Save (Prof)</span><strong style="color:var(--color-primary);">+5</strong></div>
+                    <div class="tonal-row"><span>Initiative Modifier</span><strong>+3</strong></div>
+                    <div class="tonal-row"><span>Proficiency Bonus</span><strong style="color:var(--color-secondary);">+2</strong></div>
+                  </div>
+                </div>
+
+                <div class="tonal-panel">
+                  <div class="section-header"><span>Skills &amp; Senses (Excerpt)</span></div>
+                  <div class="tonal-list">
+                    <div class="tonal-row"><span>Perception (Prof)</span><strong>+4</strong></div>
+                    <div class="tonal-row"><span>Stealth (Prof)</span><strong>+5</strong></div>
+                    <div class="tonal-row"><span>Survival (Prof)</span><strong>+4</strong></div>
+                    <div class="tonal-row"><span>Passive Perception</span><strong>14</strong></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="scope-notice-box">
+                <strong style="color:var(--color-on-surface);">Privacy &amp; Equipment Scope (Decisions 97, 103 &amp; 104):</strong> Flanking equipment slots are strictly informational cues; full basic inventory lives in <em>Equipment &amp; Inventory</em>. <em>Notes (Private)</em> remains strictly invisible to the DM even in Archived campaigns (UX-03).
+              </div>
+
+              <div class="cta-row">
+                <span style="font-size:11.5px; color:var(--color-on-surface-variant);">Reads from the exact same live Character Profile + Campaign State source</span>
+                <button type="button" class="cta-btn">Open Traditional D&amp;D 2024 Sheet (SCR-P02) →</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ======================================================================
+       LIGHT MODE — MOONLIT VELLUM
+       ====================================================================== -->
+  <div class="band-label">
+    Light Mode — Moonlit Vellum (Expanded &ge; 840dp)
+    <span>First-Class Paired Daylight Theme (`#F5F2EA` / `#FCFBF7` / `#EDE8DC`) · Identical Component Hierarchy</span>
+  </div>
+
+  <section class="tablet-frame theme-light" id="expanded-light" aria-label="Expanded Screen Light Mode">
+    <div class="system-status-bar">
+      <span>14:20 · Tablet / Landscape Expanded Viewport (&ge; 840dp)</span>
+      <span>Wi-Fi · Online · Supabase Realtime Connected</span>
+    </div>
+
+    <div class="shell-body">
+      <nav class="nav-rail" aria-label="Campaign Navigation Rail Light">
+        <button type="button" class="rail-btn" title="Exit to Unified Home">
+          <span class="rail-pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+          <span>Campaigns</span>
+        </button>
+        <button type="button" class="rail-btn active" aria-current="page">
+          <span class="rail-pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.8 3.1-6 7-6s7 2.2 7 6"/></svg></span>
+          <span>Character</span>
+        </button>
+        <button type="button" class="rail-btn">
+          <span class="rail-pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/></svg></span>
+          <span>Combat</span>
+        </button>
+        <button type="button" class="rail-btn">
+          <span class="rail-pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v18"/><path d="M5 4h12l-2 4 2 4H5"/></svg></span>
+          <span>Campaign</span>
+        </button>
+        <div class="rail-spacer"></div>
+        <div class="rail-btn">
+          <span class="rail-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-tertiary)" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <span style="color:var(--color-tertiary);">Synced</span>
+        </div>
+      </nav>
+
+      <div class="main-area">
+        <header class="top-app-bar">
+          <div>
+            <div class="top-title">Curse of the Astral Spire — Lyra Vance</div>
+            <div class="top-sub"><span class="live-dot" aria-hidden="true"></span>Player Role · Session Live · Daylight Theme</div>
+          </div>
+          <div class="top-actions">
+            <span class="status-pill pill-synced">Realtime Live</span>
+            <span class="status-pill pill-neutral">DM Controls HP/Status</span>
+          </div>
+        </header>
+
+        <div class="two-pane">
+          <section class="left-showcase-pane" aria-label="Full Body Character Showcase Pane Light">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <h2 class="char-name-display">Lyra Vance</h2>
+                <div class="char-sub">Elf · Ranger · <span class="char-level-accent">Level 4</span> (DM-Synced)</div>
+              </div>
+              <span class="status-pill pill-neutral">DM Synced</span>
+            </div>
+
+            <div class="stage-center">
+              <div class="slot-col">
+                <button type="button" class="equip-slot">
+                  <span class="equip-slot-role">Weapon</span>
+                  <span class="equip-slot-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3c3 4 3 14 0 18"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="5" y1="12" x2="21" y2="12"/><path d="M18 9l3 3-3 3"/></svg></span>
+                  <span class="equip-slot-item">Longbow</span>
+                </button>
+                <button type="button" class="equip-slot">
+                  <span class="equip-slot-role">Off-hand</span>
+                  <span class="equip-slot-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4l5.5 5.5-8 8-4.5 1 1-4.5 6-10z"/><path d="M6 18l-2 2"/></svg></span>
+                  <span class="equip-slot-item">Dagger</span>
+                </button>
+              </div>
+
+              <div class="fullbody-stage-lg" role="img" aria-label="Full-body preset illustration of Lyra Vance in Light Mode">
+                <svg class="stage-corner-svg" viewBox="0 0 240 272" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M2 18V2h16 M222 2h16v16 M2 254v16h16 M222 270h16v-16" fill="none" stroke="var(--hero-trim)" stroke-width="1.4" stroke-opacity="0.45" />
+                </svg>
+                <svg class="hero-figure-svg" width="196" height="266" viewBox="0 0 140 190" aria-hidden="true">
+                  <ellipse cx="70" cy="179" rx="34" ry="5" fill="none" stroke="var(--hero-trim)" stroke-width="1.2" stroke-opacity="0.45" />
+                  <path d="M44 42 L38 78" stroke="var(--hero-trim)" stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M100 32 C114 68, 114 114, 100 150" fill="none" stroke="var(--hero-trim)" stroke-width="1.8" stroke-linecap="round" />
+                  <line x1="100" y1="32" x2="100" y2="150" stroke="var(--hero-line)" stroke-width="0.9" stroke-opacity="0.35" />
+                  <path d="M48 44 L34 134 L54 130 L70 136 L86 130 L102 134 L92 44 Z" fill="var(--hero-cloak)" stroke="var(--hero-line)" stroke-width="1.6" stroke-linejoin="round" />
+                  <path d="M55 21 L50 18 L55 26 M85 21 L90 18 L85 26" fill="none" stroke="var(--hero-line)" stroke-width="1.5" stroke-linejoin="round" />
+                  <circle cx="70" cy="23" r="11" fill="var(--hero-tunic)" stroke="var(--hero-line)" stroke-width="1.8" />
+                  <path d="M58 20 C60 10, 80 10, 82 20" fill="var(--hero-cloak)" stroke="var(--hero-line)" stroke-width="1.5" />
+                  <path d="M53 40 C60 33, 80 33, 87 40 L84 48 L56 48 Z" fill="var(--hero-cloak)" stroke="var(--hero-line)" stroke-width="1.5" />
+                  <path d="M53 45 L87 45 L84 94 L56 94 Z" fill="var(--hero-tunic)" stroke="var(--hero-line)" stroke-width="1.8" stroke-linejoin="round" />
+                  <rect x="55" y="81" width="30" height="6" rx="2" fill="var(--hero-trim)" fill-opacity="0.85" />
+                  <path d="M62 94 L70 112 L78 94" fill="var(--hero-cloak)" stroke="var(--hero-line)" stroke-width="1.4" />
+                  <path d="M53 47 L42 84 L48 86 M87 47 L99 84 L93 86" fill="none" stroke="var(--hero-line)" stroke-width="2" stroke-linecap="round" />
+                  <path d="M60 94 L56 144 L52 175 L61 177 L64 146 M80 94 L84 144 L88 175 L79 177 L76 146" fill="var(--hero-tunic)" stroke="var(--hero-line)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  <line x1="53" y1="150" x2="63" y2="150" stroke="var(--hero-accent)" stroke-width="1.6" />
+                  <line x1="77" y1="150" x2="87" y2="150" stroke="var(--hero-accent)" stroke-width="1.6" />
+                </svg>
+              </div>
+
+              <div class="slot-col">
+                <button type="button" class="equip-slot">
+                  <span class="equip-slot-role">Armor</span>
+                  <span class="equip-slot-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/></svg></span>
+                  <span class="equip-slot-item">Leather</span>
+                </button>
+                <button type="button" class="equip-slot">
+                  <span class="equip-slot-role">Accessory</span>
+                  <span class="equip-slot-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="6"/><path d="M9 7l3-3 3 3"/></svg></span>
+                  <span class="equip-slot-item">Cloak</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="vitals-card">
+              <div>
+                <div class="hp-top">
+                  <span class="hp-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--color-hp-bloodied)" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-8.7C.7 9.2 2.2 5 6.2 4.3c2.2-.4 4.3.7 5.8 2.4 1.5-1.7 3.6-2.8 5.8-2.4 4 .7 5.5 4.9 3.7 8C19 16.5 12 21 12 21z"/></svg>
+                    Hit Points (Bloodied 50%)
+                  </span>
+                  <span>16 / 32 HP</span>
+                </div>
+                <div class="hp-bar-track" style="margin-top:5px;"><div class="hp-bar-fill" style="width:50%; background:var(--color-hp-bloodied);"></div></div>
+              </div>
+              <div class="vitals-row">
+                <span class="vital-badge temp-hp">Temp HP: +5</span>
+                <span class="vital-badge">AC: 16</span>
+              </div>
+              <div class="vitals-row">
+                <button type="button" class="cond-chip">[Std] Poisoned · 2r</button>
+                <button type="button" class="cond-chip custom">[Custom] Marked</button>
+              </div>
+            </div>
+
+            <div class="contextual-slot-note">
+              <strong>Contextual Death Saving Throws:</strong> Hidden while HP &gt; 0. Appears automatically here when HP = 0 (Successes 0–3 / Failures 0–3, DM authority).
+            </div>
+          </section>
+
+          <section class="right-info-pane" aria-label="Character Information Pane Light">
+            <div class="secondary-tabs" role="tablist">
+              <button type="button" class="sec-tab" role="tab" aria-selected="false">Overview</button>
+              <button type="button" class="sec-tab" role="tab" aria-selected="false">Stats</button>
+              <button type="button" class="sec-tab active" role="tab" aria-selected="true">Equipment &amp; Inventory</button>
+              <button type="button" class="sec-tab" role="tab" aria-selected="false">Features &amp; Spells</button>
+              <button type="button" class="sec-tab" role="tab" aria-selected="false">Notes (Private)</button>
+            </div>
+
+            <div class="right-scroll-content">
+              <div class="section-header">
+                <span>Equipped Loadout &amp; Campaign Inventory (Decision 97)</span>
+                <span class="status-pill pill-gold" style="font-size:10px;">Equipment Tab</span>
+              </div>
+
+              <div class="tonal-panel">
+                <div class="section-header"><span>Equipped Items</span></div>
+                <div class="tonal-list">
+                  <div class="tonal-row">
+                    <span><strong>Longbow</strong> · Weapon · 1d8 piercing (150/600)</span>
+                    <span class="status-pill pill-synced" style="font-size:10px;">Equipped · Qty 1</span>
+                  </div>
+                  <div class="tonal-row">
+                    <span><strong>Studded Leather Armor</strong> · Light Armor · AC 12 + DEX</span>
+                    <span class="status-pill pill-synced" style="font-size:10px;">Equipped · Qty 1</span>
+                  </div>
+                  <div class="tonal-row">
+                    <span><strong>Dagger</strong> · Finesse / Light · 1d4 piercing</span>
+                    <span class="status-pill pill-neutral" style="font-size:10px;">Off-hand · Qty 1</span>
+                  </div>
+                  <div class="tonal-row">
+                    <span><strong>Cloak of Elvenkind</strong> · Wondrous Accessory</span>
+                    <span class="status-pill pill-neutral" style="font-size:10px;">Accessory · Qty 1</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tonal-panel">
+                <div class="section-header"><span>Carried Gear</span></div>
+                <div class="tonal-list">
+                  <div class="tonal-row"><span><strong>Quiver &amp; Arrows</strong> · Ammunition</span><span>Qty: 20</span></div>
+                  <div class="tonal-row"><span><strong>Healer's Kit</strong> · Adventuring Gear (Tap → MOD-03)</span><span>Qty: 1</span></div>
+                </div>
+              </div>
+
+              <div class="cta-row">
+                <span style="font-size:11.5px; color:var(--color-on-surface-variant);">Extensible campaign list (no DM item-approval workflow in Core MVP)</span>
+                <button type="button" class="cta-btn">Open Traditional D&amp;D 2024 Sheet (SCR-P02) →</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

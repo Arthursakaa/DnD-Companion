@@ -1,0 +1,31 @@
+# Android / Gradle build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.navigation/
+output.json
+
+# Local configuration & secrets (NEVER commit local.properties or .env)
+local.properties
+*.env
+.env*
+*.jks
+*.keystore
+
+# IDE & OS
+.idea/
+*.iml
+.cxx/
+.DS_Store
+Thumbs.db
+*.hprof
+
+# Scratch / temporary
+*.log
+
+# Heavy design source & reference media (kept locally, excluded from GitHub)
+docs/design/dnd-companion.figcraft
+docs/design/archive/
+reference/

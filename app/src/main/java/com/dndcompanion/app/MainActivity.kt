@@ -1,0 +1,233 @@
+package com.dndcompanion.app
+
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
+import com.dndcompanion.core.data.repository.AuthSessionState
+import com.dndcompanion.core.designsystem.DndTheme
+import com.dndcompanion.core.designsystem.DndThemeMode
+import com.dndcompanion.core.model.CharacterProfile
+import com.dndcompanion.feature.auth.AuthScreen
+import com.dndcompanion.feature.auth.AuthViewModel
+import com.dndcompanion.feature.character.CharacterDetailScreen
+import com.dndcompanion.feature.character.CharacterWizardScreen
+import com.dndcompanion.feature.character.CharacterWizardViewModel
+import com.dndcompanion.feature.home.CampaignHomeScreen
+import kotlinx.coroutines.launch
+
+private sealed interface AuthenticatedRoute {
+    data object Home : AuthenticatedRoute
+    data class CharacterWizard(val editingProfile: CharacterProfile? = null) : AuthenticatedRoute
+    data class CharacterDetail(val profile: CharacterProfile) : AuthenticatedRoute
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
+        val container = (application as DndCompanionApplication).container
+
+        setContent {
+            val themeMode by container.themePreferences.themeMode.collectAsStateWithLifecycle(
+                initialValue = DndThemeMode.SYSTEM,
+            )
+            val isDark = when (themeMode) {
+                DndThemeMode.SYSTEM -> isSystemInDarkTheme()
+                DndThemeMode.DARK -> true
+                DndThemeMode.LIGHT -> false
+            }
+
+            val view = LocalView.current
+            SideEffect {
+                val controller = WindowInsetsControllerCompat(window, view)
+                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightNavigationBars = !isDark
+            }
+
+            DndTheme(themeMode = themeMode) {
+                DndCompanionRoot(
+                    container = container,
+                    themeMode = themeMode,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DndCompanionRoot(
+    container: DndAppContainer,
+    themeMode: DndThemeMode,
+) {
+    val scope = rememberCoroutineScope()
+    val authState by container.authRepository.authState.collectAsStateWithLifecycle(
+        initialValue = AuthSessionState.Loading,
+    )
+    var previewWithoutBackend by rememberSaveable { mutableStateOf(false) }
+
+    when (val current = authState) {
+        AuthSessionState.Loading -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+
+        AuthSessionState.Unconfigured,
+        AuthSessionState.SignedOut,
+        -> {
+            if (previewWithoutBackend && current is AuthSessionState.Unconfigured) {
+                AuthenticatedAppShell(
+                    container = container,
+                    displayName = "Tabletop Preview",
+                    email = "",
+                    isBackendConfigured = false,
+                    themeMode = themeMode,
+                    onSelectTheme = { mode ->
+                        scope.launch { container.themePreferences.setThemeMode(mode) }
+                    },
+                    onSignOut = { previewWithoutBackend = false },
+                )
+            } else {
+                val authVm: AuthViewModel = viewModel(
+                    factory = AuthViewModel.Factory(container.authRepository),
+                )
+                AuthScreen(
+                    viewModel = authVm,
+                    onContinueDemoPreview = { previewWithoutBackend = true },
+                )
+            }
+        }
+
+        is AuthSessionState.SignedIn -> {
+            AuthenticatedAppShell(
+                container = container,
+                displayName = current.displayName,
+                email = current.email,
+                isBackendConfigured = container.authRepository.isBackendConfigured,
+                themeMode = themeMode,
+                onSelectTheme = { mode ->
+                    scope.launch { container.themePreferences.setThemeMode(mode) }
+                },
+                onSignOut = {
+                    scope.launch { container.authRepository.signOut() }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthenticatedAppShell(
+    container: DndAppContainer,
+    displayName: String,
+    email: String,
+    isBackendConfigured: Boolean,
+    themeMode: DndThemeMode,
+    onSelectTheme: (DndThemeMode) -> Unit,
+    onSignOut: () -> Unit,
+) {
+    val backStack = remember { mutableStateListOf<AuthenticatedRoute>(AuthenticatedRoute.Home) }
+    var characterRefreshKey by rememberSaveable { mutableIntStateOf(0) }
+
+    fun popBack() {
+        if (backStack.size > 1) {
+            backStack.removeAt(backStack.lastIndex)
+        }
+    }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = ::popBack,
+        entryProvider = { route ->
+            when (route) {
+                AuthenticatedRoute.Home -> NavEntry(route) {
+                    CampaignHomeScreen(
+                        displayName = displayName,
+                        email = email,
+                        isBackendConfigured = isBackendConfigured,
+                        themeMode = themeMode,
+                        campaignRepository = container.campaignRepository,
+                        characterRepository = container.characterRepository,
+                        srdCatalogLoader = container.srdCatalogLoader,
+                        characterRefreshKey = characterRefreshKey,
+                        onCreateCharacter = {
+                            backStack.add(AuthenticatedRoute.CharacterWizard(editingProfile = null))
+                        },
+                        onSelectCharacter = { profile ->
+                            backStack.add(AuthenticatedRoute.CharacterDetail(profile))
+                        },
+                        onSelectTheme = onSelectTheme,
+                        onSignOut = onSignOut,
+                    )
+                }
+
+                is AuthenticatedRoute.CharacterWizard -> NavEntry(route) {
+                    val wizardVm: CharacterWizardViewModel = viewModel(
+                        key = "wizard_${route.editingProfile?.id ?: 0L}_${characterRefreshKey}",
+                        factory = CharacterWizardViewModel.Factory(
+                            characterRepository = container.characterRepository,
+                            srdCatalogLoader = container.srdCatalogLoader,
+                            preferencesDataStore = container.themePreferences,
+                            initialProfile = route.editingProfile,
+                        ),
+                    )
+                    CharacterWizardScreen(
+                        viewModel = wizardVm,
+                        onClose = ::popBack,
+                        onCharacterSaved = {
+                            characterRefreshKey += 1
+                            // Return to Home (Library) cleanly after saving
+                            while (backStack.size > 1) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        },
+                    )
+                }
+
+                is AuthenticatedRoute.CharacterDetail -> NavEntry(route) {
+                    CharacterDetailScreen(
+                        profile = route.profile,
+                        characterRepository = container.characterRepository,
+                        onBack = ::popBack,
+                        onEdit = { profileToEdit ->
+                            backStack.add(AuthenticatedRoute.CharacterWizard(editingProfile = profileToEdit))
+                        },
+                        onMutatedAndClose = {
+                            characterRefreshKey += 1
+                            popBack()
+                        },
+                    )
+                }
+            }
+        },
+    )
+}

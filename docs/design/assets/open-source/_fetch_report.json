@@ -1,0 +1,509 @@
+{
+  "kenney-fantasy-ui-borders": null,
+  "kenney-ui-pack-rpg-expansion": null,
+  "kenney-game-icons": null,
+  "kenney-mirror": {
+    "top_dirs": [
+      "2d",
+      "3d",
+      "icons",
+      "tools",
+      "ui"
+    ],
+    "copied_count": 558,
+    "sample": [
+      "LICENSE.txt",
+      "README.md",
+      "icons\\Board Game Info\\Fantasy (128px)\\ages.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\ages_10.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\ages_13.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\ages_17.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\ages_18.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\ages_3.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\ages_7.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\ages_all.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\blank.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\blank_panel.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\cards.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\cards_text.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\choking_hazard.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\choking_hazard_age.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\choking_hazard_age_text.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\choking_hazard_text.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_10.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_120.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_15.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_15_30.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_20.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_30.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_45.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_45_60.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_60.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_60_90.png",
+      "icons\\Board Game Info\\Fantasy (128px)\\duration_90.png"
+    ]
+  },
+  "game-icons-net": {
+    "total_repo_svgs": 4239,
+    "copied_count": 87,
+    "copied": {
+      "anvil": {
+        "author": "badges",
+        "file": "anvil.svg",
+        "source_rel": "badges\\anvil.svg"
+      },
+      "cog": {
+        "author": "badges",
+        "file": "cog.svg",
+        "source_rel": "badges\\cog.svg"
+      },
+      "crown": {
+        "author": "badges",
+        "file": "crown.svg",
+        "source_rel": "badges\\crown.svg"
+      },
+      "moon": {
+        "author": "badges",
+        "file": "moon.svg",
+        "source_rel": "badges\\moon.svg"
+      },
+      "shield": {
+        "author": "badges",
+        "file": "shield.svg",
+        "source_rel": "badges\\shield.svg"
+      },
+      "skull": {
+        "author": "badges",
+        "file": "skull.svg",
+        "source_rel": "badges\\skull.svg"
+      },
+      "sun": {
+        "author": "badges",
+        "file": "sun.svg",
+        "source_rel": "badges\\sun.svg"
+      },
+      "backpack": {
+        "author": "delapouite",
+        "file": "backpack.svg",
+        "source_rel": "delapouite\\backpack.svg"
+      },
+      "blindfold": {
+        "author": "delapouite",
+        "file": "blindfold.svg",
+        "source_rel": "delapouite\\blindfold.svg"
+      },
+      "book-cover": {
+        "author": "delapouite",
+        "file": "book-cover.svg",
+        "source_rel": "delapouite\\book-cover.svg"
+      },
+      "bow-arrow": {
+        "author": "delapouite",
+        "file": "bow-arrow.svg",
+        "source_rel": "delapouite\\bow-arrow.svg"
+      },
+      "eye-target": {
+        "author": "delapouite",
+        "file": "eye-target.svg",
+        "source_rel": "delapouite\\eye-target.svg"
+      },
+      "gauntlet": {
+        "author": "delapouite",
+        "file": "gauntlet.svg",
+        "source_rel": "delapouite\\gauntlet.svg"
+      },
+      "goblin-head": {
+        "author": "delapouite",
+        "file": "goblin-head.svg",
+        "source_rel": "delapouite\\goblin-head.svg"
+      },
+      "health-potion": {
+        "author": "delapouite",
+        "file": "health-potion.svg",
+        "source_rel": "delapouite\\health-potion.svg"
+      },
+      "heart-beats": {
+        "author": "delapouite",
+        "file": "heart-beats.svg",
+        "source_rel": "delapouite\\heart-beats.svg"
+      },
+      "leather-armor": {
+        "author": "delapouite",
+        "file": "leather-armor.svg",
+        "source_rel": "delapouite\\leather-armor.svg"
+      },
+      "oak-leaf": {
+        "author": "delapouite",
+        "file": "oak-leaf.svg",
+        "source_rel": "delapouite\\oak-leaf.svg"
+      },
+      "orc-head": {
+        "author": "delapouite",
+        "file": "orc-head.svg",
+        "source_rel": "delapouite\\orc-head.svg"
+      },
+      "perspective-dice-six-faces-random": {
+        "author": "delapouite",
+        "file": "perspective-dice-six-faces-random.svg",
+        "source_rel": "delapouite\\perspective-dice-six-faces-random.svg"
+      },
+      "quiver": {
+        "author": "delapouite",
+        "file": "quiver.svg",
+        "source_rel": "delapouite\\quiver.svg"
+      },
+      "ring": {
+        "author": "delapouite",
+        "file": "ring.svg",
+        "source_rel": "delapouite\\ring.svg"
+      },
+      "rolling-dices": {
+        "author": "delapouite",
+        "file": "rolling-dices.svg",
+        "source_rel": "delapouite\\rolling-dices.svg"
+      },
+      "sleeping-bag": {
+        "author": "delapouite",
+        "file": "sleeping-bag.svg",
+        "source_rel": "delapouite\\sleeping-bag.svg"
+      },
+      "sparkles": {
+        "author": "delapouite",
+        "file": "sparkles.svg",
+        "source_rel": "delapouite\\sparkles.svg"
+      },
+      "spell-book": {
+        "author": "delapouite",
+        "file": "spell-book.svg",
+        "source_rel": "delapouite\\spell-book.svg"
+      },
+      "torch": {
+        "author": "delapouite",
+        "file": "torch.svg",
+        "source_rel": "delapouite\\torch.svg"
+      },
+      "tower-flag": {
+        "author": "delapouite",
+        "file": "tower-flag.svg",
+        "source_rel": "delapouite\\tower-flag.svg"
+      },
+      "war-axe": {
+        "author": "delapouite",
+        "file": "war-axe.svg",
+        "source_rel": "delapouite\\war-axe.svg"
+      },
+      "dragon-head": {
+        "author": "faithtoken",
+        "file": "dragon-head.svg",
+        "source_rel": "faithtoken\\dragon-head.svg"
+      },
+      "arrow-cluster": {
+        "author": "lorc",
+        "file": "arrow-cluster.svg",
+        "source_rel": "lorc\\arrow-cluster.svg"
+      },
+      "arrow-flights": {
+        "author": "lorc",
+        "file": "arrow-flights.svg",
+        "source_rel": "lorc\\arrow-flights.svg"
+      },
+      "bell-shield": {
+        "author": "lorc",
+        "file": "bell-shield.svg",
+        "source_rel": "lorc\\bell-shield.svg"
+      },
+      "boots": {
+        "author": "lorc",
+        "file": "boots.svg",
+        "source_rel": "lorc\\boots.svg"
+      },
+      "breastplate": {
+        "author": "lorc",
+        "file": "breastplate.svg",
+        "source_rel": "lorc\\breastplate.svg"
+      },
+      "broadsword": {
+        "author": "lorc",
+        "file": "broadsword.svg",
+        "source_rel": "lorc\\broadsword.svg"
+      },
+      "broken-shield": {
+        "author": "lorc",
+        "file": "broken-shield.svg",
+        "source_rel": "lorc\\broken-shield.svg"
+      },
+      "campfire": {
+        "author": "lorc",
+        "file": "campfire.svg",
+        "source_rel": "lorc\\campfire.svg"
+      },
+      "candle-flame": {
+        "author": "lorc",
+        "file": "candle-flame.svg",
+        "source_rel": "lorc\\candle-flame.svg"
+      },
+      "chained-heart": {
+        "author": "lorc",
+        "file": "chained-heart.svg",
+        "source_rel": "lorc\\chained-heart.svg"
+      },
+      "compass": {
+        "author": "lorc",
+        "file": "compass.svg",
+        "source_rel": "lorc\\compass.svg"
+      },
+      "crossed-axes": {
+        "author": "lorc",
+        "file": "crossed-axes.svg",
+        "source_rel": "lorc\\crossed-axes.svg"
+      },
+      "crossed-sabres": {
+        "author": "lorc",
+        "file": "crossed-sabres.svg",
+        "source_rel": "lorc\\crossed-sabres.svg"
+      },
+      "crossed-swords": {
+        "author": "lorc",
+        "file": "crossed-swords.svg",
+        "source_rel": "lorc\\crossed-swords.svg"
+      },
+      "crowned-skull": {
+        "author": "lorc",
+        "file": "crowned-skull.svg",
+        "source_rel": "lorc\\crowned-skull.svg"
+      },
+      "crystal-wand": {
+        "author": "lorc",
+        "file": "crystal-wand.svg",
+        "source_rel": "lorc\\crystal-wand.svg"
+      },
+      "fairy-wand": {
+        "author": "lorc",
+        "file": "fairy-wand.svg",
+        "source_rel": "lorc\\fairy-wand.svg"
+      },
+      "feather": {
+        "author": "lorc",
+        "file": "feather.svg",
+        "source_rel": "lorc\\feather.svg"
+      },
+      "fire-ray": {
+        "author": "lorc",
+        "file": "fire-ray.svg",
+        "source_rel": "lorc\\fire-ray.svg"
+      },
+      "frozen-orb": {
+        "author": "lorc",
+        "file": "frozen-orb.svg",
+        "source_rel": "lorc\\frozen-orb.svg"
+      },
+      "gear-hammer": {
+        "author": "lorc",
+        "file": "gear-hammer.svg",
+        "source_rel": "lorc\\gear-hammer.svg"
+      },
+      "gem-pendant": {
+        "author": "lorc",
+        "file": "gem-pendant.svg",
+        "source_rel": "lorc\\gem-pendant.svg"
+      },
+      "ghost": {
+        "author": "lorc",
+        "file": "ghost.svg",
+        "source_rel": "lorc\\ghost.svg"
+      },
+      "hidden": {
+        "author": "lorc",
+        "file": "hidden.svg",
+        "source_rel": "lorc\\hidden.svg"
+      },
+      "hood": {
+        "author": "lorc",
+        "file": "hood.svg",
+        "source_rel": "lorc\\hood.svg"
+      },
+      "hourglass": {
+        "author": "lorc",
+        "file": "hourglass.svg",
+        "source_rel": "lorc\\hourglass.svg"
+      },
+      "imp": {
+        "author": "lorc",
+        "file": "imp.svg",
+        "source_rel": "lorc\\imp.svg"
+      },
+      "key": {
+        "author": "lorc",
+        "file": "key.svg",
+        "source_rel": "lorc\\key.svg"
+      },
+      "knapsack": {
+        "author": "lorc",
+        "file": "knapsack.svg",
+        "source_rel": "lorc\\knapsack.svg"
+      },
+      "laurel-crown": {
+        "author": "lorc",
+        "file": "laurel-crown.svg",
+        "source_rel": "lorc\\laurel-crown.svg"
+      },
+      "leather-boot": {
+        "author": "lorc",
+        "file": "leather-boot.svg",
+        "source_rel": "lorc\\leather-boot.svg"
+      },
+      "lightning-trio": {
+        "author": "lorc",
+        "file": "lightning-trio.svg",
+        "source_rel": "lorc\\lightning-trio.svg"
+      },
+      "magic-shield": {
+        "author": "lorc",
+        "file": "magic-shield.svg",
+        "source_rel": "lorc\\magic-shield.svg"
+      },
+      "open-book": {
+        "author": "lorc",
+        "file": "open-book.svg",
+        "source_rel": "lorc\\open-book.svg"
+      },
+      "padlock": {
+        "author": "lorc",
+        "file": "padlock.svg",
+        "source_rel": "lorc\\padlock.svg"
+      },
+      "pentagram-rose": {
+        "author": "lorc",
+        "file": "pentagram-rose.svg",
+        "source_rel": "lorc\\pentagram-rose.svg"
+      },
+      "plain-dagger": {
+        "author": "lorc",
+        "file": "plain-dagger.svg",
+        "source_rel": "lorc\\plain-dagger.svg"
+      },
+      "poison-bottle": {
+        "author": "lorc",
+        "file": "poison-bottle.svg",
+        "source_rel": "lorc\\poison-bottle.svg"
+      },
+      "poison-gas": {
+        "author": "lorc",
+        "file": "poison-gas.svg",
+        "source_rel": "lorc\\poison-gas.svg"
+      },
+      "potion-ball": {
+        "author": "lorc",
+        "file": "potion-ball.svg",
+        "source_rel": "lorc\\potion-ball.svg"
+      },
+      "quill-ink": {
+        "author": "lorc",
+        "file": "quill-ink.svg",
+        "source_rel": "lorc\\quill-ink.svg"
+      },
+      "robe": {
+        "author": "lorc",
+        "file": "robe.svg",
+        "source_rel": "lorc\\robe.svg"
+      },
+      "round-bottom-flask": {
+        "author": "lorc",
+        "file": "round-bottom-flask.svg",
+        "source_rel": "lorc\\round-bottom-flask.svg"
+      },
+      "scroll-unfurled": {
+        "author": "lorc",
+        "file": "scroll-unfurled.svg",
+        "source_rel": "lorc\\scroll-unfurled.svg"
+      },
+      "spider-web": {
+        "author": "lorc",
+        "file": "spider-web.svg",
+        "source_rel": "lorc\\spider-web.svg"
+      },
+      "spiked-armor": {
+        "author": "lorc",
+        "file": "spiked-armor.svg",
+        "source_rel": "lorc\\spiked-armor.svg"
+      },
+      "sword-hilt": {
+        "author": "lorc",
+        "file": "sword-hilt.svg",
+        "source_rel": "lorc\\sword-hilt.svg"
+      },
+      "treasure-map": {
+        "author": "lorc",
+        "file": "treasure-map.svg",
+        "source_rel": "lorc\\treasure-map.svg"
+      },
+      "wizard-staff": {
+        "author": "lorc",
+        "file": "wizard-staff.svg",
+        "source_rel": "lorc\\wizard-staff.svg"
+      },
+      "wolf-head": {
+        "author": "lorc",
+        "file": "wolf-head.svg",
+        "source_rel": "lorc\\wolf-head.svg"
+      },
+      "cloak": {
+        "author": "lucasms",
+        "file": "cloak.svg",
+        "source_rel": "lucasms\\cloak.svg"
+      },
+      "death-skull": {
+        "author": "sbed",
+        "file": "death-skull.svg",
+        "source_rel": "sbed\\death-skull.svg"
+      },
+      "helmet": {
+        "author": "sbed",
+        "file": "helmet.svg",
+        "source_rel": "sbed\\helmet.svg"
+      },
+      "hearts": {
+        "author": "skoll",
+        "file": "hearts.svg",
+        "source_rel": "skoll\\hearts.svg"
+      },
+      "skeleton": {
+        "author": "skoll",
+        "file": "skeleton.svg",
+        "source_rel": "skoll\\skeleton.svg"
+      },
+      "gold-bar": {
+        "author": "willdabeast",
+        "file": "gold-bar.svg",
+        "source_rel": "willdabeast\\gold-bar.svg"
+      },
+      "round-shield": {
+        "author": "willdabeast",
+        "file": "round-shield.svg",
+        "source_rel": "willdabeast\\round-shield.svg"
+      }
+    },
+    "authors": [
+      "badges",
+      "delapouite",
+      "faithtoken",
+      "lorc",
+      "lucasms",
+      "sbed",
+      "skoll",
+      "willdabeast"
+    ],
+    "license": "=== license.txt ===\nIcons provided under the Creative Commons 3.0 BY or CC0 if mentioned below.\n\nEach sub-folders in this archive correspond to a different contributor :\n\n- Lorc, http://lorcblog.blogspot.com\n- Delapouite, http://delapouite.com\n- John Colburn, http://ninmunanmu.com\n- Felbrigg, http://blackdogofdoom.blogspot.co.uk\n- John Redman, http://www.uniquedicetowers.com\n- Carl Olsen, https://twitter.com/unstoppableCarl\n- Sbed, http://opengameart.org/content/95-game-icons\n- PriorBlue\n- Willdabeast, http://wjbstories.blogspot.com\n- Viscious Speed, http://viscious-speed.deviantart.com - CC0\n- Lord Berandas, htt\n=== README.md ===\n# Game Icons\n\nAll SVG icons available on https://game-icons.net\n\nAlso, this repository is used to [track](https://github.com/game-icons/icons/issues) requests made on Twitter or by email.\nYou can add your own suggestions.\n\n## Contribution\n\nContributions are welcomed! Have a look at this [document](https://github.com/game-icons/icons/blob/master/CONTRIBUTING.md) for help.\n\n## Scripts\n\nA few shell-scripts are at your disposal for various batch tasks.\n\n### colorize-svgs.sh\n\nBy default, all the provided icons in this repository have a white foreground on a black background.\nYou may need them in ot\n"
+  },
+  "fantasy-rpg-ui": {
+    "count": 4,
+    "sample": [
+      "ATTRIBUTIONS.md",
+      "CHANGELOG.md",
+      "LICENSE",
+      "README.md"
+    ],
+    "license_and_readme": "=== LICENSE ===\nMIT License\n\nCopyright (c) 2020 Repository Owner\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NON\n=== README.md ===\n<a name=\"readme-top\"></a>\n\n<!-- PROJECT SHIELDS -->\n[![Forge][forge-installs]][forge-url]\n[![Downloads][latest-download]][latest-download-url]\n[![GithubStars][github-starts]][github-url]\n[![Patreon][patreon]][patreon-url]\n[![Kofi][ko-fi]][ko-fi-url]\n\n<!-- PROJECT LOGO -->\n<br />\n<div align=\"center\">\n  <a href=\"https://github.com/mouse0270/fantasy-rpg-ui\">\n    <img src=\"https://user-images.githubusercontent.com/564874/193952784-3c0e8a31-491c-4a01-a726-bba606a499e0.png\" alt=\"Logo\" width=\"80\" height=\"80\">\n\n  </a>\n\n  <h3 align=\"center\">Fantasy RPG UI</h3>\n\n  <p align=\"center\">Overhauls Foundry Virtual Tabletops UI into a Classic Fantasy RPG Theme.</p>\n</div>\n\n<!-- TABLE OF CONTENTS -->\n<details>\n  <summary>Table of Contents</summary>\n\t<ol>\n\t\t<li><a href=\"#about-the-module\">About the Module</a>\n"
+  }
+}

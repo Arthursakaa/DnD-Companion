@@ -1,0 +1,16 @@
+# ==============================================================================
+# D&D Campaign Companion — Local Environment Template
+# ==============================================================================
+# 1. Copy this file to `local.properties` (ignored by Git).
+# 2. Android Studio automatically manages `sdk.dir`.
+# 3. Fill in your Supabase Project URL and Publishable Key from:
+#    Supabase Dashboard -> Project Settings -> API
+#
+# SECURITY WARNING (AGENTS.md §8 & §11):
+#   - NEVER place SUPABASE_SERVICE_ROLE_KEY or database passwords in this file.
+#   - Only the public Publishable (anon) key belongs in the Android client.
+# ==============================================================================
+
+sdk.dir=C\:\\Users\\YOUR_USERNAME\\AppData\\Local\\Android\\Sdk
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
