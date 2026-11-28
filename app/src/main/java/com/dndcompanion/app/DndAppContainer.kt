@@ -6,6 +6,8 @@ import com.dndcompanion.core.data.remote.SupabaseClientProvider
 import com.dndcompanion.core.data.repository.AuthRepository
 import com.dndcompanion.core.data.repository.CampaignRepository
 import com.dndcompanion.core.data.repository.CharacterRepository
+import com.dndcompanion.core.data.repository.DmCampaignRepository
+import com.dndcompanion.core.data.repository.PlayerCampaignRepository
 import com.dndcompanion.core.data.rules.SrdCatalogLoader
 
 /**
@@ -37,5 +39,16 @@ class DndAppContainer(context: Context) {
 
     val characterRepository: CharacterRepository by lazy {
         CharacterRepository(supabaseClientProvider)
+    }
+
+    val playerCampaignRepository: PlayerCampaignRepository by lazy {
+        PlayerCampaignRepository(
+            provider = supabaseClientProvider,
+            characterRepository = characterRepository,
+        )
+    }
+
+    val dmCampaignRepository: DmCampaignRepository by lazy {
+        DmCampaignRepository(supabaseClientProvider)
     }
 }

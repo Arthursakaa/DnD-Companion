@@ -85,10 +85,22 @@ class AuthViewModel(
                     _uiState.update { it.copy(isSubmitting = false, infoMessage = info) }
                 },
                 onFailure = { err ->
+                    val raw = err.message.orEmpty()
+                    val friendly = when {
+                        raw.contains("timeout", ignoreCase = true) ->
+                            "Connection timed out. Please check your internet connection and try again."
+                        raw.contains("already registered", ignoreCase = true) ->
+                            "An account with this email already exists. Switch to Sign In."
+                        raw.contains("Invalid login credentials", ignoreCase = true) ->
+                            "Incorrect email or password."
+                        raw.contains("Email not confirmed", ignoreCase = true) ->
+                            "Please confirm your email address before signing in."
+                        else -> raw.ifBlank { "Authentication failed. Please try again." }
+                    }
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
-                            errorMessage = err.message ?: "Authentication failed. Please try again.",
+                            errorMessage = friendly,
                         )
                     }
                 },

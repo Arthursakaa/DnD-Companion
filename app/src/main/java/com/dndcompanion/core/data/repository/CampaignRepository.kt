@@ -3,6 +3,7 @@ package com.dndcompanion.core.data.repository
 import com.dndcompanion.core.data.remote.SupabaseClientProvider
 import com.dndcompanion.core.model.CampaignRole
 import com.dndcompanion.core.model.CampaignSummary
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 import kotlinx.serialization.SerialName
@@ -45,15 +46,21 @@ class CampaignRepository(
     suspend fun fetchMyCampaigns(): Result<List<CampaignSummary>> {
         val client = provider.client
             ?: return Result.success(emptyList())
+        val userId = client.auth.currentUserOrNull()?.id
+            ?: return Result.success(emptyList())
         return runCatching {
             val campaigns = client.postgrest.from("campaigns")
                 .select()
                 .decodeList<CampaignRowDto>()
 
             val memberships = client.postgrest.from("campaign_members")
-                .select()
+                .select {
+                    filter {
+                        eq("user_id", userId)
+                        eq("membership_status", "active")
+                    }
+                }
                 .decodeList<MembershipRowDto>()
-                .filter { it.membershipStatus == "active" }
 
             val roleByCampaign = memberships.associate { dto ->
                 dto.campaignId to if (dto.role == "dm") CampaignRole.DM else CampaignRole.PLAYER

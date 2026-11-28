@@ -30,19 +30,27 @@ import androidx.navigation3.ui.NavDisplay
 import com.dndcompanion.core.data.repository.AuthSessionState
 import com.dndcompanion.core.designsystem.DndTheme
 import com.dndcompanion.core.designsystem.DndThemeMode
+import com.dndcompanion.core.model.CampaignRole
+import com.dndcompanion.core.model.CampaignSummary
 import com.dndcompanion.core.model.CharacterProfile
 import com.dndcompanion.feature.auth.AuthScreen
 import com.dndcompanion.feature.auth.AuthViewModel
 import com.dndcompanion.feature.character.CharacterDetailScreen
 import com.dndcompanion.feature.character.CharacterWizardScreen
 import com.dndcompanion.feature.character.CharacterWizardViewModel
+import com.dndcompanion.feature.dm.DmCampaignShell
+import com.dndcompanion.feature.dm.DmCampaignViewModel
 import com.dndcompanion.feature.home.CampaignHomeScreen
+import com.dndcompanion.feature.player.PlayerCampaignShell
+import com.dndcompanion.feature.player.PlayerCampaignViewModel
 import kotlinx.coroutines.launch
 
 private sealed interface AuthenticatedRoute {
     data object Home : AuthenticatedRoute
     data class CharacterWizard(val editingProfile: CharacterProfile? = null) : AuthenticatedRoute
     data class CharacterDetail(val profile: CharacterProfile) : AuthenticatedRoute
+    data class PlayerCampaign(val campaign: CampaignSummary) : AuthenticatedRoute
+    data class DmCampaign(val campaign: CampaignSummary) : AuthenticatedRoute
 }
 
 class MainActivity : ComponentActivity() {
@@ -179,6 +187,13 @@ private fun AuthenticatedAppShell(
                         characterRepository = container.characterRepository,
                         srdCatalogLoader = container.srdCatalogLoader,
                         characterRefreshKey = characterRefreshKey,
+                        onOpenCampaign = { campaign ->
+                            if (campaign.role == CampaignRole.DM) {
+                                backStack.add(AuthenticatedRoute.DmCampaign(campaign))
+                            } else {
+                                backStack.add(AuthenticatedRoute.PlayerCampaign(campaign))
+                            }
+                        },
                         onCreateCharacter = {
                             backStack.add(AuthenticatedRoute.CharacterWizard(editingProfile = null))
                         },
@@ -225,6 +240,39 @@ private fun AuthenticatedAppShell(
                             characterRefreshKey += 1
                             popBack()
                         },
+                    )
+                }
+
+                is AuthenticatedRoute.PlayerCampaign -> NavEntry(route) {
+                    val playerVm: PlayerCampaignViewModel = viewModel(
+                        key = "player_campaign_${route.campaign.id}",
+                        factory = PlayerCampaignViewModel.Factory(
+                            campaign = route.campaign,
+                            playerRepository = container.playerCampaignRepository,
+                            characterRepository = container.characterRepository,
+                        ),
+                    )
+                    PlayerCampaignShell(
+                        viewModel = playerVm,
+                        onExitCampaign = ::popBack,
+                        onCreateCharacter = {
+                            backStack.add(AuthenticatedRoute.CharacterWizard(editingProfile = null))
+                        },
+                    )
+                }
+
+                is AuthenticatedRoute.DmCampaign -> NavEntry(route) {
+                    val dmVm: DmCampaignViewModel = viewModel(
+                        key = "dm_campaign_${route.campaign.id}",
+                        factory = DmCampaignViewModel.Factory(
+                            campaign = route.campaign,
+                            dmRepository = container.dmCampaignRepository,
+                            srdCatalogLoader = container.srdCatalogLoader,
+                        ),
+                    )
+                    DmCampaignShell(
+                        viewModel = dmVm,
+                        onExitCampaign = ::popBack,
                     )
                 }
             }

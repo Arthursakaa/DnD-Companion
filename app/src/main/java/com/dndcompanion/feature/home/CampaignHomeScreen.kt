@@ -94,6 +94,7 @@ fun CampaignHomeScreen(
     characterRepository: CharacterRepository,
     srdCatalogLoader: SrdCatalogLoader,
     characterRefreshKey: Int,
+    onOpenCampaign: (CampaignSummary) -> Unit,
     onCreateCharacter: () -> Unit,
     onSelectCharacter: (CharacterProfile) -> Unit,
     onSelectTheme: (DndThemeMode) -> Unit,
@@ -345,7 +346,10 @@ fun CampaignHomeScreen(
                             key = { it.id },
                             contentType = { "campaign_card" },
                         ) { campaign ->
-                            CampaignCardItem(campaign = campaign)
+                            CampaignCardItem(
+                                campaign = campaign,
+                                onClick = { onOpenCampaign(campaign) },
+                            )
                         }
                     }
                 }
@@ -460,12 +464,18 @@ fun CampaignHomeScreen(
 }
 
 @Composable
-private fun CampaignCardItem(campaign: CampaignSummary) {
+private fun CampaignCardItem(
+    campaign: CampaignSummary,
+    onClick: () -> Unit,
+) {
     Surface(
+        onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.medium,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 76.dp),
     ) {
         Column(
             modifier = Modifier.padding(DndDimens.lg),
