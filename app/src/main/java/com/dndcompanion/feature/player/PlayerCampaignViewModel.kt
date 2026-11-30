@@ -11,10 +11,23 @@ import com.dndcompanion.core.data.repository.PlayerAllyCombatSummary
 import com.dndcompanion.core.data.repository.PlayerCampaignRepository
 import com.dndcompanion.core.data.repository.SessionInfo
 import com.dndcompanion.core.data.repository.SharedMonsterStateDto
+import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
+import com.dndcompanion.core.data.rules.SrdBackground
+import com.dndcompanion.core.data.rules.SrdCatalogLoader
+import com.dndcompanion.core.data.rules.SrdClass
+import com.dndcompanion.core.data.rules.SrdEquipmentItem
+import com.dndcompanion.core.data.rules.SrdFeat
+import com.dndcompanion.core.data.rules.SrdFeature
+import com.dndcompanion.core.data.rules.SrdLevelEntry
+import com.dndcompanion.core.data.rules.SrdSkill
+import com.dndcompanion.core.data.rules.SrdSpecies
+import com.dndcompanion.core.data.rules.SrdSpell
+import com.dndcompanion.core.data.rules.SrdTrait
 import com.dndcompanion.core.model.CampaignCharacterState
 import com.dndcompanion.core.model.CampaignStatus
 import com.dndcompanion.core.model.CampaignSummary
 import com.dndcompanion.core.model.CharacterProfile
+import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.StatusEffect
 import io.github.jan.supabase.realtime.RealtimeChannel
 import kotlinx.coroutines.Job
@@ -47,10 +60,21 @@ data class PlayerCampaignUiState(
     val sharedMonsters: List<SharedMonsterStateDto> = emptyList(),
     val partyAllies: List<PlayerAllyCombatSummary> = emptyList(),
     val availableCharacters: List<CharacterProfile> = emptyList(),
+    val srdSpells: List<SrdSpell> = emptyList(),
+    val srdEquipment: List<SrdEquipmentItem> = emptyList(),
+    val srdSkills: List<SrdSkill> = emptyList(),
+    val srdTraits: List<SrdTrait> = emptyList(),
+    val srdFeats: List<SrdFeat> = emptyList(),
+    val srdFeatures: List<SrdFeature> = emptyList(),
+    val srdLevels: List<SrdLevelEntry> = emptyList(),
+    val srdSpecies: List<SrdSpecies> = emptyList(),
+    val srdClasses: List<SrdClass> = emptyList(),
+    val srdBackgrounds: List<SrdBackground> = emptyList(),
     val privateNoteDraft: String = "",
     val noteSaveStatus: NoteSaveStatus = NoteSaveStatus.SAVED,
     val noteError: String? = null,
     val isSubmittingAction: Boolean = false,
+    val consumableFxEvent: Pair<String, Int>? = null,
 ) {
     val isArchived: Boolean
         get() = campaign.campaignStatus == CampaignStatus.ARCHIVED
@@ -63,6 +87,7 @@ class PlayerCampaignViewModel(
     campaign: CampaignSummary,
     private val playerRepository: PlayerCampaignRepository,
     private val characterRepository: CharacterRepository,
+    private val srdCatalogLoader: SrdCatalogLoader? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlayerCampaignUiState(campaign = campaign))
@@ -72,8 +97,39 @@ class PlayerCampaignViewModel(
     private var realtimeJob: Job? = null
 
     init {
+        loadSrdReferenceCatalog()
         refreshAll()
         startRealtimeSubscription(campaign.id)
+    }
+
+    private fun loadSrdReferenceCatalog() {
+        val loader = srdCatalogLoader ?: return
+        viewModelScope.launch {
+            val spells = loader.loadSpells()
+            val equipment = loader.loadEquipment()
+            val skills = loader.loadSkills()
+            val traits = loader.loadTraits()
+            val feats = loader.loadFeats()
+            val features = loader.loadFeatures()
+            val levels = loader.loadLevels()
+            val species = loader.loadSpecies()
+            val classes = loader.loadClasses()
+            val backgrounds = loader.loadBackgrounds()
+            _uiState.update {
+                it.copy(
+                    srdSpells = spells,
+                    srdEquipment = equipment,
+                    srdSkills = skills,
+                    srdTraits = traits,
+                    srdFeats = feats,
+                    srdFeatures = features,
+                    srdLevels = levels,
+                    srdSpecies = species,
+                    srdClasses = classes,
+                    srdBackgrounds = backgrounds,
+                )
+            }
+        }
     }
 
     fun refreshAll() {
@@ -271,6 +327,183 @@ class PlayerCampaignViewModel(
         }
     }
 
+    fun toggleEquipItem(item: EquipmentEntry) {
+        val current = _uiState.value
+        val profile = current.linkedProfile ?: return
+        if (current.isArchived) return
+
+        val app = profile.resolvedAvatarAppearance()
+        val slotKey = classifyEquipmentSlot(item, app)
+        val updatedApp = when (slotKey) {
+            "mainHand" -> {
+                if (app.equippedWeaponName.equals(item.name, ignoreCase = true)) {
+                    app.copy(equippedWeaponName = "", weaponId = "none")
+                } else {
+                    val clearsOffHand = Dnd2024RulesEngine.isTwoHandedWeapon(item.name)
+                    app.copy(
+                        equippedWeaponName = item.name,
+                        weaponId = com.dndcompanion.core.model.AvatarAppearance.weaponIdFromItemName(item.name),
+                        equippedUtilityName = if (clearsOffHand) "" else app.equippedUtilityName,
+                    )
+                }
+            }
+            "offHand" -> {
+                if (app.equippedUtilityName.equals(item.name, ignoreCase = true)) {
+                    app.copy(equippedUtilityName = "")
+                } else {
+                    val mainIsTwoHanded = Dnd2024RulesEngine.isTwoHandedWeapon(app.equippedWeaponName)
+                    app.copy(
+                        equippedUtilityName = item.name,
+                        equippedWeaponName = if (mainIsTwoHanded) "" else app.equippedWeaponName,
+                        weaponId = if (mainIsTwoHanded) "none" else app.weaponId,
+                    )
+                }
+            }
+            "armor" -> {
+                if (app.equippedArmorName.equals(item.name, ignoreCase = true)) {
+                    app.copy(equippedArmorName = "")
+                } else {
+                    app.copy(equippedArmorName = item.name)
+                }
+            }
+            else -> {
+                if (app.equippedAccessoryName.equals(item.name, ignoreCase = true)) {
+                    app.copy(equippedAccessoryName = "")
+                } else {
+                    app.copy(equippedAccessoryName = item.name)
+                }
+            }
+        }
+
+        val allOwned = profile.equipment + current.activeState?.basicInventory.orEmpty()
+        val equippedForAc = buildList {
+            if (updatedApp.equippedArmorName.isNotBlank()) {
+                allOwned.firstOrNull { it.name.equals(updatedApp.equippedArmorName, ignoreCase = true) }?.let(::add)
+            }
+            if (updatedApp.equippedUtilityName.contains("shield", ignoreCase = true)) {
+                allOwned.firstOrNull { it.name.equals(updatedApp.equippedUtilityName, ignoreCase = true) }?.let(::add)
+            }
+        }
+        val nextAc = Dnd2024RulesEngine.calculateArmorClass(
+            className = profile.className,
+            dexterity = profile.dexterity,
+            constitution = profile.constitution,
+            wisdom = profile.wisdom,
+            equipment = equippedForAc,
+            srdEquipment = current.srdEquipment,
+        ).totalAc
+
+        persistUpdatedHeroProfile(profile.copy(avatarAppearance = updatedApp, baseAc = nextAc))
+    }
+
+    fun unequipSlot(slotKey: String) {
+        val current = _uiState.value
+        val profile = current.linkedProfile ?: return
+        if (current.isArchived) return
+
+        val app = profile.resolvedAvatarAppearance()
+        val updatedApp = when (slotKey) {
+            "mainHand" -> app.copy(equippedWeaponName = "", weaponId = "none")
+            "offHand", "utility" -> app.copy(equippedUtilityName = "")
+            "armor" -> app.copy(equippedArmorName = "")
+            "accessory" -> app.copy(equippedAccessoryName = "")
+            else -> app
+        }
+        val allOwned = profile.equipment + current.activeState?.basicInventory.orEmpty()
+        val equippedForAc = buildList {
+            if (updatedApp.equippedArmorName.isNotBlank()) {
+                allOwned.firstOrNull { it.name.equals(updatedApp.equippedArmorName, ignoreCase = true) }?.let(::add)
+            }
+            if (updatedApp.equippedUtilityName.contains("shield", ignoreCase = true)) {
+                allOwned.firstOrNull { it.name.equals(updatedApp.equippedUtilityName, ignoreCase = true) }?.let(::add)
+            }
+        }
+        val nextAc = Dnd2024RulesEngine.calculateArmorClass(
+            className = profile.className,
+            dexterity = profile.dexterity,
+            constitution = profile.constitution,
+            wisdom = profile.wisdom,
+            equipment = equippedForAc,
+            srdEquipment = current.srdEquipment,
+        ).totalAc
+        persistUpdatedHeroProfile(profile.copy(avatarAppearance = updatedApp, baseAc = nextAc))
+    }
+
+    private fun classifyEquipmentSlot(item: EquipmentEntry, app: com.dndcompanion.core.model.AvatarAppearance): String {
+        val cat = item.category.lowercase()
+        val name = item.name.lowercase()
+        if (app.equippedWeaponName.equals(item.name, ignoreCase = true)) return "mainHand"
+        if (app.equippedUtilityName.equals(item.name, ignoreCase = true)) return "offHand"
+        if (app.equippedArmorName.equals(item.name, ignoreCase = true)) return "armor"
+        if (app.equippedAccessoryName.equals(item.name, ignoreCase = true)) return "accessory"
+
+        return when {
+            "shield" in name || "shield" in cat -> "offHand"
+            "armor" in cat || "mail" in name || "armor" in name || "leather" in name || "breastplate" in name || "plate" in name -> "armor"
+            "weapon" in cat || "focus" in cat || "sword" in name || "dagger" in name || "bow" in name || "axe" in name || "mace" in name || "staff" in name || "spear" in name || "wand" in name || "holy symbol" in name -> {
+                val isLightSub = "dagger" in name || "shortsword" in name || "scimitar" in name || "handaxe" in name || "focus" in name || "symbol" in name || "wand" in name
+                if (app.equippedWeaponName.isNotBlank() && !Dnd2024RulesEngine.isTwoHandedWeapon(app.equippedWeaponName) && isLightSub) {
+                    "offHand"
+                } else {
+                    "mainHand"
+                }
+            }
+            else -> "accessory"
+        }
+    }
+
+    fun useConsumableItem(item: EquipmentEntry) {
+        val current = _uiState.value
+        val profile = current.linkedProfile ?: return
+        if (current.isArchived) return
+
+        val nextSeq = (current.consumableFxEvent?.second ?: 0) + 1
+        val fxType = if (item.name.contains("healing", ignoreCase = true) ||
+            item.name.contains("potion", ignoreCase = true) ||
+            item.name.contains("antitoxin", ignoreCase = true) ||
+            item.name.contains("healer", ignoreCase = true)
+        ) {
+            "heal"
+        } else {
+            "equip"
+        }
+
+        val updatedEquipment = profile.equipment.mapNotNull { entry ->
+            if (entry.name.equals(item.name, ignoreCase = true)) {
+                if (entry.quantity > 1) entry.copy(quantity = entry.quantity - 1) else null
+            } else {
+                entry
+            }
+        }
+        val stillHasItem = updatedEquipment.any { it.name.equals(item.name, ignoreCase = true) }
+        val app = profile.resolvedAvatarAppearance()
+        val nextApp = if (!stillHasItem) {
+            app.copy(
+                equippedAccessoryName = if (app.equippedAccessoryName.equals(item.name, ignoreCase = true)) "" else app.equippedAccessoryName,
+                equippedUtilityName = if (app.equippedUtilityName.equals(item.name, ignoreCase = true)) "" else app.equippedUtilityName,
+            )
+        } else {
+            app
+        }
+
+        _uiState.update { it.copy(consumableFxEvent = fxType to nextSeq) }
+        persistUpdatedHeroProfile(profile.copy(equipment = updatedEquipment, avatarAppearance = nextApp))
+    }
+
+    private fun persistUpdatedHeroProfile(updatedProfile: CharacterProfile) {
+        _uiState.update { it.copy(linkedProfile = updatedProfile, errorMessage = null) }
+        viewModelScope.launch {
+            characterRepository.saveCharacter(updatedProfile).fold(
+                onSuccess = { saved ->
+                    _uiState.update { it.copy(linkedProfile = saved) }
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(errorMessage = err.message ?: "Gagal menyimpan perubahan gear.") }
+                },
+            )
+        }
+    }
+
     fun leaveCampaign(onLeft: () -> Unit) {
         val campaignId = _uiState.value.campaign.id
         viewModelScope.launch {
@@ -307,6 +540,7 @@ class PlayerCampaignViewModel(
         private val campaign: CampaignSummary,
         private val playerRepository: PlayerCampaignRepository,
         private val characterRepository: CharacterRepository,
+        private val srdCatalogLoader: SrdCatalogLoader? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -314,6 +548,7 @@ class PlayerCampaignViewModel(
                 campaign = campaign,
                 playerRepository = playerRepository,
                 characterRepository = characterRepository,
+                srdCatalogLoader = srdCatalogLoader,
             ) as T
         }
     }

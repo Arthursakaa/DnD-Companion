@@ -39,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import kotlin.random.Random
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -576,4 +577,112 @@ private fun VisibilityToggleRow(
         Text(label, style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
+}
+
+/**
+ * DM Initiative Override Dialog — lets DM explicitly roll (d20 + DEX) or enter a physical total
+ * on behalf of a pending hero, replacing blind one-tap auto-rolling.
+ */
+@Composable
+fun DmInitiativeOverrideDialog(
+    hero: PartyMemberRosterItem,
+    onDismiss: () -> Unit,
+    onSave: (Int) -> Unit,
+) {
+    val modStr = if (hero.dexModifier >= 0) "+${hero.dexModifier}" else "${hero.dexModifier}"
+    var scoreText by rememberSaveable(hero.state.id) { mutableStateOf("") }
+    val parsedScore = scoreText.toIntOrNull()?.takeIf { it in 1..40 }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Set Initiative · ${hero.name}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
+                Text(
+                    text = "Players roll on their own screen by default. Use this only to enter a table roll or roll on their behalf (DEX $modStr).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = scoreText,
+                    onValueChange = { scoreText = it.filter(Char::isDigit).take(2) },
+                    label = { Text("Total Initiative Score") },
+                    placeholder = { Text("Enter 1–40 or tap Roll d20") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(
+                    onClick = {
+                        val total = (Random.nextInt(1, 21) + hero.dexModifier).coerceAtLeast(1)
+                        scoreText = total.toString()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                ) {
+                    Text("Roll d20 $modStr")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { parsedScore?.let(onSave) },
+                enabled = parsedScore != null,
+            ) { Text("Add to Turn Order") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+/**
+ * DM Edit / Reset Initiative Dialog (Decision 7 — DM final authority).
+ */
+@Composable
+fun DmEditInitiativeDialog(
+    participantName: String,
+    currentScore: Int,
+    isCharacter: Boolean,
+    onDismiss: () -> Unit,
+    onUpdateScore: (Int) -> Unit,
+    onRemoveForReroll: () -> Unit,
+) {
+    var scoreText by rememberSaveable(participantName, currentScore) { mutableStateOf(currentScore.toString()) }
+    val parsedScore = scoreText.toIntOrNull()?.takeIf { it in 1..40 }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Initiative · $participantName") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
+                OutlinedTextField(
+                    value = scoreText,
+                    onValueChange = { scoreText = it.filter(Char::isDigit).take(2) },
+                    label = { Text("Initiative Score") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (isCharacter) {
+                    OutlinedButton(
+                        onClick = onRemoveForReroll,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                    ) {
+                        Text("Reset & Let Player Roll", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { parsedScore?.let(onUpdateScore) },
+                enabled = parsedScore != null,
+            ) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }

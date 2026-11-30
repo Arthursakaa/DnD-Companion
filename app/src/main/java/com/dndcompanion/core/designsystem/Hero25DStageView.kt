@@ -1,0 +1,126 @@
+package com.dndcompanion.core.designsystem
+
+import android.annotation.SuppressLint
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import com.dndcompanion.core.model.AvatarAppearance
+import org.json.JSONObject
+
+/**
+ * Reusable Hybrid 2.5D Three.js Stage + Modular 2D Paper-Doll Sprite Viewer.
+ * Loads offline assets/hero_stage/hero_stage.html (bundled Three.js) and updates
+ * appearance layers instantaneously via JS bridge without reloading the WebView.
+ */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun Hero25DStageView(
+    species: String,
+    className: String,
+    appearance: AvatarAppearance,
+    zoomMode: String = "full", // "full" | "face"
+    isDark: Boolean = DndThemeTokens.isDark,
+    effectEvent: Pair<String, Int>? = null, // e.g. "hit" to seq, "heal" to seq
+    modifier: Modifier = Modifier,
+) {
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var isLoaded by remember { mutableStateOf(false) }
+
+    val payloadJson = remember(species, className, appearance, zoomMode, isDark) {
+        JSONObject().apply {
+            put("gender", appearance.gender.ifBlank { "male" })
+            put("species", species.ifBlank { "Human" })
+            put("hairStyle", appearance.hairStyle.ifBlank { "spiky" })
+            put("hairColor", appearance.hairColor.ifBlank { "#3B2820" })
+            put("outfitStyle", appearance.outfitStyle.ifBlank { className.lowercase().ifBlank { "fighter" } })
+            put("weaponId", appearance.weaponId.ifBlank { AvatarAppearance.defaultWeaponForClass(className) })
+            put("equippedArmor", appearance.equippedArmorName)
+            put("equippedAccessory", appearance.equippedAccessoryName)
+            put("className", className.ifBlank { "Fighter" })
+            put("zoomMode", zoomMode)
+            put("isDark", isDark)
+        }.toString()
+    }
+
+    LaunchedEffect(isLoaded, payloadJson) {
+        if (isLoaded) {
+            webViewRef?.evaluateJavascript(
+                "if (window.updateHeroAppearance) { window.updateHeroAppearance(${JSONObject.quote(payloadJson)}); }",
+                null,
+            )
+        }
+    }
+
+    LaunchedEffect(isLoaded, effectEvent) {
+        if (isLoaded && effectEvent != null) {
+            webViewRef?.evaluateJavascript(
+                "if (window.triggerHeroEffect) { window.triggerHeroEffect(${JSONObject.quote(effectEvent.first)}); }",
+                null,
+            )
+        }
+    }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            WebView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                setBackgroundColor(Color.TRANSPARENT)
+                setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                overScrollMode = View.OVER_SCROLL_NEVER
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
+
+                settings.apply {
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    allowFileAccess = true
+                    @Suppress("DEPRECATION")
+                    allowFileAccessFromFileURLs = true
+                    @Suppress("DEPRECATION")
+                    allowUniversalAccessFromFileURLs = false
+                    cacheMode = WebSettings.LOAD_NO_CACHE
+                    useWideViewPort = true
+                    loadWithOverviewMode = true
+                }
+
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        super.onPageFinished(view, url)
+                        isLoaded = true
+                        view?.evaluateJavascript(
+                            "if (window.updateHeroAppearance) { window.updateHeroAppearance(${JSONObject.quote(payloadJson)}); }",
+                            null,
+                        )
+                    }
+                }
+
+                loadUrl("file:///android_asset/hero_stage/hero_stage.html")
+                webViewRef = this
+            }
+        },
+        update = { view ->
+            webViewRef = view
+        },
+        onRelease = { view ->
+            view.stopLoading()
+            view.destroy()
+            webViewRef = null
+            isLoaded = false
+        },
+    )
+}

@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Greataxe -->
+    <path
+        android:fillColor="#6A462E"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M11,40 L8,37 L34,11 L37,14 Z" />
+    <path
+        android:fillColor="#C2CCD6"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M24,13 C28,7 36,6 41,11 C42,18 38,26 30,27 L25,21 Z" />
+</vector>

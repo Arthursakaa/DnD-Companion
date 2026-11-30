@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>3D D20 Relic Stage</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+  #root { width: 100%; height: 100%; position: relative; }
+  #result-badge {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-family: Georgia, serif;
+    font-weight: 800;
+    font-size: 36px;
+    color: #FFF5DC;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.85), 0 0 18px rgba(224,180,86,0.9);
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #result-badge.show {
+    opacity: 1;
+    transform: scale(1.0);
+  }
+  #result-badge.crit {
+    color: #5CF2C4;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.9), 0 0 26px rgba(72,240,190,1);
+  }
+  #result-badge.fumble {
+    color: #FF6B5B;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.9), 0 0 24px rgba(255,80,60,1);
+  }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="result-badge"></div>
+</div>
+<script src="three.min.js"></script>
+<script>
+(function () {
+  const root = document.getElementById('root');
+  const badge = document.getElementById('result-badge');
+  const w = root.clientWidth || 300;
+  const h = root.clientHeight || 160;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
+  camera.position.set(0, 0, 4.4);
+
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+  root.appendChild(renderer.domElement);
+
+  const hemi = new THREE.HemisphereLight(0xFFF3D6, 0x1A202C, 1.0);
+  scene.add(hemi);
+  const dir = new THREE.DirectionalLight(0xFFE6B0, 1.25);
+  dir.position.set(3, 4, 4);
+  scene.add(dir);
+  const rim = new THREE.PointLight(0x38C6B4, 1.4, 10);
+  rim.position.set(-2.5, -1.5, 2.5);
+  scene.add(rim);
+
+  // Brass & Obsidian Metallic D20 Icosahedron
+  const d20Group = new THREE.Group();
+  const icoGeo = new THREE.IcosahedronGeometry(1.12, 0);
+  const icoMat = new THREE.MeshStandardMaterial({
+    color: 0x263242,
+    metalness: 0.55,
+    roughness: 0.28,
+    flatShading: true
+  });
+  const d20Mesh = new THREE.Mesh(icoGeo, icoMat);
+  d20Group.add(d20Mesh);
+
+  // Glowing Brass Wireframe Edges
+  const edgeGeo = new THREE.EdgesGeometry(icoGeo);
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0xE2B75B, transparent: true, opacity: 0.92 });
+  const edges = new THREE.LineSegments(edgeGeo, edgeMat);
+  d20Group.add(edges);
+
+  // Orbiting Arcane Halo Ring
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(1.52, 0.022, 10, 64),
+    new THREE.MeshBasicMaterial({ color: 0xD8A852, transparent: true, opacity: 0.5 })
+  );
+  halo.rotation.x = Math.PI / 2.4;
+  scene.add(halo);
+  scene.add(d20Group);
+
+  // Floating Arcane Embers
+  const pCount = 28;
+  const pPos = new Float32Array(pCount * 3);
+  for (let i = 0; i < pCount; i++) {
+    pPos[i * 3] = (Math.random() - 0.5) * 4.2;
+    pPos[i * 3 + 1] = (Math.random() - 0.5) * 2.6;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 2.0 - 0.5;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const sparks = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xE8C272, size: 0.06, transparent: true, opacity: 0.75 }));
+  scene.add(sparks);
+
+  let spinVelX = 0.008;
+  let spinVelY = 0.014;
+  let trauma = 0;
+  let rollActive = false;
+  let rollTimer = 0;
+  let targetNumber = null;
+
+  window.rollD20To = function (num) {
+    targetNumber = num;
+    rollActive = true;
+    rollTimer = 0.72;
+    spinVelX = 0.38 + Math.random() * 0.14;
+    spinVelY = 0.44 + Math.random() * 0.14;
+    trauma = 0.45;
+    badge.className = '';
+    badge.textContent = '';
+  };
+
+  window.setStaticNumber = function (num) {
+    if (num && num > 0) {
+      badge.textContent = String(num);
+      badge.className = 'show' + (num === 20 ? ' crit' : num === 1 ? ' fumble' : '');
+    } else {
+      badge.className = '';
+      badge.textContent = '';
+    }
+  };
+
+  window.addEventListener('resize', () => {
+    const nw = root.clientWidth || 300;
+    const nh = root.clientHeight || 160;
+    camera.aspect = nw / nh;
+    camera.updateProjectionMatrix();
+    renderer.setSize(nw, nh);
+  });
+
+  const t0 = performance.now();
+  function animate() {
+    requestAnimationFrame(animate);
+    const t = (performance.now() - t0) * 0.001;
+
+    if (rollActive) {
+      rollTimer -= 0.016;
+      spinVelX *= 0.945;
+      spinVelY *= 0.945;
+      if (rollTimer <= 0) {
+        rollActive = false;
+        trauma = 0.75;
+        if (targetNumber !== null) {
+          badge.textContent = String(targetNumber);
+          badge.className = 'show' + (targetNumber === 20 ? ' crit' : targetNumber === 1 ? ' fumble' : '');
+        }
+      }
+    } else {
+      spinVelX += (0.006 - spinVelX) * 0.08;
+      spinVelY += (0.012 - spinVelY) * 0.08;
+    }
+
+    d20Group.rotation.x += spinVelX;
+    d20Group.rotation.y += spinVelY;
+    d20Group.position.y = Math.sin(t * 2.0) * 0.08;
+    halo.rotation.z = t * 0.55;
+    halo.rotation.y = Math.sin(t * 0.8) * 0.25;
+
+    trauma = Math.max(0, trauma - 0.04);
+    const sh = trauma * trauma * 0.18;
+    camera.position.x = sh * Math.sin(t * 52);
+    camera.position.y = sh * Math.cos(t * 47);
+    camera.lookAt(0, 0, 0);
+
+    sparks.rotation.y = t * 0.12;
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>

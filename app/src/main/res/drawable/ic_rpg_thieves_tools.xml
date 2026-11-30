@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Thieves' Tools / Lockpicks -->
+    <path
+        android:fillColor="#B8C3CF"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M10,36 L30,16 L33,10 L39,12 L34,19 L14,39 Z" />
+    <path
+        android:fillColor="#E0B456"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:pathData="M16,13 A6,6 0 1,1 16,25 A6,6 0 1,1 16,13 Z" />
+    <path
+        android:strokeColor="#191414"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M21,23 L36,38 M32,34 L36,30" />
+</vector>

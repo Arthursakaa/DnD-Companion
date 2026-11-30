@@ -1,6 +1,7 @@
 package com.dndcompanion.core.data.repository
 
 import com.dndcompanion.core.data.remote.SupabaseClientProvider
+import com.dndcompanion.core.model.AvatarAppearance
 import com.dndcompanion.core.model.CharacterProfile
 import com.dndcompanion.core.model.EquipmentEntry
 import io.github.jan.supabase.auth.auth
@@ -30,6 +31,23 @@ private data class BaseCombatDto(
 @Serializable
 private data class BioDto(
     val backstory: String = "",
+    val alignment: String = "",
+    @SerialName("avatar_appearance") val avatarAppearance: AvatarAppearance? = null,
+)
+
+@Serializable
+private data class ProficienciesDto(
+    @SerialName("saving_throws") val savingThrows: List<String> = emptyList(),
+    val skills: List<String> = emptyList(),
+    val tools: List<String> = emptyList(),
+    val languages: List<String> = listOf("Common"),
+)
+
+@Serializable
+private data class FeaturesSpellsDto(
+    @SerialName("origin_feat") val originFeat: String = "",
+    @SerialName("spellcasting_ability") val spellcastingAbility: String = "",
+    @SerialName("prepared_spells") val preparedSpells: List<String> = emptyList(),
 )
 
 @Serializable
@@ -38,12 +56,15 @@ private data class CharacterProfileRowDto(
     @SerialName("owner_user_id") val ownerUserId: String,
     val name: String = "",
     val species: String = "",
+    val subspecies: String? = null,
     val background: String = "",
     @SerialName("class_name") val className: String = "",
     @SerialName("base_level") val baseLevel: Int = 1,
     @SerialName("ability_scores") val abilityScores: AbilityScoresDto = AbilityScoresDto(),
+    val proficiencies: ProficienciesDto = ProficienciesDto(),
     @SerialName("base_combat") val baseCombat: BaseCombatDto = BaseCombatDto(),
     @SerialName("base_equipment") val baseEquipment: List<EquipmentEntry> = emptyList(),
+    @SerialName("features_spells") val featuresSpells: FeaturesSpellsDto = FeaturesSpellsDto(),
     val bio: BioDto = BioDto(),
     @SerialName("avatar_preset_id") val avatarPresetId: String = "species_human_card",
     @SerialName("crest_trim") val crestTrim: String = "brass",
@@ -56,12 +77,15 @@ private data class CharacterProfileWriteDto(
     @SerialName("owner_user_id") val ownerUserId: String,
     val name: String,
     val species: String,
+    val subspecies: String?,
     val background: String,
     @SerialName("class_name") val className: String,
     @SerialName("base_level") val baseLevel: Int,
     @SerialName("ability_scores") val abilityScores: AbilityScoresDto,
+    val proficiencies: ProficienciesDto,
     @SerialName("base_combat") val baseCombat: BaseCombatDto,
     @SerialName("base_equipment") val baseEquipment: List<EquipmentEntry>,
+    @SerialName("features_spells") val featuresSpells: FeaturesSpellsDto,
     val bio: BioDto,
     @SerialName("avatar_preset_id") val avatarPresetId: String,
     @SerialName("crest_trim") val crestTrim: String,
@@ -115,6 +139,7 @@ class CharacterRepository(
             ownerUserId = userId,
             name = profile.name.trim(),
             species = profile.species.trim(),
+            subspecies = profile.subspecies.trim().ifBlank { null },
             background = profile.background.trim(),
             className = profile.className.trim(),
             baseLevel = profile.baseLevel.coerceIn(1, 20),
@@ -126,6 +151,12 @@ class CharacterRepository(
                 wis = profile.wisdom.coerceIn(1, 30),
                 cha = profile.charisma.coerceIn(1, 30),
             ),
+            proficiencies = ProficienciesDto(
+                savingThrows = profile.savingThrowProficiencies,
+                skills = profile.skillProficiencies,
+                tools = profile.toolProficiencies,
+                languages = profile.languages.ifEmpty { listOf("Common") },
+            ),
             baseCombat = BaseCombatDto(
                 maxHp = profile.baseMaxHp.coerceAtLeast(1),
                 ac = profile.baseAc.coerceAtLeast(1),
@@ -133,7 +164,16 @@ class CharacterRepository(
                 hitDice = profile.hitDice.ifBlank { "${profile.baseLevel}d8" },
             ),
             baseEquipment = profile.equipment,
-            bio = BioDto(backstory = profile.backstory.trim()),
+            featuresSpells = FeaturesSpellsDto(
+                originFeat = profile.originFeat.trim(),
+                spellcastingAbility = profile.spellcastingAbility.trim(),
+                preparedSpells = profile.preparedSpells,
+            ),
+            bio = BioDto(
+                backstory = profile.backstory.trim(),
+                alignment = profile.alignment.trim(),
+                avatarAppearance = profile.avatarAppearance ?: profile.resolvedAvatarAppearance(),
+            ),
             avatarPresetId = profile.avatarPresetId.ifBlank { "species_human_card" },
             crestTrim = profile.crestTrim.takeIf { it in VALID_CREST_TRIMS } ?: "brass",
             isDraft = profile.isDraft,
@@ -215,6 +255,7 @@ class CharacterRepository(
         ownerUserId = ownerUserId,
         name = name,
         species = species,
+        subspecies = subspecies.orEmpty(),
         background = background,
         className = className,
         baseLevel = baseLevel,
@@ -230,6 +271,15 @@ class CharacterRepository(
         hitDice = baseCombat.hitDice,
         equipment = baseEquipment,
         backstory = bio.backstory,
+        alignment = bio.alignment,
+        originFeat = featuresSpells.originFeat,
+        spellcastingAbility = featuresSpells.spellcastingAbility,
+        preparedSpells = featuresSpells.preparedSpells,
+        savingThrowProficiencies = proficiencies.savingThrows,
+        skillProficiencies = proficiencies.skills,
+        toolProficiencies = proficiencies.tools,
+        languages = proficiencies.languages,
+        avatarAppearance = bio.avatarAppearance,
         avatarPresetId = avatarPresetId,
         crestTrim = crestTrim,
         isDraft = isDraft,

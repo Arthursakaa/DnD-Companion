@@ -1,20 +1,29 @@
 package com.dndcompanion.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.dndcompanion.R
+import com.dndcompanion.core.data.rules.SrdArtMapper
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudOff
@@ -197,11 +206,7 @@ fun ConditionChip(
         EffectCategory.CUSTOM -> MaterialTheme.colorScheme.onTertiaryContainer
         EffectCategory.COSMETIC -> MaterialTheme.colorScheme.onSecondaryContainer
     }
-    val icon = when (category) {
-        EffectCategory.STANDARD -> Icons.Rounded.Shield
-        EffectCategory.CUSTOM -> Icons.Rounded.Tune
-        EffectCategory.COSMETIC -> Icons.Rounded.AutoAwesome
-    }
+    val iconRes = SrdArtMapper.conditionIconDrawable(name, category.name)
     val prefix = when (category) {
         EffectCategory.STANDARD -> "Std"
         EffectCategory.CUSTOM -> "Custom"
@@ -221,7 +226,11 @@ fun ConditionChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
         ) {
-            Icon(imageVector = icon, contentDescription = prefix, modifier = Modifier.size(16.dp))
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = prefix,
+                modifier = Modifier.size(16.dp),
+            )
             Text(
                 text = if (durationLabel != null) "$name · $durationLabel" else name,
                 style = MaterialTheme.typography.labelMedium,
@@ -263,14 +272,24 @@ fun HpBarAndReadout(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    painter = painterResource(
+                        id = if (tier == HealthTier.CRITICAL) R.drawable.ic_gi_death_skull else R.drawable.ic_gi_hearts,
+                    ),
+                    contentDescription = null,
+                    tint = barColor,
+                    modifier = Modifier.size(16.dp),
+                )
                 Text(
                     text = "$currentHp / $maxHp HP",
                     style = DndTextStyles.statCompact,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (tempHp > 0) {
-                    Spacer(modifier = Modifier.width(DndDimens.sm))
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
@@ -315,4 +334,118 @@ fun DndSectionHeader(
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier,
     )
+}
+
+/**
+ * Subtle vellum / obsidian grain backdrop matching Design v0.4 foundations.
+ */
+@Composable
+fun TexturedBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val isDark = DndThemeTokens.isDark
+    val texRes = if (isDark) R.drawable.ui_texture_obsidian_grain else R.drawable.ui_texture_vellum_grain
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        Image(
+            painter = painterResource(id = texRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alpha = if (isDark) 0.14f else 0.22f,
+            modifier = Modifier.fillMaxSize(),
+        )
+        content()
+    }
+}
+
+/**
+ * High-hierarchy fantasy sanctuary container framed with 4 brass/bronze ornamental corners (Design v0.4).
+ */
+@Composable
+fun OrnamentalCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    borderColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+    shape: Shape = MaterialTheme.shapes.medium,
+    cornerSize: androidx.compose.ui.unit.Dp = 18.dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val isDark = DndThemeTokens.isDark
+    val tl = if (isDark) R.drawable.ui_corner_002_tl_brass else R.drawable.ui_corner_002_tl_bronze
+    val tr = if (isDark) R.drawable.ui_corner_002_tr_brass else R.drawable.ui_corner_002_tr_bronze
+    val bl = if (isDark) R.drawable.ui_corner_002_bl_brass else R.drawable.ui_corner_002_bl_bronze
+    val br = if (isDark) R.drawable.ui_corner_002_br_brass else R.drawable.ui_corner_002_br_bronze
+
+    Surface(
+        color = containerColor,
+        shape = shape,
+        border = BorderStroke(1.25.dp, borderColor),
+        modifier = modifier,
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            content()
+            Image(
+                painter = painterResource(id = tl),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(3.dp)
+                    .size(cornerSize),
+            )
+            Image(
+                painter = painterResource(id = tr),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(3.dp)
+                    .size(cornerSize),
+            )
+            Image(
+                painter = painterResource(id = bl),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(3.dp)
+                    .size(cornerSize),
+            )
+            Image(
+                painter = painterResource(id = br),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(3.dp)
+                    .size(cornerSize),
+            )
+        }
+    }
+}
+
+/**
+ * Symmetrical brass/bronze scroll divider used between hero/sheet/auth sections (Design v0.4).
+ */
+@Composable
+fun OrnamentalDivider(
+    modifier: Modifier = Modifier,
+) {
+    val isDark = DndThemeTokens.isDark
+    val res = if (isDark) R.drawable.ui_divider_sym_scroll_brass else R.drawable.ui_divider_sym_scroll_bronze
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = DndDimens.xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(id = res),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth(0.72f)
+                .height(18.dp),
+        )
+    }
 }

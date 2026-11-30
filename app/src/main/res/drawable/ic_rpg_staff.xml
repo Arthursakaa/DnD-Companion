@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Arcane Crystal Staff -->
+    <path
+        android:fillColor="#6A462E"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M12,41 L9,38 L27,20 L30,23 Z" />
+    <path
+        android:fillColor="#4C3020"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M26,21 C24,14 28,9 34,8 C30,13 31,17 34,19 C38,18 40,14 40,11 C42,17 37,24 29,24 Z" />
+    <path
+        android:fillColor="#52E6CC"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.2"
+        android:strokeLineJoin="round"
+        android:pathData="M35,5 L39,12 L34,17 L30,11 Z" />
+</vector>

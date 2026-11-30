@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Musical Instrument (Lute) -->
+    <path
+        android:fillColor="#B37442"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M17,22 C11,26 10,34 15,38 C20,42 28,40 31,34 C33,29 31,24 27,21 Z" />
+    <path
+        android:fillColor="#6A462E"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:pathData="M24,22 L35,9 L39,12 L28,25 Z" />
+    <path
+        android:fillColor="#3A2418"
+        android:strokeColor="#191414"
+        android:strokeWidth="1.8"
+        android:pathData="M21,28 A3.5,3.5 0 1,1 21,35 A3.5,3.5 0 1,1 21,28 Z" />
+</vector>

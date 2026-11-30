@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Herbalism / Alchemist Kit -->
+    <path
+        android:fillColor="#4E9C66"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.2"
+        android:strokeLineJoin="round"
+        android:pathData="M24,22 C19,14 22,8 30,7 C31,14 29,19 24,22 Z" />
+    <path
+        android:fillColor="#6BC47D"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.2"
+        android:strokeLineJoin="round"
+        android:pathData="M22,23 C14,19 10,13 13,9 C19,11 22,16 22,23 Z" />
+    <path
+        android:fillColor="#7B6B63"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M10,23 L38,23 L34,37 C32,40 16,40 14,37 Z" />
+</vector>

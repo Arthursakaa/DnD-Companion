@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Subtle Empty RPG Socket Silhouette -->
+    <path
+        android:strokeColor="#6E665A"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M24,15 L24,33 M15,24 L33,24" />
+    <path
+        android:strokeColor="#544E46"
+        android:strokeWidth="1.8"
+        android:pathData="M10,14 C10,11 11,10 14,10 L34,10 C37,10 38,11 38,14 L38,34 C38,37 37,38 34,38 L14,38 C11,38 10,37 10,34 Z" />
+</vector>

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,10 +26,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.SportsKabaddi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -42,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dndcompanion.R
 import com.dndcompanion.core.data.repository.PartyMemberRosterItem
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
@@ -49,6 +51,8 @@ import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
+import com.dndcompanion.core.designsystem.DndThemeTokens
+import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
 
 /**
@@ -67,6 +71,7 @@ fun DmControlTabContent(
     onEditHp: (PartyMemberRosterItem) -> Unit,
     onEditEffects: (PartyMemberRosterItem) -> Unit,
     onEditLevel: (PartyMemberRosterItem) -> Unit,
+    onGrantLoot: (PartyMemberRosterItem) -> Unit = {},
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,13 +105,9 @@ fun DmControlTabContent(
         // 1. Session Control Card
         item(key = "dm_session_card", contentType = "session_card", span = { GridItemSpan(maxLineSpan) }) {
             val activeSession = state.activeSession
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(
-                    1.dp,
-                    if (activeSession != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant,
-                ),
+            OrnamentalCard(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                borderColor = if (activeSession != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -116,12 +117,24 @@ fun DmControlTabContent(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = activeSession?.let { "Session #${it.sessionNumber} · Live" } ?: "No Active Session",
-                            style = DndTextStyles.titleBar,
-                            color = if (activeSession != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_gi_campfire),
+                                contentDescription = null,
+                                tint = if (activeSession != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = activeSession?.let { "Session #${it.sessionNumber} · Live" } ?: "No Active Session",
+                                style = DndTextStyles.titleBar,
+                                color = if (activeSession != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                         Text(
                             text = if (activeSession != null) "State Saved" else "Prep Mode",
                             style = MaterialTheme.typography.labelMedium,
@@ -243,7 +256,11 @@ fun DmControlTabContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
                     ) {
-                        Icon(Icons.Rounded.SportsKabaddi, contentDescription = null)
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_gi_crossed_swords),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
                         Text(
                             text = state.activeEncounter?.let {
                                 "Combat Live · Round ${it.roundNumber} · ${state.initiativeEntries.size} Combatants"
@@ -252,6 +269,40 @@ fun DmControlTabContent(
                         )
                     }
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                }
+            }
+        }
+
+        // 3b. Tactical Command Strip
+        item(key = "dm_tactical_strip", contentType = "metrics", span = { GridItemSpan(maxLineSpan) }) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp, horizontal = DndDimens.md),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("${state.partyRoster.size}", style = DndTextStyles.statValue, color = MaterialTheme.colorScheme.primary)
+                        Text("Party", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("${state.encounterMonsters.size}", style = DndTextStyles.statValue, color = MaterialTheme.colorScheme.tertiary)
+                        Text("Monsters", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = state.activeEncounter?.let { "R${it.roundNumber}" } ?: "Prep",
+                            style = DndTextStyles.statValue,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                        Text("Encounter", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -306,6 +357,7 @@ fun DmControlTabContent(
                     onEditLevel = { onEditLevel(hero) },
                     onEditHp = { onEditHp(hero) },
                     onEditEffects = { onEditEffects(hero) },
+                    onGrantLoot = { onGrantLoot(hero) },
                 )
             }
         }
@@ -319,6 +371,7 @@ private fun DmPartyRosterCard(
     onEditLevel: () -> Unit,
     onEditHp: () -> Unit,
     onEditEffects: () -> Unit,
+    onGrantLoot: () -> Unit,
 ) {
     val isDying = hero.state.currentHp <= 0
     val artRes = SrdArtMapper.portraitForPreset(
@@ -343,17 +396,26 @@ private fun DmPartyRosterCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
         ) {
-            Image(
-                painter = painterResource(id = artRes),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-            )
+            Surface(
+                shape = CircleShape,
+                border = BorderStroke(
+                    width = 1.5.dp,
+                    color = if (isDying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                ),
+                modifier = Modifier.size(50.dp),
+            ) {
+                Image(
+                    painter = painterResource(id = artRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape),
+                )
+            }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
                     text = hero.name,
@@ -366,6 +428,25 @@ private fun DmPartyRosterCard(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val hpProgress = if (hero.state.maxHp > 0) {
+                    (hero.state.currentHp.toFloat() / hero.state.maxHp.toFloat()).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                val hpBarColor = when {
+                    isDying -> MaterialTheme.colorScheme.error
+                    hpProgress <= 0.5f -> DndThemeTokens.extendedColors.hpBloodied
+                    else -> DndThemeTokens.extendedColors.hpHealthy
+                }
+                LinearProgressIndicator(
+                    progress = { hpProgress },
+                    color = hpBarColor,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(MaterialTheme.shapes.extraSmall),
+                )
                 Text(
                     text = if (isDying) {
                         "0 / ${hero.state.maxHp} HP · S:${hero.state.deathSaveSuccesses}/3 F:${hero.state.deathSaveFailures}/3"
@@ -374,7 +455,7 @@ private fun DmPartyRosterCard(
                             if (hero.state.tempHp > 0) " (+${hero.state.tempHp})" else ""
                     },
                     style = DndTextStyles.statCompact,
-                    color = if (isDying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
+                    color = hpBarColor,
                 )
                 if (hero.effects.isNotEmpty()) {
                     Text(
@@ -431,11 +512,27 @@ private fun DmPartyRosterCard(
                     modifier = Modifier.defaultMinSize(minWidth = DndDimens.minTouchTarget, minHeight = DndDimens.minTouchTarget),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Text("FX", style = MaterialTheme.typography.labelLarge)
+                        Text("FX", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                Surface(
+                    onClick = onGrantLoot,
+                    enabled = enabled,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.defaultMinSize(minWidth = DndDimens.minTouchTarget, minHeight = DndDimens.minTouchTarget),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Text("Loot", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }

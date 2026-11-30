@@ -250,6 +250,7 @@ private fun AuthenticatedAppShell(
                             campaign = route.campaign,
                             playerRepository = container.playerCampaignRepository,
                             characterRepository = container.characterRepository,
+                            srdCatalogLoader = container.srdCatalogLoader,
                         ),
                     )
                     PlayerCampaignShell(

@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Dagger -->
+    <path
+        android:fillColor="#B8C3CF"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M36,10 L38,16 L23,31 L17,25 L32,10 Z" />
+    <path
+        android:fillColor="#2D323B"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M14,22 L26,34 L23,37 L11,25 Z" />
+    <path
+        android:fillColor="#5E3A24"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M16,30 L18,32 L11,39 L9,37 Z" />
+</vector>

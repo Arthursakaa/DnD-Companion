@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +46,10 @@ import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
+import com.dndcompanion.core.designsystem.DndThemeTokens
+import com.dndcompanion.core.designsystem.Hero25DStageView
+import com.dndcompanion.core.designsystem.Hero2DAvatarPortrait
+import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
 import com.dndcompanion.core.model.CharacterProfile
 
@@ -111,6 +116,62 @@ fun CharacterPickerScreen(
                 .fillMaxSize()
                 .consumeWindowInsets(innerPadding),
         ) {
+            val previewHero = characters.firstOrNull { !it.isDraft }
+            if (previewHero != null) {
+                item(
+                    key = "picker_spotlight_25d",
+                    contentType = "spotlight",
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    OrnamentalCard(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(DndDimens.md),
+                            horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                shape = MaterialTheme.shapes.medium,
+                                color = DndThemeTokens.extendedColors.alcoveBackdrop,
+                                modifier = Modifier
+                                    .width(96.dp)
+                                    .height(120.dp),
+                            ) {
+                                Hero25DStageView(
+                                    species = previewHero.species,
+                                    className = previewHero.className,
+                                    appearance = previewHero.resolvedAvatarAppearance(),
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                DndSectionHeader("READY FOR ADVENTURE")
+                                Text(previewHero.name, style = DndTextStyles.titleBar)
+                                Text(
+                                    text = "${previewHero.species} ${previewHero.className} · Lv ${previewHero.baseLevel} · HP ${previewHero.baseMaxHp} · AC ${previewHero.baseAc}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                BevelPrimaryButton(
+                                    text = "Select ${previewHero.name}",
+                                    onClick = { onSelectHero(previewHero) },
+                                    enabled = !isSubmitting,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             errorMessage?.let { err ->
                 item(
                     key = "picker_error",
@@ -193,14 +254,18 @@ fun CharacterPickerScreen(
                         modifier = Modifier.padding(DndDimens.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Image(
-                            painter = painterResource(id = artRes),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(MaterialTheme.shapes.small),
-                        )
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
+                            modifier = Modifier.size(64.dp),
+                        ) {
+                            Hero2DAvatarPortrait(
+                                species = profile.species,
+                                className = profile.className,
+                                appearance = profile.resolvedAvatarAppearance(),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                         Spacer(modifier = Modifier.width(DndDimens.md))
                         Column(
                             modifier = Modifier.weight(1f),

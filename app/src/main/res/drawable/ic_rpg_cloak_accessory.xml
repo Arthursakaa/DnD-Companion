@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Cloak & Brooch Accessory -->
+    <path
+        android:fillColor="#2D6B59"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M16,11 L32,11 L40,39 L24,35 L8,39 Z" />
+    <path
+        android:fillColor="#1D4A3D"
+        android:pathData="M24,15 L31,36 L24,34 L17,36 Z" />
+    <path
+        android:fillColor="#E0B456"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.2"
+        android:pathData="M24,11 A4,4 0 1,1 23.9,19 A4,4 0 1,1 24,11 Z" />
+</vector>

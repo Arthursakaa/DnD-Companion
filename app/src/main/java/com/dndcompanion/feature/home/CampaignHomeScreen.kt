@@ -1,7 +1,11 @@
 package com.dndcompanion.feature.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -19,10 +25,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,17 +53,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dndcompanion.R
 import com.dndcompanion.core.data.repository.CampaignRepository
 import com.dndcompanion.core.data.repository.CharacterRepository
+import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.data.rules.SrdCatalogLoader
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndSectionHeader
+import com.dndcompanion.core.designsystem.DndThemeTokens
+import com.dndcompanion.core.designsystem.Hero25DStageView
+import com.dndcompanion.core.designsystem.OrnamentalCard
+import com.dndcompanion.core.designsystem.TexturedBackground
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeMode
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
+import com.dndcompanion.core.model.AvatarAppearance
 import com.dndcompanion.core.model.CampaignRole
 import com.dndcompanion.core.model.CampaignStatus
 import com.dndcompanion.core.model.CampaignSummary
@@ -162,8 +177,11 @@ fun CampaignHomeScreen(
                     onClick = { selectedTabIndex = index },
                     icon = {
                         Icon(
-                            imageVector = if (tab == GlobalTab.CAMPAIGNS) Icons.Rounded.Groups else Icons.Rounded.Person,
+                            painter = painterResource(
+                                id = if (tab == GlobalTab.CAMPAIGNS) R.drawable.ic_gi_tower_flag else R.drawable.ic_gi_person,
+                            ),
                             contentDescription = tab.label,
+                            modifier = Modifier.size(22.dp),
                         )
                     },
                     label = { Text(tab.label) },
@@ -172,7 +190,7 @@ fun CampaignHomeScreen(
         },
     ) {
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -182,11 +200,11 @@ fun CampaignHomeScreen(
                     title = {
                         Column {
                             Text(
-                                text = if (selectedTabIndex == 0) "Campaigns" else "Character Library",
-                                style = DndTextStyles.titleBar,
+                                text = if (selectedTabIndex == 0) "CAMPAIGNS" else "CHARACTER LIBRARY",
+                                style = DndTextStyles.displayHero,
                             )
                             Text(
-                                text = displayName,
+                                text = "Signed in as $displayName · Unified Home",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -201,14 +219,16 @@ fun CampaignHomeScreen(
                             ),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Settings,
+                                painter = painterResource(id = R.drawable.ic_gi_cog),
                                 contentDescription = "Settings & Legal Attributions",
+                                modifier = Modifier.size(22.dp),
                             )
                         }
                     },
                 )
             },
         ) { innerPadding ->
+            TexturedBackground {
             if (selectedTabIndex == 0) {
                 val visibleCampaigns = remember(campaigns, filter) {
                     campaigns.filter { item ->
@@ -263,6 +283,88 @@ fun CampaignHomeScreen(
                     }
 
                     item(
+                        key = "hero_studio_spotlight",
+                        contentType = "spotlight",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        val featured = characters.firstOrNull()
+                        OrnamentalCard(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(DndDimens.md),
+                                horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    shape = MaterialTheme.shapes.medium,
+                                    color = DndThemeTokens.extendedColors.alcoveBackdrop,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                                    modifier = Modifier
+                                        .width(104.dp)
+                                        .height(128.dp),
+                                ) {
+                                    Hero25DStageView(
+                                        species = featured?.species?.ifBlank { "Elf" } ?: "Elf",
+                                        className = featured?.className?.ifBlank { "Wizard" } ?: "Wizard",
+                                        appearance = featured?.resolvedAvatarAppearance() ?: AvatarAppearance(
+                                            gender = "male",
+                                            hairStyle = "spiky",
+                                            hairColor = "#3B2820",
+                                            outfitStyle = "wizard",
+                                            weaponId = "staff",
+                                        ),
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    DndSectionHeader(if (featured != null) "FEATURED HERO" else "HERO STUDIO 2.5D")
+                                    Text(
+                                        text = featured?.name ?: "Create Your First Hero",
+                                        style = DndTextStyles.titleBar,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = if (featured != null) {
+                                            "${featured.species} ${featured.className} · Lv ${featured.baseLevel} · HP ${featured.baseMaxHp} · AC ${featured.baseAc}"
+                                        } else {
+                                            "Customize species, gender, hair, class outfit, and live held weapons."
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(DndDimens.xs)) {
+                                        BevelPrimaryButton(
+                                            text = if (featured != null) "+ New Hero" else "Open Studio",
+                                            onClick = onCreateCharacter,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (featured != null) {
+                                            OutlinedButton(
+                                                onClick = { onSelectCharacter(featured) },
+                                                shape = MaterialTheme.shapes.small,
+                                                modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                                            ) {
+                                                Text("Details")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item(
                         key = "actions_row",
                         contentType = "actions",
                         span = { GridItemSpan(maxLineSpan) },
@@ -285,9 +387,13 @@ fun CampaignHomeScreen(
                                     .weight(1f)
                                     .defaultMinSize(minHeight = DndDimens.minTouchTarget),
                             ) {
-                                Icon(Icons.Rounded.Key, contentDescription = null)
-                                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                                Text("Join Code")
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_gi_key),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Join via Code")
                             }
                         }
                     }
@@ -363,6 +469,7 @@ fun CampaignHomeScreen(
                     onCreateCharacter = onCreateCharacter,
                     onSelectCharacter = onSelectCharacter,
                 )
+            }
             }
         }
     }
@@ -452,7 +559,7 @@ fun CampaignHomeScreen(
         SettingsDialog(
             displayName = displayName,
             email = email,
-            themeMode = themeMode,
+            themeMode = DndThemeTokens.themeMode,
             onSelectTheme = onSelectTheme,
             onSignOut = {
                 showSettingsDialog = false
@@ -468,54 +575,154 @@ private fun CampaignCardItem(
     campaign: CampaignSummary,
     onClick: () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 76.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(DndDimens.lg),
-            verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
+    val isDark = DndThemeTokens.isDark
+    val isDm = campaign.role == CampaignRole.DM
+    val isArchived = campaign.campaignStatus == CampaignStatus.ARCHIVED
+    val bannerRes = SrdArtMapper.campaignBannerDrawable(campaign.name, campaign.id, isDark)
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+
+    val cardContent: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 112.dp)
+                .clickable(onClick = onClick),
         ) {
+            Image(
+                painter = painterResource(id = bannerRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = if (isDark) 0.50f else 0.45f,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0.0f to surfaceColor.copy(alpha = 0.96f),
+                            0.55f to surfaceColor.copy(alpha = 0.80f),
+                            1.0f to surfaceColor.copy(alpha = 0.22f),
+                        ),
+                    ),
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DndDimens.lg, vertical = DndDimens.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = campaign.name,
-                    style = DndTextStyles.titleBar,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = if (campaign.role == CampaignRole.DM) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    },
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = if (campaign.role == CampaignRole.DM) "DM" else "Player",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (campaign.role == CampaignRole.DM) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        },
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        text = campaign.name.uppercase(),
+                        style = DndTextStyles.displayHero,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Text(
+                        text = if (isDm) {
+                            "Code ${campaign.inviteCode} · Control Center"
+                        } else if (isArchived) {
+                            "History frozen · Private Notes readable"
+                        } else {
+                            "Code ${campaign.inviteCode} · Hero Sheet Ready"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isDm) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (isDm) R.drawable.ic_gi_crown else R.drawable.ic_gi_bow_arrow,
+                                    ),
+                                    contentDescription = null,
+                                    tint = if (isDm) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    },
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = if (isDm) "DM Role" else "Player Role",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isDm) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    },
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isArchived) {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            } else {
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
+                            },
+                        ) {
+                            Text(
+                                text = if (isArchived) "Archived · Read-Only" else "Active Room",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isArchived) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
                 }
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = "Open Campaign",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
             }
-            Text(
-                text = "Status: ${campaign.status.uppercase()} · Invite: ${campaign.inviteCode}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        }
+    }
+
+    if (isDm && !isArchived) {
+        OrnamentalCard(
+            containerColor = surfaceColor,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            cardContent()
+        }
+    } else {
+        Surface(
+            color = surfaceColor,
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            cardContent()
         }
     }
 }

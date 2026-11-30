@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Sacred Mace -->
+    <path
+        android:fillColor="#6A462E"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M11,40 L8,37 L27,18 L30,21 Z" />
+    <path
+        android:fillColor="#E0B456"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:pathData="M33,7 A8,8 0 1,1 32.9,23 A8,8 0 1,1 33,7 Z" />
+</vector>

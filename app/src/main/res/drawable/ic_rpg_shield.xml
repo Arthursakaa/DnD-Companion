@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Heater Shield -->
+    <path
+        android:fillColor="#3A5B85"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M10,10 L24,6 L38,10 L38,24 C38,33 31,39 24,42 C17,39 10,33 10,24 Z" />
+    <path
+        android:fillColor="#E0B456"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.0"
+        android:pathData="M22,12 L26,12 L26,20 L32,20 L32,24 L26,24 L26,34 L22,34 L22,24 L16,24 L16,20 L22,20 Z" />
+</vector>

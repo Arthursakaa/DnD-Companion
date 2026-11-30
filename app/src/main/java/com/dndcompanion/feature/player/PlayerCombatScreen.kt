@@ -53,7 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,8 +66,11 @@ import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
+import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
+import com.dndcompanion.core.designsystem.ThreeD20RollerView
 import com.dndcompanion.core.model.abilityModifier
+import com.dndcompanion.core.model.calculateDnd2024InitiativeBonus
 import com.dndcompanion.core.model.formatSignedModifier
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -166,13 +171,17 @@ fun PlayerCombatTabContent(
         }
 
         // 1. Initiative Prompt (Pending) OR Active Turn Spotlight (Locked)
+        val effectiveLevel = myState?.campaignLevel ?: myProfile?.baseLevel ?: 1
+        val initModifier = myProfile?.let {
+            calculateDnd2024InitiativeBonus(it.dexterity, effectiveLevel, it.originFeat)
+        } ?: 0
         item(key = "p03_top_banner", contentType = "banner") {
             if (myEntry == null && myState != null && myProfile != null && !state.isArchived) {
-                val dexMod = formatSignedModifier(abilityModifier(myProfile.dexterity))
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                val modStr = formatSignedModifier(initModifier)
+                val alertTag = if (myProfile.originFeat.equals("Alert", ignoreCase = true)) "DEX + Alert" else "DEX"
+                OrnamentalCard(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    borderColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -181,7 +190,7 @@ fun PlayerCombatTabContent(
                     ) {
                         DndSectionHeader("ROUND ${encounter.roundNumber} · INITIATIVE PROMPT")
                         Text(
-                            text = "Roll d20 $dexMod (DEX) or enter your physical die result.",
+                            text = "Roll d20 $modStr ($alertTag) or enter your physical die result.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         BevelPrimaryButton(
@@ -192,19 +201,24 @@ fun PlayerCombatTabContent(
                     }
                 }
             } else {
-                Surface(
-                    color = if (isMyTurn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                OrnamentalCard(
+                    containerColor = if (isMyTurn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    borderColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(DndDimens.md),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_gi_crossed_swords),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(26.dp),
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             DndSectionHeader(
                                 if (isMyTurn) "YOUR TURN · ROUND ${encounter.roundNumber}" else "ROUND ${encounter.roundNumber} · ACTIVE COMBAT",
@@ -227,8 +241,8 @@ fun PlayerCombatTabContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    Icon(Icons.Rounded.Lock, contentDescription = "Locked", modifier = Modifier.size(14.dp))
-                                    Text("Locked", style = MaterialTheme.typography.labelMedium)
+                                    Icon(Icons.Rounded.Lock, contentDescription = "Initiative Locked", modifier = Modifier.size(14.dp))
+                                    Text("Init Locked", style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -253,12 +267,25 @@ fun PlayerCombatTabContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = "Your HP: ${myState.currentHp} / ${myState.maxHp}" +
-                                if (myState.tempHp > 0) " (+${myState.tempHp} Temp)" else "",
-                            style = DndTextStyles.statCompact,
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    id = if (myState.currentHp <= 0) R.drawable.ic_gi_death_skull else R.drawable.ic_gi_hearts,
+                                ),
+                                contentDescription = null,
+                                tint = if (myState.currentHp <= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "Your HP: ${myState.currentHp} / ${myState.maxHp}" +
+                                    if (myState.tempHp > 0) " (+${myState.tempHp} Temp)" else "",
+                                style = DndTextStyles.statCompact,
+                                color = if (myState.currentHp <= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
+                            )
+                        }
                         Text(
                             text = "AC ${myProfile.baseAc} · LV ${myState.campaignLevel}",
                             style = DndTextStyles.statCompact,
@@ -340,18 +367,42 @@ fun PlayerCombatTabContent(
                         )
                     } else {
                         val isUnknown = sharedMonster == null || sharedMonster.sharedDisplayName == "Unknown Enemy"
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.size(42.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (isUnknown) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (isUnknown) "Identity hidden" else "Shared monster",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp),
+                        val monsterArt = if (!isUnknown && sharedMonster != null) {
+                            SrdArtMapper.monsterPortraitDrawable(sharedMonster.sharedDisplayName)
+                        } else {
+                            null
+                        }
+                        if (monsterArt != null) {
+                            Surface(
+                                shape = CircleShape,
+                                border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
+                                modifier = Modifier.size(42.dp),
+                            ) {
+                                Image(
+                                    painter = painterResource(id = monsterArt),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape),
                                 )
+                            }
+                        } else {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.size(42.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (isUnknown) R.drawable.ic_gi_hidden else R.drawable.ic_gi_dragon_head,
+                                        ),
+                                        contentDescription = if (isUnknown) "Identity hidden" else "Shared monster",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -381,7 +432,7 @@ fun PlayerCombatTabContent(
                         )
                         val subtitle = when {
                             ally != null && isDyingAlly -> "0 HP · Death Saves S:${ally.state.deathSaveSuccesses}/3 F:${ally.state.deathSaveFailures}/3"
-                            isOwnHero && isActive -> "YOUR TURN · Submitted"
+                            isOwnHero && isActive -> "YOUR TURN · Roll actions at table"
                             ally != null -> "${ally.className} · ${ally.state.healthTier.name.lowercase().replaceFirstChar(Char::uppercase)}"
                             sharedMonster != null -> buildList {
                                 sharedMonster.sharedHealthTier?.let { add(it) }
@@ -405,9 +456,10 @@ fun PlayerCombatTabContent(
 
     // MOD-04 — Initiative Entry ModalBottomSheet
     if (showInitSheet && myProfile != null) {
+        val effectiveLevel = myState?.campaignLevel ?: myProfile.baseLevel
         InitiativeEntrySheet(
             heroName = myProfile.name,
-            dexModifier = abilityModifier(myProfile.dexterity),
+            dexModifier = calculateDnd2024InitiativeBonus(myProfile.dexterity, effectiveLevel, myProfile.originFeat),
             isSubmitting = state.isSubmittingAction,
             errorMessage = state.errorMessage,
             onDismiss = { showInitSheet = false },
@@ -443,9 +495,11 @@ private fun InitiativeEntrySheet(
     }
 
     var modeIndex by rememberSaveable { mutableIntStateOf(0) } // 0 = Digital, 1 = Physical
-    var rolledD20 by rememberSaveable { mutableIntStateOf(Random.nextInt(1, 21)) }
+    var rolledD20 by rememberSaveable { mutableStateOf<Int?>(null) }
+    var rollSeq by rememberSaveable { mutableIntStateOf(0) }
     var physicalDieText by rememberSaveable { mutableStateOf("") }
     val dieScale = remember { Animatable(1f) }
+    val haptics = LocalHapticFeedback.current
 
     val activeDieValue: Int? = if (modeIndex == 0) {
         rolledD20
@@ -493,55 +547,55 @@ private fun InitiativeEntrySheet(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(DndDimens.md),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
                     ) {
+                        ThreeD20RollerView(
+                            rolledResult = rolledD20,
+                            rollTriggerSeq = rollSeq,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(148.dp),
+                        )
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_gi_dice_twenty_faces_twenty),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .graphicsLayer {
-                                        scaleX = dieScale.value
-                                        scaleY = dieScale.value
-                                    },
-                            )
                             Column {
+                                val rolled = rolledD20
                                 Text(
-                                    text = "d20 [$rolledD20] $modStr",
+                                    text = if (rolled != null) "d20 [$rolled] $modStr" else "d20 [--] $modStr",
                                     style = DndTextStyles.statCompact,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = "Total: ${rolledD20 + dexModifier}",
-                                    style = DndTextStyles.statValue,
+                                    text = if (rolled != null) "Total: ${rolled + dexModifier}" else "Tap Roll to toss the 3D d20",
+                                    style = if (rolled != null) DndTextStyles.statValue else MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
-                        }
 
-                        OutlinedButton(
-                            onClick = {
-                                rolledD20 = Random.nextInt(1, 21)
-                                if (!reducedMotion) {
-                                    scope.launch {
-                                        dieScale.snapTo(0.8f)
-                                        dieScale.animateTo(1f, animationSpec = tween(220, easing = EaseOutBack))
+                            OutlinedButton(
+                                onClick = {
+                                    rolledD20 = Random.nextInt(1, 21)
+                                    rollSeq += 1
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (!reducedMotion) {
+                                        scope.launch {
+                                            dieScale.snapTo(0.85f)
+                                            dieScale.animateTo(1f, animationSpec = tween(220, easing = EaseOutBack))
+                                        }
                                     }
-                                }
-                            },
-                            modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                        ) {
-                            Text("Roll d20 $modStr")
+                                },
+                                modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                            ) {
+                                Text("Roll 3D d20 $modStr")
+                            }
                         }
                     }
                 }

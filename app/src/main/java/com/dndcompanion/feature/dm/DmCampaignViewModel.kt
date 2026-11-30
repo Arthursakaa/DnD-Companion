@@ -13,9 +13,12 @@ import com.dndcompanion.core.data.repository.MonsterVisibilityConfig
 import com.dndcompanion.core.data.repository.PartyMemberRosterItem
 import com.dndcompanion.core.data.repository.SessionInfo
 import com.dndcompanion.core.data.rules.SrdCatalogLoader
+import com.dndcompanion.core.data.rules.SrdEquipmentItem
 import com.dndcompanion.core.data.rules.SrdNamedEntry
+import com.dndcompanion.core.data.rules.SrdSpell
 import com.dndcompanion.core.model.CampaignStatus
 import com.dndcompanion.core.model.CampaignSummary
+import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.StatusEffect
 import io.github.jan.supabase.realtime.RealtimeChannel
 import kotlinx.coroutines.Job
@@ -42,6 +45,8 @@ data class DmCampaignUiState(
     val monsterCatalog: List<MonsterTemplateDto> = emptyList(),
     val monsterSearchQuery: String = "",
     val srdConditions: List<SrdNamedEntry> = emptyList(),
+    val srdEquipment: List<SrdEquipmentItem> = emptyList(),
+    val srdSpells: List<SrdSpell> = emptyList(),
     val isSubmitting: Boolean = false,
 ) {
     val activeSession: SessionInfo?
@@ -68,9 +73,85 @@ class DmCampaignViewModel(
         loadMonsterCatalog("")
         viewModelScope.launch {
             val conditions = srdCatalogLoader.loadConditions()
-            _uiState.update { it.copy(srdConditions = conditions) }
+            val equipment = srdCatalogLoader.loadEquipment()
+            val spells = srdCatalogLoader.loadSpells()
+            _uiState.update {
+                it.copy(
+                    srdConditions = conditions,
+                    srdEquipment = equipment,
+                    srdSpells = spells,
+                )
+            }
         }
         startRealtime(campaign.id)
+    }
+
+    fun grantEquipmentToHero(
+        hero: PartyMemberRosterItem,
+        item: SrdEquipmentItem,
+        onDone: () -> Unit = {},
+    ) {
+        if (_uiState.value.isArchived) return
+        val cat = item.equipmentCategories.firstOrNull()?.name ?: "Gear"
+        val note = buildList {
+            item.armorClass?.let { ac -> add(if (ac.dexBonus) "AC ${ac.base} + DEX" else "AC ${ac.base}") }
+            item.damage?.let { d -> add("${d.damageDice} ${d.damageType.name}") }
+            add("Granted by DM")
+        }.joinToString(" · ")
+
+        val updated = hero.state.basicInventory.toMutableList()
+        val idx = updated.indexOfFirst { it.name.equals(item.name, ignoreCase = true) && !it.category.equals("Spell", ignoreCase = true) }
+        if (idx >= 0) {
+            updated[idx] = updated[idx].copy(quantity = updated[idx].quantity + 1)
+        } else {
+            updated.add(EquipmentEntry(name = item.name, quantity = 1, category = cat, notes = note))
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            dmRepository.updateHeroBasicInventory(hero.state.id, updated).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    refreshAll()
+                    onDone()
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = err.message ?: "Gagal memberikan item.") }
+                },
+            )
+        }
+    }
+
+    fun grantSpellToHero(
+        hero: PartyMemberRosterItem,
+        spell: SrdSpell,
+        onDone: () -> Unit = {},
+    ) {
+        if (_uiState.value.isArchived) return
+        val updated = hero.state.basicInventory.toMutableList()
+        val alreadyHas = updated.any { it.category.equals("Spell", ignoreCase = true) && it.name.equals(spell.name, ignoreCase = true) }
+        if (!alreadyHas) {
+            updated.add(
+                EquipmentEntry(
+                    name = spell.name,
+                    quantity = 1,
+                    category = "Spell",
+                    notes = if (spell.level == 0) "Cantrip · Granted by DM" else "Lv ${spell.level} · Granted by DM",
+                ),
+            )
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            dmRepository.updateHeroBasicInventory(hero.state.id, updated).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    refreshAll()
+                    onDone()
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = err.message ?: "Gagal memberikan spell.") }
+                },
+            )
+        }
     }
 
     fun refreshAll() {
@@ -299,6 +380,24 @@ class DmCampaignViewModel(
         val newOrderB = if (a.sortOrder == b.sortOrder) index else a.sortOrder
         viewModelScope.launch {
             dmRepository.swapInitiativeOrder(a.id, newOrderA, b.id, newOrderB).fold(
+                onSuccess = { refreshAll() },
+                onFailure = { err -> _uiState.update { it.copy(errorMessage = err.message) } },
+            )
+        }
+    }
+
+    fun updateInitiativeScore(entryId: Long, newScore: Int) {
+        viewModelScope.launch {
+            dmRepository.updateInitiativeScore(entryId, newScore).fold(
+                onSuccess = { refreshAll() },
+                onFailure = { err -> _uiState.update { it.copy(errorMessage = err.message) } },
+            )
+        }
+    }
+
+    fun removeInitiativeEntry(entryId: Long) {
+        viewModelScope.launch {
+            dmRepository.removeInitiativeEntry(entryId).fold(
                 onSuccess = { refreshAll() },
                 onFailure = { err -> _uiState.update { it.copy(errorMessage = err.message) } },
             )

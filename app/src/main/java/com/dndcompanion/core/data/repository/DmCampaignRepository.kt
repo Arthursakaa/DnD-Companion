@@ -3,7 +3,9 @@ package com.dndcompanion.core.data.repository
 import com.dndcompanion.core.data.remote.SupabaseClientProvider
 import com.dndcompanion.core.model.CampaignCharacterState
 import com.dndcompanion.core.model.CharacterProfile
+import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.StatusEffect
+import com.dndcompanion.core.model.abilityModifier
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
@@ -90,6 +92,7 @@ data class PartyMemberRosterItem(
     val species: String,
     val className: String,
     val baseAc: Int,
+    val dexModifier: Int = 0,
     val avatarPresetId: String,
     val effects: List<StatusEffect>,
 )
@@ -111,6 +114,7 @@ private data class PartyProfileSummaryDto(
     val species: String = "",
     @SerialName("class_name") val className: String = "",
     @SerialName("avatar_preset_id") val avatarPresetId: String = "species_human_card",
+    @SerialName("ability_scores") val abilityScores: JsonObject? = null,
     @SerialName("base_combat") val baseCombat: JsonObject? = null,
 )
 
@@ -202,6 +206,24 @@ private data class AdvanceTurnResultDto(
 class DmCampaignRepository(
     private val provider: SupabaseClientProvider,
 ) {
+    suspend fun updateHeroBasicInventory(
+        ccsId: Long,
+        updatedInventory: List<EquipmentEntry>,
+    ): Result<Unit> {
+        val client = provider.client
+            ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
+        return runCatching {
+            @Serializable
+            data class InventoryPatch(
+                @SerialName("basic_inventory") val basicInventory: List<EquipmentEntry>,
+            )
+            client.postgrest.from("campaign_character_states")
+                .update(InventoryPatch(basicInventory = updatedInventory)) {
+                    filter { eq("id", ccsId) }
+                }
+        }
+    }
+
     suspend fun loadDmSnapshot(campaignId: Long): Result<DmCampaignSnapshot> {
         val client = provider.client
             ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
@@ -246,12 +268,14 @@ class DmCampaignRepository(
             val roster = ccsRows.map { st ->
                 val prof = profilesMap[st.characterProfileId]
                 val ac = prof?.baseCombat?.get("ac")?.toString()?.toIntOrNull() ?: 10
+                val dex = prof?.abilityScores?.get("dex")?.toString()?.toIntOrNull() ?: 10
                 PartyMemberRosterItem(
                     state = st,
                     name = prof?.name?.ifBlank { "Hero #${st.id}" } ?: "Hero #${st.id}",
                     species = prof?.species.orEmpty(),
                     className = prof?.className.orEmpty(),
                     baseAc = ac,
+                    dexModifier = abilityModifier(dex),
                     avatarPresetId = prof?.avatarPresetId ?: "species_human_card",
                     effects = allEffects.filter { it.targetType == "character" && it.targetId == st.id },
                 )
@@ -582,6 +606,28 @@ class DmCampaignRepository(
             client.postgrest.from("initiative_entries")
                 .update({ set("sort_order", secondNewSortOrder) }) {
                     filter { eq("id", secondEntryId) }
+                }
+        }
+    }
+
+    suspend fun updateInitiativeScore(entryId: Long, newScore: Int): Result<Unit> {
+        val client = provider.client
+            ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
+        return runCatching {
+            client.postgrest.from("initiative_entries")
+                .update({ set("initiative_score", newScore) }) {
+                    filter { eq("id", entryId) }
+                }
+        }
+    }
+
+    suspend fun removeInitiativeEntry(entryId: Long): Result<Unit> {
+        val client = provider.client
+            ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
+        return runCatching {
+            client.postgrest.from("initiative_entries")
+                .delete {
+                    filter { eq("id", entryId) }
                 }
         }
     }

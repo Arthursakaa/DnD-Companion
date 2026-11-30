@@ -47,6 +47,73 @@ data class EquipmentEntry(
 )
 
 /**
+ * Modular 2D Paper-Doll Avatar customization configuration (Gender, Hair, Class Outfit, Held Weapon).
+ * Persisted cleanly inside character_profiles.bio jsonb without requiring a schema migration.
+ */
+@Serializable
+data class AvatarAppearance(
+    val gender: String = "male",
+    @SerialName("hair_style") val hairStyle: String = "spiky",
+    @SerialName("hair_color") val hairColor: String = "#3B2820",
+    @SerialName("outfit_style") val outfitStyle: String = "",
+    @SerialName("weapon_id") val weaponId: String = "",
+    @SerialName("equipped_weapon_name") val equippedWeaponName: String = "",
+    @SerialName("equipped_armor_name") val equippedArmorName: String = "",
+    @SerialName("equipped_utility_name") val equippedUtilityName: String = "",
+    @SerialName("equipped_accessory_name") val equippedAccessoryName: String = "",
+) {
+    companion object {
+        fun defaultWeaponForClass(className: String): String = when (className.lowercase().trim()) {
+            "barbarian" -> "greataxe"
+            "bard" -> "dagger"
+            "cleric" -> "mace"
+            "druid" -> "staff"
+            "fighter" -> "longsword"
+            "monk" -> "quarterstaff"
+            "paladin" -> "greatsword"
+            "ranger" -> "bow"
+            "rogue" -> "dagger"
+            "sorcerer" -> "fire_magic"
+            "warlock" -> "staff"
+            "wizard" -> "staff"
+            else -> "longsword"
+        }
+
+        fun weaponIdFromItemName(itemName: String): String {
+            val lower = itemName.lowercase().trim()
+            return when {
+                lower.isBlank() -> "none"
+                "greatsword" in lower -> "greatsword"
+                "longsword" in lower || "shortsword" in lower || "scimitar" in lower || "rapier" in lower || "sword" in lower -> "longsword"
+                "greataxe" in lower || "battleaxe" in lower || "handaxe" in lower || "axe" in lower -> "greataxe"
+                "longbow" in lower || "shortbow" in lower || "crossbow" in lower || "bow" in lower -> "bow"
+                "dagger" in lower -> "dagger"
+                "mace" in lower || "warhammer" in lower || "morningstar" in lower -> "mace"
+                "quarterstaff" in lower -> "quarterstaff"
+                "staff" in lower || "arcane focus" in lower || "spellbook" in lower || "wand" in lower || "holy symbol" in lower -> "staff"
+                "fire" in lower -> "fire_magic"
+                else -> "longsword"
+            }
+        }
+
+        fun weaponIdFromEquipment(equipment: List<EquipmentEntry>, fallbackClass: String): String {
+            val names = equipment.map { it.name.lowercase() }
+            return when {
+                names.any { "greatsword" in it } -> "greatsword"
+                names.any { "longsword" in it || "shortsword" in it || "scimitar" in it || "rapier" in it } -> "longsword"
+                names.any { "greataxe" in it || "battleaxe" in it || "handaxe" in it } -> "greataxe"
+                names.any { "longbow" in it || "shortbow" in it || "crossbow" in it } -> "bow"
+                names.any { "dagger" in it } -> "dagger"
+                names.any { "mace" in it || "warhammer" in it } -> "mace"
+                names.any { "quarterstaff" in it } -> "quarterstaff"
+                names.any { "staff" in it || "arcane focus" in it || "spellbook" in it } -> "staff"
+                else -> defaultWeaponForClass(fallbackClass)
+            }
+        }
+    }
+}
+
+/**
  * Reusable global Character Profile (Decision 2, FR-04, FR-05).
  * Never mutated by campaign-specific HP, Death Saves, or DM Level updates.
  */
@@ -56,6 +123,7 @@ data class CharacterProfile(
     @SerialName("owner_user_id") val ownerUserId: String,
     val name: String,
     val species: String = "",
+    val subspecies: String = "",
     val background: String = "",
     @SerialName("class_name") val className: String = "",
     @SerialName("base_level") val baseLevel: Int = 1,
@@ -71,11 +139,45 @@ data class CharacterProfile(
     val hitDice: String = "1d8",
     val equipment: List<EquipmentEntry> = emptyList(),
     val backstory: String = "",
+    val alignment: String = "",
+    val originFeat: String = "",
+    val spellcastingAbility: String = "",
+    val preparedSpells: List<String> = emptyList(),
+    val savingThrowProficiencies: List<String> = emptyList(),
+    val skillProficiencies: List<String> = emptyList(),
+    val toolProficiencies: List<String> = emptyList(),
+    val languages: List<String> = listOf("Common"),
+    @SerialName("avatar_appearance") val avatarAppearance: AvatarAppearance? = null,
     @SerialName("avatar_preset_id") val avatarPresetId: String = "species_human_card",
     @SerialName("crest_trim") val crestTrim: String = "brass",
     @SerialName("is_draft") val isDraft: Boolean = true,
     @SerialName("is_archived") val isArchived: Boolean = false,
-)
+) {
+    fun resolvedAvatarAppearance(): AvatarAppearance {
+        val raw = avatarAppearance ?: AvatarAppearance()
+        val resolvedOutfit = raw.outfitStyle.ifBlank {
+            className.lowercase().trim().ifBlank { "fighter" }
+        }
+        val resolvedWeapon = raw.weaponId.ifBlank {
+            AvatarAppearance.weaponIdFromEquipment(equipment, className)
+        }
+        return raw.copy(
+            gender = if (raw.gender.equals("female", ignoreCase = true)) "female" else "male",
+            outfitStyle = resolvedOutfit,
+            weaponId = resolvedWeapon,
+        )
+    }
+
+    fun abilityScoreByAbbr(abbr: String): Int = when (abbr.uppercase().trim()) {
+        "STR" -> strength
+        "DEX" -> dexterity
+        "CON" -> constitution
+        "INT" -> intelligence
+        "WIS" -> wisdom
+        "CHA" -> charisma
+        else -> 10
+    }
+}
 
 /**
  * Campaign-specific runtime state for a character (Decision 2, FR-07, Owner Lock 1).
@@ -95,6 +197,7 @@ data class CampaignCharacterState(
     @SerialName("campaign_level") val campaignLevel: Int = 1,
     @SerialName("death_save_successes") val deathSaveSuccesses: Int = 0,
     @SerialName("death_save_failures") val deathSaveFailures: Int = 0,
+    @SerialName("basic_inventory") val basicInventory: List<EquipmentEntry> = emptyList(),
     @SerialName("extra_visibility") val extraVisibility: String = "public",
 ) {
     val healthTier: HealthTier
@@ -203,13 +306,45 @@ fun calculateDnd2024MaxHp(
     hitDie: Int,
     constitutionScore: Int,
     level: Int,
+    hasDwarvenToughness: Boolean = false,
+    hasToughFeat: Boolean = false,
 ): Int {
     val clampedLevel = level.coerceIn(1, 20)
     val conMod = abilityModifier(constitutionScore)
-    val level1Hp = (hitDie + conMod).coerceAtLeast(1)
+    val bonusPerLevel = (if (hasDwarvenToughness) 1 else 0) + (if (hasToughFeat) 2 else 0)
+    val level1Hp = (hitDie + conMod).coerceAtLeast(1) + bonusPerLevel
     if (clampedLevel == 1) return level1Hp
-    val perLevelGain = ((hitDie / 2) + 1 + conMod).coerceAtLeast(1)
+    val perLevelGain = ((hitDie / 2) + 1 + conMod).coerceAtLeast(1) + bonusPerLevel
     return level1Hp + (clampedLevel - 1) * perLevelGain
 }
+
+/**
+ * D&D 5e (2024) Initiative modifier: DEX mod + Proficiency Bonus if hero holds the Alert Origin Feat.
+ */
+fun calculateDnd2024InitiativeBonus(
+    dexterityScore: Int,
+    level: Int,
+    originFeat: String,
+): Int {
+    val dexMod = abilityModifier(dexterityScore)
+    val alertBonus = if (originFeat.equals("Alert", ignoreCase = true)) {
+        proficiencyBonusForLevel(level)
+    } else {
+        0
+    }
+    return dexMod + alertBonus
+}
+
+fun calculateDnd2024SkillBonus(
+    abilityScore: Int,
+    level: Int,
+    isProficient: Boolean,
+): Int = abilityModifier(abilityScore) + if (isProficient) proficiencyBonusForLevel(level) else 0
+
+fun calculateDnd2024SpellSaveDc(abilityScore: Int, level: Int): Int =
+    8 + proficiencyBonusForLevel(level) + abilityModifier(abilityScore)
+
+fun calculateDnd2024SpellAttackBonus(abilityScore: Int, level: Int): Int =
+    proficiencyBonusForLevel(level) + abilityModifier(abilityScore)
 
 fun formatSignedModifier(mod: Int): String = if (mod >= 0) "+$mod" else "$mod"

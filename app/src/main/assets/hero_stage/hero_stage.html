@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Hero 2.5D Studio Stage</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    touch-action: none;
+    user-select: none;
+  }
+  #stage-root {
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+  canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+</style>
+</head>
+<body>
+<div id="stage-root"></div>
+<script src="three.min.js"></script>
+<script>
+(function () {
+  const root = document.getElementById('stage-root');
+  const CANVAS_SIZE = 768;
+  const INK = '#191414';
+
+  const state = {
+    gender: 'male',
+    species: 'Human',
+    hairStyle: 'spiky',
+    hairColor: '#3B2820',
+    outfitStyle: 'fighter',
+    weaponId: 'longsword',
+    equippedArmor: '',
+    equippedAccessory: '',
+    className: 'Fighter',
+    zoomMode: 'full',
+    isDark: true
+  };
+
+  // Class accent colors for Three.js rim light, rune ring & particles
+  const CLASS_ACCENTS = {
+    fighter: 0xD4A15E,
+    barbarian: 0xD95338,
+    paladin: 0xE5B85C,
+    cleric: 0xE8C872,
+    wizard: 0x38C6B4,
+    sorcerer: 0xEB6B38,
+    warlock: 0x9B6CE8,
+    bard: 0xD86688,
+    rogue: 0x5A84B8,
+    ranger: 0x4EA86B,
+    druid: 0x5BB874,
+    monk: 0xD99B4E
+  };
+
+  function getAccentHex() {
+    const key = (state.className || state.outfitStyle || 'fighter').toLowerCase().trim();
+    return CLASS_ACCENTS[key] || 0xD4A15E;
+  }
+
+  // Species visual traits
+  function getSpeciesTraits(species) {
+    const s = (species || 'Human').toLowerCase().trim();
+    switch (s) {
+      case 'elf':
+        return { skin: '#F0CFB8', shadow: '#D5A98E', ears: 'pointed', horns: false, tusks: false, tail: false, draconic: false, scale: 1.0, beard: false, markings: false };
+      case 'dwarf':
+        return { skin: '#E6BDA0', shadow: '#C49474', ears: 'round', horns: false, tusks: false, tail: false, draconic: false, scale: 0.90, beard: true, markings: false };
+      case 'dragonborn':
+        return { skin: '#B85A42', shadow: '#873A28', ears: 'none', horns: true, tusks: false, tail: true, draconic: true, scale: 1.05, beard: false, markings: false };
+      case 'tiefling':
+        return { skin: '#B589B8', shadow: '#8C6291', ears: 'pointed', horns: true, tusks: false, tail: true, draconic: false, scale: 1.0, beard: false, markings: false };
+      case 'orc':
+        return { skin: '#7C9E6E', shadow: '#5A7A4E', ears: 'pointed', horns: false, tusks: true, tail: false, draconic: false, scale: 1.05, beard: false, markings: false };
+      case 'halfling':
+        return { skin: '#ECC4A6', shadow: '#CC9E7D', ears: 'round', horns: false, tusks: false, tail: false, draconic: false, scale: 0.84, beard: false, markings: false };
+      case 'gnome':
+        return { skin: '#EBC7AE', shadow: '#CCA185', ears: 'pointed', horns: false, tusks: false, tail: false, draconic: false, scale: 0.82, beard: false, markings: false };
+      case 'goliath':
+        return { skin: '#B8C2CC', shadow: '#8E9AA6', ears: 'round', horns: false, tusks: false, tail: false, draconic: false, scale: 1.08, beard: false, markings: true };
+      default:
+        return { skin: '#E8BEA0', shadow: '#C69777', ears: 'round', horns: false, tusks: false, tail: false, draconic: false, scale: 1.0, beard: false, markings: false };
+    }
+  }
+
+  // Outfit color palettes inspired by the 5 reference sheets
+  function getOutfitPalette(outfit) {
+    const o = (outfit || 'fighter').toLowerCase().trim();
+    switch (o) {
+      case 'wizard':
+        return { main: '#2F827B', dark: '#1E5B56', trim: '#F2ECE1', accent: '#D8A852', pants: '#3A322E', boots: '#5B3A29', style: 'coat' };
+      case 'rogue':
+        return { main: '#2B4C6B', dark: '#1C3248', trim: '#D85A34', accent: '#9B6B43', pants: '#23252C', boots: '#5C4332', style: 'scarf' };
+      case 'ranger':
+        return { main: '#2D4A5E', dark: '#1E3342', trim: '#4F7750', accent: '#D9662F', pants: '#4A6347', boots: '#4B3A2E', style: 'cloak' };
+      case 'paladin':
+        return { main: '#2E5382', dark: '#1D3759', trim: '#D94136', accent: '#C8B288', pants: '#3E5245', boots: '#5D4031', style: 'tabard' };
+      case 'barbarian':
+        return { main: '#6E3B2E', dark: '#4A241B', trim: '#C9B398', accent: '#D49A4A', pants: '#3B322C', boots: '#4E3629', style: 'fur' };
+      case 'cleric':
+        return { main: '#E4DDD0', dark: '#C4B9A6', trim: '#C9963B', accent: '#36688A', pants: '#3A3E4A', boots: '#5A3E2D', style: 'tabard' };
+      case 'bard':
+        return { main: '#7E2B3E', dark: '#541A28', trim: '#E0B254', accent: '#F2E8D5', pants: '#2A2833', boots: '#4B2F28', style: 'coat' };
+      case 'druid':
+        return { main: '#3E6B47', dark: '#284A30', trim: '#8F6B43', accent: '#C49A45', pants: '#4B3E31', boots: '#4E3A2A', style: 'cloak' };
+      case 'monk':
+        return { main: '#C47A35', dark: '#925620', trim: '#2E435A', accent: '#E8D8B8', pants: '#2C3340', boots: '#47362B', style: 'scarf' };
+      case 'sorcerer':
+        return { main: '#24313D', dark: '#172029', trim: '#D95134', accent: '#3B8296', pants: '#22262E', boots: '#4A362C', style: 'coat' };
+      case 'warlock':
+        return { main: '#3B284D', dark: '#251733', trim: '#38B89A', accent: '#C89E4C', pants: '#211D29', boots: '#3D2A2E', style: 'coat' };
+      default: // fighter
+        return { main: '#46586B', dark: '#2E3C4A', trim: '#B98C4E', accent: '#8E3A32', pants: '#333840', boots: '#5A3F2E', style: 'armor' };
+    }
+  }
+
+  function shadeHex(hex, amount) {
+    let c = hex.replace('#', '');
+    if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+    const num = parseInt(c, 16);
+    const r = Math.min(255, Math.max(0, (num >> 16) + amount));
+    const g = Math.min(255, Math.max(0, ((num >> 8) & 0xFF) + amount));
+    const b = Math.min(255, Math.max(0, (num & 0xFF) + amount));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  // ==================== CEL-SHADED 2D LAYER DRAWERS ====================
+  // All drawers share uniform 768x768 anchor geometry:
+  // Center X = 384, Head center = (384, 178), Shoulders Y = 264, Waist Y = 410,
+  // Right Hand Grip (viewer's left) = (254, 434), Left Hand Grip (viewer's right) = (514, 434), Feet Y = 684.
+
+  function createLayerCanvas() {
+    const c = document.createElement('canvas');
+    c.width = CANVAS_SIZE;
+    c.height = CANVAS_SIZE;
+    return c;
+  }
+
+  function drawBackLayer(ctx) {
+    const sp = getSpeciesTraits(state.species);
+    const pal = getOutfitPalette(state.outfitStyle);
+    const cx = 384;
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6;
+
+    // Cloak / Long Coat back tails
+    if (pal.style === 'coat' || pal.style === 'cloak' || pal.style === 'tabard') {
+      ctx.fillStyle = pal.dark;
+      ctx.beginPath();
+      ctx.moveTo(cx - 102, 275);
+      ctx.quadraticCurveTo(cx - 142, 480, cx - 150, 622);
+      ctx.lineTo(cx + 150, 622);
+      ctx.quadraticCurveTo(cx + 142, 480, cx + 102, 275);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Quiver on back for Ranger or Bow weapon
+    if (state.outfitStyle === 'ranger' || state.weaponId === 'bow') {
+      ctx.save();
+      ctx.translate(cx - 88, 250);
+      ctx.rotate(-0.42);
+      ctx.fillStyle = '#5D3C28';
+      ctx.fillRect(-16, -55, 32, 95);
+      ctx.strokeRect(-16, -55, 32, 95);
+      // Arrow fletchings
+      for (let i = -10; i <= 10; i += 10) {
+        ctx.fillStyle = '#D9D2C5';
+        ctx.beginPath();
+        ctx.moveTo(i, -92);
+        ctx.lineTo(i - 8, -70);
+        ctx.lineTo(i + 8, -70);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(i, -70);
+        ctx.lineTo(i, -55);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Tail for Tiefling / Dragonborn
+    if (sp.tail) {
+      ctx.fillStyle = sp.shadow;
+      ctx.beginPath();
+      ctx.moveTo(cx + 28, 460);
+      ctx.bezierCurveTo(cx + 145, 470, cx + 175, 560, cx + 128, 608);
+      ctx.lineTo(cx + 148, 620);
+      ctx.lineTo(cx + 105, 624);
+      ctx.lineTo(cx + 114, 594);
+      ctx.bezierCurveTo(cx + 146, 556, cx + 122, 492, cx + 22, 482);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Long / Ponytail Hair back silhouette
+    const hair = state.hairStyle;
+    if (hair === 'long' || hair === 'ponytail' || hair === 'bob') {
+      ctx.fillStyle = shadeHex(state.hairColor, -28);
+      ctx.beginPath();
+      if (hair === 'long') {
+        ctx.moveTo(cx - 78, 168);
+        ctx.quadraticCurveTo(cx - 98, 290, cx - 86, 378);
+        ctx.lineTo(cx + 86, 378);
+        ctx.quadraticCurveTo(cx + 98, 290, cx + 78, 168);
+      } else if (hair === 'ponytail') {
+        ctx.moveTo(cx + 24, 152);
+        ctx.quadraticCurveTo(cx + 112, 168, cx + 96, 310);
+        ctx.quadraticCurveTo(cx + 58, 286, cx + 48, 210);
+      } else {
+        ctx.moveTo(cx - 82, 165);
+        ctx.quadraticCurveTo(cx - 95, 224, cx - 92, 248);
+        ctx.lineTo(cx + 92, 248);
+        ctx.quadraticCurveTo(cx + 95, 224, cx + 82, 165);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  function drawBodyLayer(ctx) {
+    const sp = getSpeciesTraits(state.species);
+    const pal = getOutfitPalette(state.outfitStyle);
+    const isFemale = state.gender === 'female';
+    const cx = 384;
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6.5;
+
+    const shoulderW = isFemale ? 74 : 90;
+    const waistW = isFemale ? 48 : 64;
+    const hipW = isFemale ? 68 : 66;
+
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(cx, 692, 118, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Legs & Boots
+    function drawLeg(side) {
+      const lx = cx + side * 38;
+      // Pants thigh
+      ctx.fillStyle = pal.pants;
+      ctx.beginPath();
+      ctx.moveTo(lx - 26, 446);
+      ctx.lineTo(lx + 26, 446);
+      ctx.lineTo(lx + 22, 578);
+      ctx.lineTo(lx - 22, 578);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Boots
+      ctx.fillStyle = pal.boots;
+      ctx.beginPath();
+      ctx.moveTo(lx - 25, 558);
+      ctx.lineTo(lx + 25, 558);
+      ctx.lineTo(lx + 28, 668);
+      ctx.quadraticCurveTo(lx + side * 12, 690, lx - 28, 678);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Boot cuff
+      ctx.fillStyle = shadeHex(pal.boots, 36);
+      ctx.fillRect(lx - 28, 548, 56, 26);
+      ctx.strokeRect(lx - 28, 548, 56, 26);
+    }
+    drawLeg(-1);
+    drawLeg(1);
+
+    // Arms (positioned to meet standard hand grips at x=254 and x=514, y=434)
+    function drawArm(side) {
+      const sx = cx + side * shoulderW;
+      const hx = cx + side * 130; // 254 (left) & 514 (right)
+      ctx.fillStyle = sp.skin;
+      ctx.beginPath();
+      ctx.moveTo(sx - side * 14, 266);
+      ctx.lineTo(sx + side * 24, 276);
+      ctx.lineTo(hx + side * 18, 422);
+      ctx.lineTo(hx - side * 18, 426);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Bracer / Glove
+      ctx.fillStyle = pal.dark;
+      ctx.beginPath();
+      ctx.moveTo(hx - side * 19, 370);
+      ctx.lineTo(hx + side * 19, 366);
+      ctx.lineTo(hx + side * 18, 428);
+      ctx.lineTo(hx - side * 18, 430);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Base Palm / Fist (behind weapon)
+      ctx.fillStyle = sp.skin;
+      ctx.beginPath();
+      ctx.arc(hx, 436, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    drawArm(-1);
+    drawArm(1);
+
+    // Torso base
+    ctx.fillStyle = sp.skin;
+    ctx.beginPath();
+    ctx.moveTo(cx - shoulderW, 266);
+    ctx.lineTo(cx + shoulderW, 266);
+    ctx.lineTo(cx + waistW, 412);
+    ctx.lineTo(cx + hipW, 466);
+    ctx.lineTo(cx - hipW, 466);
+    ctx.lineTo(cx - waistW, 412);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Neck
+    ctx.fillStyle = sp.shadow;
+    ctx.fillRect(cx - 20, 226, 40, 44);
+    ctx.strokeRect(cx - 20, 226, 40, 44);
+
+    // Ears
+    if (sp.ears === 'pointed') {
+      [-1, 1].forEach(side => {
+        ctx.fillStyle = sp.skin;
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 56, 168);
+        ctx.lineTo(cx + side * 98, 152);
+        ctx.lineTo(cx + side * 62, 198);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+    } else if (sp.ears === 'round') {
+      [-1, 1].forEach(side => {
+        ctx.fillStyle = sp.skin;
+        ctx.beginPath();
+        ctx.ellipse(cx + side * 62, 180, 12, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Horns (Tiefling / Dragonborn)
+    if (sp.horns) {
+      [-1, 1].forEach(side => {
+        ctx.fillStyle = sp.draconic ? '#7A3224' : '#3A2A3B';
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 34, 124);
+        ctx.quadraticCurveTo(cx + side * 78, 76, cx + side * 54, 54);
+        ctx.quadraticCurveTo(cx + side * 46, 92, cx + side * 18, 118);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Head (Sharp Anime-Fantasy Cel-Shaded Jawline)
+    ctx.fillStyle = sp.skin;
+    ctx.beginPath();
+    ctx.moveTo(cx - 50, 146);
+    ctx.quadraticCurveTo(cx - 52, 102, cx, 102);
+    ctx.quadraticCurveTo(cx + 52, 102, cx + 50, 146);
+    ctx.lineTo(cx + (isFemale ? 44 : 47), 192);
+    ctx.quadraticCurveTo(cx + 24, 224, cx, 232);
+    ctx.quadraticCurveTo(cx - 24, 224, cx - (isFemale ? 44 : 47), 192);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle cheek & chin cel-shading (two-tone anime style)
+    ctx.fillStyle = sp.shadow;
+    ctx.beginPath();
+    ctx.moveTo(cx - 44, 190);
+    ctx.quadraticCurveTo(cx - 20, 222, cx, 229);
+    ctx.quadraticCurveTo(cx + 24, 220, cx + 44, 188);
+    ctx.lineTo(cx + 38, 200);
+    ctx.quadraticCurveTo(cx + 18, 226, cx, 232);
+    ctx.quadraticCurveTo(cx - 18, 226, cx - 38, 200);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Dragonborn brow ridge & cheek scales
+    if (sp.draconic) {
+      ctx.strokeStyle = sp.shadow;
+      ctx.lineWidth = 4;
+      [-1, 1].forEach(side => {
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 32, 192);
+        ctx.lineTo(cx + side * 42, 184);
+        ctx.moveTo(cx + side * 28, 204);
+        ctx.lineTo(cx + side * 38, 198);
+        ctx.stroke();
+      });
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 6;
+    }
+
+    // Goliath markings
+    if (sp.markings) {
+      ctx.strokeStyle = '#536170';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 34, 148);
+      ctx.lineTo(cx - 16, 158);
+      ctx.lineTo(cx - 32, 170);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 6;
+    }
+
+    // Dwarf beard (male)
+    if (sp.beard && !isFemale) {
+      ctx.fillStyle = state.hairColor;
+      ctx.beginPath();
+      ctx.moveTo(cx - 46, 198);
+      ctx.quadraticCurveTo(cx - 42, 260, cx, 276);
+      ctx.quadraticCurveTo(cx + 42, 260, cx + 46, 198);
+      ctx.quadraticCurveTo(cx, 220, cx - 46, 198);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  function drawOutfitLayer(ctx) {
+    const pal = getOutfitPalette(state.outfitStyle);
+    const isFemale = state.gender === 'female';
+    const cx = 384;
+    const shoulderW = isFemale ? 78 : 94;
+    const waistW = isFemale ? 52 : 68;
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6.5;
+
+    // Sleeves
+    [-1, 1].forEach(side => {
+      const sx = cx + side * shoulderW;
+      ctx.fillStyle = pal.main;
+      ctx.beginPath();
+      ctx.moveTo(sx - side * 20, 260);
+      ctx.lineTo(sx + side * 28, 272);
+      ctx.lineTo(sx + side * 42, 344);
+      ctx.lineTo(sx - side * 4, 348);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cuff trim
+      ctx.fillStyle = pal.trim;
+      ctx.beginPath();
+      ctx.moveTo(sx - side * 4, 332);
+      ctx.lineTo(sx + side * 42, 328);
+      ctx.lineTo(sx + side * 44, 348);
+      ctx.lineTo(sx - side * 4, 352);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Main Tunic / Coat / Armor Torso
+    ctx.fillStyle = pal.main;
+    ctx.beginPath();
+    ctx.moveTo(cx - shoulderW, 260);
+    ctx.lineTo(cx + shoulderW, 260);
+    ctx.lineTo(cx + waistW, 412);
+    ctx.lineTo(cx + 96, 548);
+    ctx.lineTo(cx + 22, 548);
+    ctx.lineTo(cx, 492);
+    ctx.lineTo(cx - 22, 548);
+    ctx.lineTo(cx - 96, 548);
+    ctx.lineTo(cx - waistW, 412);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner Shirt / Trim Panel
+    ctx.fillStyle = pal.trim;
+    if (pal.style === 'coat') {
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, 264);
+      ctx.lineTo(cx + 28, 264);
+      ctx.lineTo(cx + 22, 412);
+      ctx.lineTo(cx - 22, 412);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold Clasp Medallions (Ref #1 inspired)
+      [-1, 1].forEach(side => {
+        ctx.fillStyle = pal.accent;
+        ctx.beginPath();
+        ctx.arc(cx + side * 42, 294, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    } else if (pal.style === 'tabard') {
+      // Emblem on chest (Ref #4 inspired)
+      ctx.fillStyle = pal.trim;
+      ctx.beginPath();
+      ctx.moveTo(cx, 286);
+      ctx.lineTo(cx + 16, 314);
+      ctx.lineTo(cx + 42, 318);
+      ctx.lineTo(cx + 16, 336);
+      ctx.lineTo(cx + 22, 374);
+      ctx.lineTo(cx, 356);
+      ctx.lineTo(cx - 22, 374);
+      ctx.lineTo(cx - 16, 336);
+      ctx.lineTo(cx - 42, 318);
+      ctx.lineTo(cx - 16, 314);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pal.style === 'scarf') {
+      // Vibrant Scarf (Ref #2 inspired)
+      ctx.fillStyle = pal.trim;
+      ctx.beginPath();
+      ctx.moveTo(cx - 64, 248);
+      ctx.quadraticCurveTo(cx, 268, cx + 64, 248);
+      ctx.lineTo(cx + 52, 296);
+      ctx.lineTo(cx, 326);
+      ctx.lineTo(cx - 52, 296);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pal.style === 'fur') {
+      // Barbarian Fur Mantle
+      ctx.fillStyle = pal.trim;
+      ctx.beginPath();
+      ctx.moveTo(cx - 104, 256);
+      ctx.quadraticCurveTo(cx, 232, cx + 104, 256);
+      ctx.lineTo(cx + 88, 308);
+      ctx.lineTo(cx + 46, 294);
+      ctx.lineTo(cx, 316);
+      ctx.lineTo(cx - 46, 294);
+      ctx.lineTo(cx - 88, 308);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pal.style === 'armor') {
+      // Breastplate ridge & Pauldrons
+      ctx.fillStyle = shadeHex(pal.main, 26);
+      ctx.beginPath();
+      ctx.moveTo(cx - 64, 266);
+      ctx.lineTo(cx + 64, 266);
+      ctx.lineTo(cx + 50, 382);
+      ctx.lineTo(cx, 404);
+      ctx.lineTo(cx - 50, 382);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pal.style === 'cloak') {
+      // Cross strap (Ref #3 inspired)
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath();
+      ctx.moveTo(cx - 72, 262);
+      ctx.lineTo(cx - 44, 262);
+      ctx.lineTo(cx + 66, 396);
+      ctx.lineTo(cx + 42, 412);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Shoulder Pauldron Accent for Fighter / Paladin
+    if (pal.style === 'armor' || pal.style === 'tabard') {
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath();
+      ctx.moveTo(cx - shoulderW - 14, 260);
+      ctx.quadraticCurveTo(cx - shoulderW + 18, 238, cx - shoulderW + 46, 268);
+      ctx.lineTo(cx - shoulderW + 26, 318);
+      ctx.lineTo(cx - shoulderW - 18, 304);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Detailed RPG Belt + Buckle + Side Pouches
+    ctx.fillStyle = '#5C3A26';
+    ctx.fillRect(cx - waistW - 6, 396, (waistW + 6) * 2, 28);
+    ctx.strokeRect(cx - waistW - 6, 396, (waistW + 6) * 2, 28);
+
+    // Belt buckle
+    ctx.fillStyle = '#E0B456';
+    ctx.fillRect(cx - 18, 392, 36, 36);
+    ctx.strokeRect(cx - 18, 392, 36, 36);
+
+    // Belt pouch
+    ctx.fillStyle = '#734B32';
+    ctx.fillRect(cx - waistW + 4, 416, 34, 40);
+    ctx.strokeRect(cx - waistW + 4, 416, 34, 40);
+
+    // Collar / Scarf neck guard
+    if (pal.style !== 'scarf') {
+      ctx.fillStyle = pal.dark;
+      ctx.beginPath();
+      ctx.moveTo(cx - 42, 246);
+      ctx.quadraticCurveTo(cx, 272, cx + 42, 246);
+      ctx.lineTo(cx + 34, 278);
+      ctx.quadraticCurveTo(cx, 294, cx - 34, 278);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // ==================== EQUIPPED ARMOR VISUAL OVERLAY ====================
+    const armorName = (state.equippedArmor || '').toLowerCase();
+    if (armorName.length > 0) {
+      if (armorName.includes('plate') || armorName.includes('splint')) {
+        // Heavy Steel Breastplate + Dual Pauldrons
+        ctx.fillStyle = '#B9C4D0';
+        ctx.beginPath();
+        ctx.moveTo(cx - 66, 266);
+        ctx.lineTo(cx + 66, 266);
+        ctx.lineTo(cx + 52, 388);
+        ctx.lineTo(cx, 408);
+        ctx.lineTo(cx - 52, 388);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Highlight ridge
+        ctx.fillStyle = '#E1E8F0';
+        ctx.beginPath();
+        ctx.moveTo(cx - 42, 278);
+        ctx.lineTo(cx, 286);
+        ctx.lineTo(cx - 12, 378);
+        ctx.lineTo(cx - 38, 366);
+        ctx.closePath();
+        ctx.fill();
+        // Dual Steel Pauldrons
+        [-1, 1].forEach(side => {
+          ctx.fillStyle = '#9BA8B8';
+          ctx.beginPath();
+          ctx.ellipse(cx + side * (shoulderW - 4), 278, 32, 22, side * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      } else if (armorName.includes('chain') || armorName.includes('scale') || armorName.includes('ring')) {
+        // Silver-Slate Chainmail Hauberk
+        ctx.fillStyle = '#7E8A99';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, 264);
+        ctx.lineTo(cx + 64, 264);
+        ctx.lineTo(cx + 54, 396);
+        ctx.lineTo(cx - 54, 396);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Chain texture lines
+        ctx.strokeStyle = '#535D6B';
+        ctx.lineWidth = 3;
+        for (let y = 284; y <= 380; y += 18) {
+          ctx.beginPath();
+          ctx.moveTo(cx - 50, y);
+          ctx.lineTo(cx + 50, y);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 6.5;
+      } else if (armorName.includes('leather') || armorName.includes('hide') || armorName.includes('padded')) {
+        // Studded Leather Cuirass
+        ctx.fillStyle = '#784A2E';
+        ctx.beginPath();
+        ctx.moveTo(cx - 58, 266);
+        ctx.lineTo(cx + 58, 266);
+        ctx.lineTo(cx + 48, 392);
+        ctx.lineTo(cx - 48, 392);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Brass studs
+        ctx.fillStyle = '#E0B456';
+        [-30, 0, 30].forEach(dx => {
+          [294, 336, 372].forEach(dy => {
+            ctx.beginPath();
+            ctx.arc(cx + dx, dy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        });
+      }
+      if (armorName.includes('shield')) {
+        // Cel-shaded Heater Shield on Left Hand (x=514, y=434)
+        ctx.save();
+        ctx.translate(524, 424);
+        ctx.fillStyle = '#365882';
+        ctx.beginPath();
+        ctx.moveTo(-42, -52);
+        ctx.lineTo(0, -64);
+        ctx.lineTo(42, -52);
+        ctx.lineTo(42, 8);
+        ctx.quadraticCurveTo(36, 54, 0, 68);
+        ctx.quadraticCurveTo(-36, 54, -42, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Gold Cross Crest
+        ctx.fillStyle = '#E0B456';
+        ctx.fillRect(-7, -42, 14, 82);
+        ctx.fillRect(-26, -12, 52, 14);
+        ctx.restore();
+      }
+    }
+
+    // ==================== EQUIPPED ACCESSORY VISUAL OVERLAY ====================
+    const accName = (state.equippedAccessory || '').toLowerCase();
+    if (accName.length > 0) {
+      if (accName.includes('potion') || accName.includes('elixir') || accName.includes('antitoxin')) {
+        // Glowing Potion Vial on Waist Belt
+        ctx.fillStyle = accName.includes('antitoxin') ? '#3EC97A' : '#E04438';
+        ctx.beginPath();
+        ctx.arc(cx + waistW - 14, 434, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#B88456';
+        ctx.fillRect(cx + waistW - 20, 412, 12, 10);
+        ctx.strokeRect(cx + waistW - 20, 412, 12, 10);
+      } else if (accName.includes('cloak') || accName.includes('mantle')) {
+        // Emerald/Gold Shoulder Mantle & Clasp
+        ctx.fillStyle = '#2B6E5C';
+        ctx.beginPath();
+        ctx.moveTo(cx - shoulderW - 10, 256);
+        ctx.quadraticCurveTo(cx, 286, cx + shoulderW + 10, 256);
+        ctx.lineTo(cx + shoulderW + 18, 304);
+        ctx.quadraticCurveTo(cx, 326, cx - shoulderW - 18, 304);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#E0B456';
+        ctx.beginPath();
+        ctx.arc(cx, 282, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Glowing Arcane Amulet / Charm Pendant on Chest
+        ctx.fillStyle = '#52E6CC';
+        ctx.beginPath();
+        ctx.moveTo(cx, 276);
+        ctx.lineTo(cx + 15, 298);
+        ctx.lineTo(cx, 320);
+        ctx.lineTo(cx - 15, 298);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawFaceLayer(ctx, isBlinking) {
+    const sp = getSpeciesTraits(state.species);
+    const isFemale = state.gender === 'female';
+    const cx = 384;
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+
+    // Sharp Anime Eyebrows (confident hero angle)
+    ctx.lineWidth = isFemale ? 4 : 5.5;
+    [-1, 1].forEach(side => {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 11, 160);
+      ctx.quadraticCurveTo(cx + side * 24, 154, cx + side * 37, 158);
+      ctx.stroke();
+    });
+
+    // Stylized Anime-Fantasy Cel-Shaded Eyes (inspired by Ev Ganin / Ref #1-#5)
+    if (isBlinking) {
+      ctx.lineWidth = 5;
+      [-1, 1].forEach(side => {
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 12, 176);
+        ctx.quadraticCurveTo(cx + side * 23, 181, cx + side * 34, 176);
+        ctx.stroke();
+      });
+    } else {
+      [-1, 1].forEach(side => {
+        const ex = cx + side * 23;
+        const eyeH = isFemale ? 9.5 : 8.0;
+
+        // Sclera (almond shape, not round cartoon circle)
+        ctx.fillStyle = '#FBF9F5';
+        ctx.beginPath();
+        ctx.moveTo(ex - 11, 176);
+        ctx.quadraticCurveTo(ex, 176 - eyeH - 2, ex + 11, 176);
+        ctx.quadraticCurveTo(ex, 176 + eyeH - 1, ex - 11, 176);
+        ctx.closePath();
+        ctx.fill();
+
+        // Iris
+        ctx.fillStyle = sp.draconic ? '#E8A832' : '#2C6E7A';
+        ctx.beginPath();
+        ctx.ellipse(ex, 176.5, 5.8, eyeH * 0.78, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupil (vertical slit for Dragonborn, crisp dark for others)
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        if (sp.draconic) {
+          ctx.ellipse(ex, 176.5, 1.8, eyeH * 0.65, 0, 0, Math.PI * 2);
+        } else {
+          ctx.arc(ex, 176.5, 3.0, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        // Bold Upper Eyelash Line (key to anime-fantasy look)
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = isFemale ? 5.5 : 5.0;
+        ctx.beginPath();
+        ctx.moveTo(ex - 12, 175);
+        ctx.quadraticCurveTo(ex, 174 - eyeH - 2, ex + 12, 175);
+        ctx.stroke();
+
+        // Crisp specular highlight
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(ex - 2.4, 173.8, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Minimalist anime nose dot/shadow
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, 189);
+    ctx.lineTo(cx - 2, 195);
+    ctx.stroke();
+
+    // Clean Determined Mouth (compact, not wide smiley)
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, 209);
+    ctx.quadraticCurveTo(cx, 211, cx + 8, 208.5);
+    ctx.stroke();
+
+    // Orc lower tusks
+    if (sp.tusks) {
+      ctx.fillStyle = '#F5EFE2';
+      ctx.lineWidth = 2.8;
+      [-1, 1].forEach(side => {
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 11, 210);
+        ctx.lineTo(cx + side * 14, 200);
+        ctx.lineTo(cx + side * 6, 208);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+  }
+
+  function drawHairLayer(ctx) {
+    const cx = 384;
+    const style = (state.hairStyle || 'spiky').toLowerCase();
+    const base = state.hairColor || '#3B2820';
+    const hi = shadeHex(base, 28);
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6.5;
+
+    if (style === 'hood') {
+      const pal = getOutfitPalette(state.outfitStyle);
+      ctx.fillStyle = pal.main;
+      ctx.beginPath();
+      ctx.moveTo(cx - 88, 224);
+      ctx.quadraticCurveTo(cx - 94, 118, cx, 78);
+      ctx.quadraticCurveTo(cx + 94, 118, cx + 88, 224);
+      ctx.lineTo(cx + 62, 212);
+      ctx.quadraticCurveTo(cx + 62, 134, cx, 122);
+      ctx.quadraticCurveTo(cx - 62, 134, cx - 62, 212);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      return;
+    }
+
+    ctx.fillStyle = base;
+    ctx.beginPath();
+    if (style === 'spiky') {
+      // Ref #1 / #5 inspired tousled hero spikes
+      ctx.moveTo(cx - 66, 178);
+      ctx.lineTo(cx - 76, 138);
+      ctx.lineTo(cx - 58, 126);
+      ctx.lineTo(cx - 68, 98);
+      ctx.lineTo(cx - 24, 102);
+      ctx.lineTo(cx - 8, 76);
+      ctx.lineTo(cx + 22, 98);
+      ctx.lineTo(cx + 64, 92);
+      ctx.lineTo(cx + 58, 122);
+      ctx.lineTo(cx + 76, 146);
+      ctx.lineTo(cx + 64, 180);
+      ctx.lineTo(cx + 46, 144);
+      ctx.lineTo(cx + 20, 154);
+      ctx.lineTo(cx + 4, 136);
+      ctx.lineTo(cx - 18, 158);
+      ctx.lineTo(cx - 44, 142);
+      ctx.closePath();
+    } else if (style === 'swept') {
+      // Ref #4 / #5 side-swept anime bangs
+      ctx.moveTo(cx - 66, 186);
+      ctx.quadraticCurveTo(cx - 78, 108, cx, 88);
+      ctx.quadraticCurveTo(cx + 78, 102, cx + 68, 188);
+      ctx.lineTo(cx + 52, 156);
+      ctx.lineTo(cx + 18, 138);
+      ctx.lineTo(cx - 16, 168);
+      ctx.lineTo(cx - 46, 150);
+      ctx.closePath();
+    } else if (style === 'bob') {
+      // Ref #2 short flared bob
+      ctx.moveTo(cx - 88, 224);
+      ctx.quadraticCurveTo(cx - 80, 102, cx, 88);
+      ctx.quadraticCurveTo(cx + 80, 102, cx + 88, 224);
+      ctx.lineTo(cx + 56, 206);
+      ctx.lineTo(cx + 52, 144);
+      ctx.lineTo(cx + 16, 154);
+      ctx.lineTo(cx, 134);
+      ctx.lineTo(cx - 24, 158);
+      ctx.lineTo(cx - 52, 144);
+      ctx.lineTo(cx - 56, 206);
+      ctx.closePath();
+    } else {
+      // Long / Ponytail front bangs
+      ctx.moveTo(cx - 72, 210);
+      ctx.quadraticCurveTo(cx - 76, 98, cx, 86);
+      ctx.quadraticCurveTo(cx + 76, 98, cx + 72, 210);
+      ctx.lineTo(cx + 52, 170);
+      ctx.lineTo(cx + 28, 142);
+      ctx.lineTo(cx, 162);
+      ctx.lineTo(cx - 28, 142);
+      ctx.lineTo(cx - 52, 170);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    // Cel hair sheen strip
+    ctx.fillStyle = hi;
+    ctx.beginPath();
+    ctx.ellipse(cx - 16, 114, 24, 7, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawWeaponLayer(ctx) {
+    const w = (state.weaponId || 'longsword').toLowerCase().trim();
+    if (w === 'none') return;
+
+    // Standard right-hand grip anchor = (254, 434), left-hand = (514, 434)
+    const rx = 254, ry = 434;
+    const lx = 514, ly = 434;
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6;
+
+    if (w === 'longsword' || w === 'greatsword') {
+      const bladeLen = w === 'greatsword' ? 235 : 180;
+      const bladeW = w === 'greatsword' ? 24 : 16;
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(-0.28);
+      // Pommel & Grip
+      ctx.fillStyle = '#6B4226';
+      ctx.fillRect(-8, -28, 16, 54);
+      ctx.strokeRect(-8, -28, 16, 54);
+      // Crossguard
+      ctx.fillStyle = '#D9AC54';
+      ctx.fillRect(-34, -40, 68, 16);
+      ctx.strokeRect(-34, -40, 68, 16);
+      // Steel Blade
+      ctx.fillStyle = '#C9D2DC';
+      ctx.beginPath();
+      ctx.moveTo(-bladeW, -40);
+      ctx.lineTo(bladeW, -40);
+      ctx.lineTo(bladeW * 0.85, -40 - bladeLen);
+      ctx.lineTo(0, -40 - bladeLen - 34);
+      ctx.lineTo(-bladeW * 0.85, -40 - bladeLen);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Center fuller line
+      ctx.strokeStyle = '#6C7A89';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, -52);
+      ctx.lineTo(0, -40 - bladeLen + 10);
+      ctx.stroke();
+      ctx.restore();
+    } else if (w === 'dagger') {
+      // Twin Daggers in both hands (Ref #2 inspired!)
+      [
+        { x: rx, y: ry, rot: 0.35 },
+        { x: lx, y: ly, rot: -0.35 }
+      ].forEach(d => {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.rot);
+        ctx.fillStyle = '#2B2B32';
+        ctx.fillRect(-7, -22, 14, 42);
+        ctx.strokeRect(-7, -22, 14, 42);
+        ctx.fillRect(-20, 14, 40, 11);
+        ctx.strokeRect(-20, 14, 40, 11);
+        ctx.fillStyle = '#AEB8C4';
+        ctx.beginPath();
+        ctx.moveTo(-14, 25);
+        ctx.lineTo(14, 25);
+        ctx.lineTo(0, 132);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+    } else if (w === 'staff' || w === 'quarterstaff') {
+      // Arcane Staff (Ref #1 inspired!)
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(-0.12);
+      ctx.fillStyle = '#6A462E';
+      ctx.fillRect(-9, -220, 18, 410);
+      ctx.strokeRect(-9, -220, 18, 410);
+      if (w === 'staff') {
+        // Ornate wooden prongs + glowing crystal
+        ctx.fillStyle = '#4C3020';
+        ctx.beginPath();
+        ctx.moveTo(-10, -210);
+        ctx.quadraticCurveTo(-44, -242, -26, -286);
+        ctx.lineTo(-14, -268);
+        ctx.quadraticCurveTo(-22, -238, 0, -224);
+        ctx.quadraticCurveTo(22, -238, 14, -268);
+        ctx.lineTo(26, -286);
+        ctx.quadraticCurveTo(44, -242, 10, -210);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Teal Crystal
+        ctx.fillStyle = '#52E6CC';
+        ctx.beginPath();
+        ctx.moveTo(0, -304);
+        ctx.lineTo(16, -258);
+        ctx.lineTo(0, -232);
+        ctx.lineTo(-16, -258);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (w === 'bow') {
+      // Recurve Longbow (Ref #3 inspired!)
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(0.18);
+      // Bowstring
+      ctx.strokeStyle = '#DDD4C3';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-12, -165);
+      ctx.lineTo(-12, 165);
+      ctx.stroke();
+      // Wooden Stave
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(-12, -165);
+      ctx.quadraticCurveTo(54, -85, 8, 0);
+      ctx.quadraticCurveTo(54, 85, -12, 165);
+      ctx.stroke();
+      ctx.strokeStyle = '#8C5835';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.restore();
+    } else if (w === 'greataxe') {
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(-0.24);
+      ctx.fillStyle = '#5D3C27';
+      ctx.fillRect(-9, -205, 18, 320);
+      ctx.strokeRect(-9, -205, 18, 320);
+      ctx.fillStyle = '#B8C2CC';
+      ctx.beginPath();
+      ctx.moveTo(-9, -196);
+      ctx.quadraticCurveTo(-78, -225, -72, -135);
+      ctx.quadraticCurveTo(-45, -110, -9, -126);
+      ctx.lineTo(9, -126);
+      ctx.quadraticCurveTo(45, -110, 72, -135);
+      ctx.quadraticCurveTo(78, -225, 9, -196);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (w === 'mace') {
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(-0.25);
+      ctx.fillStyle = '#5C3B26';
+      ctx.fillRect(-8, -120, 16, 155);
+      ctx.strokeRect(-8, -120, 16, 155);
+      ctx.fillStyle = '#D8AE52';
+      ctx.beginPath();
+      ctx.arc(0, -142, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (w === 'fire_magic') {
+      // Hovering Flame Orb above right hand (Ref #5 inspired!)
+      ctx.save();
+      ctx.translate(rx - 14, ry - 86);
+      const grad = ctx.createRadialGradient(0, 10, 8, 0, 0, 56);
+      grad.addColorStop(0, '#FFF2A6');
+      grad.addColorStop(0.55, '#F27D2C');
+      grad.addColorStop(1, '#C93622');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, -64);
+      ctx.bezierCurveTo(38, -24, 48, 28, 0, 44);
+      ctx.bezierCurveTo(-48, 28, -38, -24, 0, -64);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawHandOverlayLayer(ctx) {
+    // Draws front clenched fingers OVER the weapon hilt so weapons genuinely look gripped!
+    const sp = getSpeciesTraits(state.species);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.fillStyle = sp.skin;
+
+    [254, 514].forEach(hx => {
+      ctx.beginPath();
+      ctx.roundRect(hx - 15, 424, 30, 20, 9);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
+  // ==================== THREE.JS 2.5D STAGE ENGINE ====================
+  let renderer, scene, camera, heroGroup, pedestalRing, particles, accentLight;
+  let pedestalBaseMat = null, pedestalCapMat = null;
+  let layerMeshes = {};
+  let dragYaw = 0, targetYaw = 0;
+  let dragPitch = 0, targetPitch = 0;
+  let isPointerDown = false, lastX = 0, lastY = 0;
+  let blinkTimer = 0, isBlinking = false;
+  let faceNormalTex = null, faceBlinkTex = null;
+
+  // Game-feel juice state (trauma shake, squash-and-stretch pop, flash & burst sparks)
+  let trauma = 0;
+  let popScale = 0;
+  let flashTimer = 0;
+  let flashColorHex = 0xFFFFFF;
+  let burstParticles = null;
+  let burstVelocities = [];
+  let burstLife = 0;
+
+  function loadLayerTexture(slot, assetId, fallbackDrawFn, onReady) {
+    const img = new Image();
+    img.onload = function () {
+      const tex = new THREE.Texture(img);
+      tex.needsUpdate = true;
+      onReady(tex);
+    };
+    img.onerror = function () {
+      const canvas = createLayerCanvas();
+      const ctx = canvas.getContext('2d');
+      fallbackDrawFn(ctx);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      onReady(tex);
+    };
+    img.src = `../avatar_layers/${slot}/${assetId}.png`;
+  }
+
+  function setMeshTexture(key, tex) {
+    const mesh = layerMeshes[key];
+    if (!mesh) return;
+    if (mesh.material.map && mesh.material.map !== faceNormalTex && mesh.material.map !== faceBlinkTex) {
+      mesh.material.map.dispose();
+    }
+    mesh.material.map = tex;
+    mesh.material.needsUpdate = true;
+  }
+
+  function rebuildHeroTextures() {
+    const sp = getSpeciesTraits(state.species);
+    if (heroGroup) {
+      heroGroup.scale.set(sp.scale, sp.scale, 1);
+    }
+    const speciesKey = (state.species || 'human').toLowerCase().trim();
+    const genderKey = (state.gender || 'male').toLowerCase().trim();
+
+    loadLayerTexture('back', `${state.outfitStyle}_${state.hairStyle}`, drawBackLayer, t => setMeshTexture('back', t));
+    loadLayerTexture('body', `${speciesKey}_${genderKey}`, drawBodyLayer, t => setMeshTexture('body', t));
+    loadLayerTexture('outfit', `${state.outfitStyle}_${genderKey}`, drawOutfitLayer, t => setMeshTexture('outfit', t));
+    loadLayerTexture('hair', `${state.hairStyle}`, drawHairLayer, t => setMeshTexture('hair', t));
+    loadLayerTexture('weapon', `${state.weaponId}`, drawWeaponLayer, t => setMeshTexture('weapon', t));
+    loadLayerTexture('hand', `${speciesKey}_front`, drawHandOverlayLayer, t => setMeshTexture('hand', t));
+
+    // Pre-render open & blink face textures for smooth idle blinking
+    loadLayerTexture('face', `${speciesKey}_${genderKey}_open`, ctx => drawFaceLayer(ctx, false), t => {
+      faceNormalTex = t;
+      if (!isBlinking) setMeshTexture('face', t);
+    });
+    const blinkCanvas = createLayerCanvas();
+    drawFaceLayer(blinkCanvas.getContext('2d'), true);
+    if (faceBlinkTex) faceBlinkTex.dispose();
+    faceBlinkTex = new THREE.CanvasTexture(blinkCanvas);
+    faceBlinkTex.needsUpdate = true;
+
+    // Update Three.js class accent lighting & rune ring
+    const accent = getAccentHex();
+    if (pedestalRing) pedestalRing.material.color.setHex(accent);
+    if (accentLight) accentLight.color.setHex(accent);
+    if (particles) particles.material.color.setHex(accent);
+  }
+
+  function initThree() {
+    const w = root.clientWidth || 360;
+    const h = root.clientHeight || 320;
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
+    camera.position.set(0, 0.35, 5.1);
+
+    renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    root.appendChild(renderer.domElement);
+
+    // Lighting for 3D pedestal
+    const hemi = new THREE.HemisphereLight(0xFFF6E5, 0x1F2430, 0.95);
+    scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xFFEBD0, 0.9);
+    dir.position.set(2.5, 4.5, 3.5);
+    scene.add(dir);
+    accentLight = new THREE.PointLight(getAccentHex(), 1.3, 8);
+    accentLight.position.set(-1.6, 1.4, 2.2);
+    scene.add(accentLight);
+
+    // 3D Stone Pedestal (adapts cleanly between Dark Obsidian and Light Vellum Limestone)
+    const pedGroup = new THREE.Group();
+    pedGroup.position.set(0, -1.32, 0);
+    pedestalBaseMat = new THREE.MeshStandardMaterial({
+      color: state.isDark ? 0x2F323B : 0xC9B99F,
+      roughness: 0.82,
+      metalness: state.isDark ? 0.18 : 0.08
+    });
+    const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.38, 0.28, 32), pedestalBaseMat);
+    pedGroup.add(baseMesh);
+    pedestalCapMat = new THREE.MeshStandardMaterial({
+      color: state.isDark ? 0x3D424F : 0xE2D6C1,
+      roughness: 0.72
+    });
+    const capMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.14, 0.08, 32), pedestalCapMat);
+    capMesh.position.y = 0.16;
+    pedGroup.add(capMesh);
+
+    // Glowing Class Rune Ring
+    const ringGeo = new THREE.TorusGeometry(1.14, 0.025, 12, 64);
+    const ringMat = new THREE.MeshBasicMaterial({ color: getAccentHex(), transparent: true, opacity: 0.82 });
+    pedestalRing = new THREE.Mesh(ringGeo, ringMat);
+    pedestalRing.rotation.x = Math.PI / 2;
+    pedestalRing.position.y = 0.19;
+    pedGroup.add(pedestalRing);
+    scene.add(pedGroup);
+
+    // Floating 3D Ambient Particles
+    const pCount = 38;
+    const pPositions = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const rad = 0.5 + Math.random() * 1.45;
+      pPositions[i * 3] = Math.cos(angle) * rad;
+      pPositions[i * 3 + 1] = -1.1 + Math.random() * 2.8;
+      pPositions[i * 3 + 2] = Math.sin(angle) * rad - 0.3;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    const pMat = new THREE.PointsMaterial({ color: getAccentHex(), size: 0.065, transparent: true, opacity: 0.72 });
+    particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // Burst Spark Particles for equip / heal / hit / randomize juice
+    const bCount = 26;
+    const bPositions = new Float32Array(bCount * 3);
+    const bGeo = new THREE.BufferGeometry();
+    bGeo.setAttribute('position', new THREE.BufferAttribute(bPositions, 3));
+    const bMat = new THREE.PointsMaterial({ color: 0xFFD980, size: 0.11, transparent: true, opacity: 0.0 });
+    burstParticles = new THREE.Points(bGeo, bMat);
+    scene.add(burstParticles);
+
+    // 2.5D Modular Layered Hero Planes
+    heroGroup = new THREE.Group();
+    heroGroup.position.set(0, 0.12, 0);
+    const planeGeo = new THREE.PlaneGeometry(2.82, 2.82);
+
+    const layers = [
+      { key: 'back', z: -0.06 },
+      { key: 'body', z: 0.00 },
+      { key: 'outfit', z: 0.025 },
+      { key: 'face', z: 0.045 },
+      { key: 'hair', z: 0.065 },
+      { key: 'weapon', z: 0.085 },
+      { key: 'hand', z: 0.105 }
+    ];
+
+    layers.forEach(l => {
+      const mat = new THREE.MeshBasicMaterial({
+        transparent: true,
+        alphaTest: 0.02,
+        side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(planeGeo, mat);
+      mesh.position.z = l.z;
+      heroGroup.add(mesh);
+      layerMeshes[l.key] = mesh;
+    });
+    scene.add(heroGroup);
+
+    // Interactive Drag-to-Tilt 2.5D Parallax
+    root.addEventListener('pointerdown', e => {
+      isPointerDown = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!isPointerDown) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      targetYaw = Math.max(-0.42, Math.min(0.42, targetYaw + dx * 0.006));
+      targetPitch = Math.max(-0.18, Math.min(0.18, targetPitch + dy * 0.004));
+    });
+    window.addEventListener('pointerup', () => {
+      isPointerDown = false;
+    });
+
+    window.addEventListener('resize', () => {
+      const nw = root.clientWidth || 360;
+      const nh = root.clientHeight || 320;
+      camera.aspect = nw / nh;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, nh);
+    });
+
+    rebuildHeroTextures();
+    animate();
+  }
+
+  let clockStart = performance.now();
+  function animate() {
+    requestAnimationFrame(animate);
+    const t = (performance.now() - clockStart) * 0.001;
+
+    // Gentle spring-back when not dragging
+    if (!isPointerDown) {
+      targetYaw *= 0.96;
+      targetPitch *= 0.96;
+    }
+    dragYaw += (targetYaw - dragYaw) * 0.12;
+    dragPitch += (targetPitch - dragPitch) * 0.12;
+
+    // Camera Zoom Lerp (Full Body vs Face Focus) + Trauma Shake (shake = trauma^2)
+    trauma = Math.max(0, trauma - 0.032);
+    const shake = trauma * trauma;
+    const shakeX = shake * 0.22 * Math.sin(t * 48.0);
+    const shakeY = shake * 0.16 * Math.cos(t * 53.0);
+
+    const goalZ = state.zoomMode === 'face' ? 2.55 : 5.0;
+    const goalY = state.zoomMode === 'face' ? 0.88 : 0.25;
+    camera.position.z += (goalZ - camera.position.z) * 0.12;
+    camera.position.y += (goalY - camera.position.y) * 0.12;
+    camera.position.x = Math.sin(dragYaw) * camera.position.z * 0.35 + shakeX;
+    camera.lookAt(shakeX * 0.3, goalY - 0.1 + shakeY, 0);
+
+    // Subtle 2.5D Hero Idle Animation (Breathing + Squash-Stretch Pop + Sway + Blinking)
+    popScale *= 0.84;
+    if (heroGroup) {
+      const breath = Math.sin(t * 2.4);
+      const sp = getSpeciesTraits(state.species);
+      const sx = sp.scale * (1 - popScale * 0.07);
+      const sy = sp.scale * (1 + breath * 0.014 + popScale * 0.11);
+      heroGroup.scale.set(sx, sy, 1);
+      heroGroup.rotation.y = dragYaw * 0.55 + Math.sin(t * 0.9) * 0.03;
+      heroGroup.rotation.x = dragPitch * 0.3;
+
+      if (layerMeshes.weapon) {
+        layerMeshes.weapon.position.y = breath * 0.015 + popScale * 0.08;
+        layerMeshes.weapon.rotation.z = Math.sin(t * 1.8) * 0.018 + popScale * 0.14;
+      }
+      if (layerMeshes.back) {
+        layerMeshes.back.rotation.z = Math.sin(t * 1.5 + 0.6) * 0.014;
+      }
+    }
+
+    // Rim light flash decay
+    if (flashTimer > 0 && accentLight) {
+      flashTimer = Math.max(0, flashTimer - 0.05);
+      accentLight.intensity = 1.3 + flashTimer * 2.8;
+      if (flashTimer <= 0.01) {
+        accentLight.color.setHex(getAccentHex());
+      }
+    }
+
+    // Burst particle update
+    if (burstLife > 0 && burstParticles) {
+      burstLife = Math.max(0, burstLife - 0.032);
+      burstParticles.material.opacity = burstLife;
+      const bPos = burstParticles.geometry.attributes.position.array;
+      for (let i = 0; i < burstVelocities.length; i++) {
+        bPos[i * 3] += burstVelocities[i].vx;
+        bPos[i * 3 + 1] += burstVelocities[i].vy;
+        bPos[i * 3 + 2] += burstVelocities[i].vz;
+        burstVelocities[i].vy -= 0.0022;
+      }
+      burstParticles.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // Periodic Eye Blink
+    blinkTimer += 0.016;
+    if (!isBlinking && blinkTimer > 3.6) {
+      isBlinking = true;
+      blinkTimer = 0;
+      if (faceBlinkTex) setMeshTexture('face', faceBlinkTex);
+    } else if (isBlinking && blinkTimer > 0.14) {
+      isBlinking = false;
+      blinkTimer = 0;
+      if (faceNormalTex) setMeshTexture('face', faceNormalTex);
+    }
+
+    // Pedestal ring pulse & rising particles
+    if (pedestalRing) {
+      pedestalRing.rotation.z = t * 0.45;
+      pedestalRing.material.opacity = 0.65 + Math.sin(t * 2.5) * 0.2;
+    }
+    if (particles) {
+      particles.rotation.y = t * 0.14;
+      const pos = particles.geometry.attributes.position.array;
+      for (let i = 1; i < pos.length; i += 3) {
+        pos[i] += 0.0045;
+        if (pos[i] > 1.75) pos[i] = -1.1;
+      }
+      particles.geometry.attributes.position.needsUpdate = true;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  function spawnBurst(hexColor, originY) {
+    if (!burstParticles) return;
+    burstParticles.material.color.setHex(hexColor);
+    const bPos = burstParticles.geometry.attributes.position.array;
+    const count = bPos.length / 3;
+    burstVelocities = [];
+    for (let i = 0; i < count; i++) {
+      bPos[i * 3] = (Math.random() - 0.5) * 0.5;
+      bPos[i * 3 + 1] = originY + (Math.random() - 0.5) * 0.5;
+      bPos[i * 3 + 2] = 0.25;
+      const a = Math.random() * Math.PI * 2;
+      const spd = 0.025 + Math.random() * 0.05;
+      burstVelocities.push({
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd + 0.028,
+        vz: (Math.random() - 0.5) * 0.03
+      });
+    }
+    burstParticles.geometry.attributes.position.needsUpdate = true;
+    burstLife = 1.0;
+  }
+
+  window.triggerHeroEffect = function (type) {
+    if (type === 'hit') {
+      trauma = 0.85;
+      popScale = -0.65;
+      flashTimer = 1.0;
+      if (accentLight) accentLight.color.setHex(0xE84135);
+      spawnBurst(0xE84135, 0.25);
+    } else if (type === 'heal') {
+      popScale = 0.85;
+      flashTimer = 1.0;
+      if (accentLight) accentLight.color.setHex(0x45D996);
+      spawnBurst(0x45D996, 0.15);
+    } else if (type === 'randomize') {
+      trauma = 0.35;
+      popScale = 1.0;
+      flashTimer = 0.85;
+      spawnBurst(getAccentHex(), 0.25);
+    } else {
+      // 'equip' default
+      popScale = 0.65;
+      flashTimer = 0.6;
+      spawnBurst(getAccentHex(), 0.2);
+    }
+  };
+
+  // ==================== BRIDGE FOR ANDROID COMPOSE ====================
+  window.updateHeroAppearance = function (payload) {
+    try {
+      const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
+      let changed = false;
+      ['gender', 'species', 'hairStyle', 'hairColor', 'outfitStyle', 'weaponId', 'equippedArmor', 'equippedAccessory', 'className'].forEach(k => {
+        if (data[k] !== undefined && state[k] !== data[k]) {
+          state[k] = data[k];
+          changed = true;
+        }
+      });
+      if (data.zoomMode !== undefined) state.zoomMode = data.zoomMode;
+      if (data.isDark !== undefined && state.isDark !== data.isDark) {
+        state.isDark = data.isDark;
+        if (pedestalBaseMat) pedestalBaseMat.color.setHex(state.isDark ? 0x2F323B : 0xC9B99F);
+        if (pedestalCapMat) pedestalCapMat.color.setHex(state.isDark ? 0x3D424F : 0xE2D6C1);
+      }
+      if (changed) {
+        rebuildHeroTextures();
+        window.triggerHeroEffect('equip');
+      }
+    } catch (e) {
+      console.error('updateHeroAppearance error', e);
+    }
+  };
+
+  window.setZoomMode = function (mode) {
+    state.zoomMode = mode === 'face' ? 'face' : 'full';
+  };
+
+  initThree();
+})();
+</script>
+</body>
+</html>

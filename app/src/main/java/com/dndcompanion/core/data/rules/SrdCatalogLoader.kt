@@ -17,11 +17,37 @@ data class SrdNamedEntry(
 )
 
 @Serializable
+data class SrdRefItem(
+    val index: String = "",
+    val name: String = "",
+    val note: String? = null,
+)
+
+@Serializable
 data class SrdSpecies(
     val index: String,
     val name: String,
     val size: String = "Medium",
     val speed: Int = 30,
+    val subspecies: List<SrdRefItem> = emptyList(),
+    val traits: List<SrdRefItem> = emptyList(),
+)
+
+@Serializable
+data class SrdSubspecies(
+    val index: String,
+    val name: String,
+    @SerialName("damage_type") val damageType: SrdRefItem? = null,
+    val species: SrdRefItem = SrdRefItem(),
+    val traits: List<SrdRefItem> = emptyList(),
+)
+
+@Serializable
+data class SrdTrait(
+    val index: String,
+    val name: String,
+    val description: String = "",
+    val species: List<SrdRefItem> = emptyList(),
 )
 
 @Serializable
@@ -30,18 +56,41 @@ data class SrdPrimaryAbility(
 )
 
 @Serializable
+data class SrdProficiencyOptionItem(
+    val item: SrdRefItem? = null,
+)
+
+@Serializable
+data class SrdProficiencyFrom(
+    val options: List<SrdProficiencyOptionItem> = emptyList(),
+)
+
+@Serializable
+data class SrdProficiencyChoice(
+    val desc: String = "",
+    val choose: Int = 0,
+    val type: String = "",
+    val from: SrdProficiencyFrom = SrdProficiencyFrom(),
+)
+
+@Serializable
+data class SrdClassSpellcasting(
+    val level: Int = 1,
+    @SerialName("spellcasting_ability") val spellcastingAbility: SrdRefItem = SrdRefItem(),
+)
+
+@Serializable
 data class SrdClass(
     val index: String,
     val name: String,
     @SerialName("hit_die") val hitDie: Int = 8,
     @SerialName("primary_ability") val primaryAbility: SrdPrimaryAbility = SrdPrimaryAbility(),
-)
-
-@Serializable
-data class SrdRefItem(
-    val index: String = "",
-    val name: String = "",
-    val note: String? = null,
+    @SerialName("saving_throws") val savingThrows: List<SrdRefItem> = emptyList(),
+    val proficiencies: List<SrdRefItem> = emptyList(),
+    @SerialName("proficiency_choices") val proficiencyChoices: List<SrdProficiencyChoice> = emptyList(),
+    @SerialName("starting_equipment_options") val startingEquipmentOptions: List<SrdEquipmentOption> = emptyList(),
+    val spellcasting: SrdClassSpellcasting? = null,
+    val subclasses: List<SrdRefItem> = emptyList(),
 )
 
 @Serializable
@@ -53,9 +102,132 @@ data class SrdEquipmentOption(
 data class SrdBackground(
     val index: String,
     val name: String,
+    @SerialName("ability_scores") val abilityScores: List<SrdRefItem> = emptyList(),
     val feat: SrdRefItem? = null,
     val proficiencies: List<SrdRefItem> = emptyList(),
     @SerialName("equipment_options") val equipmentOptions: List<SrdEquipmentOption> = emptyList(),
+)
+
+@Serializable
+data class SrdFeat(
+    val index: String,
+    val name: String,
+    val type: String = "origin",
+    val description: String = "",
+)
+
+@Serializable
+data class SrdSkill(
+    val index: String,
+    val name: String,
+    val description: String = "",
+    @SerialName("ability_score") val abilityScore: SrdRefItem = SrdRefItem(),
+)
+
+@Serializable
+data class SrdArmorClassSpec(
+    val base: Int = 10,
+    @SerialName("dex_bonus") val dexBonus: Boolean = true,
+    @SerialName("max_bonus") val maxBonus: Int? = null,
+)
+
+@Serializable
+data class SrdWeaponDamageSpec(
+    @SerialName("damage_dice") val damageDice: String = "",
+    @SerialName("damage_type") val damageType: SrdRefItem = SrdRefItem(),
+)
+
+@Serializable
+data class SrdWeaponRangeSpec(
+    val normal: Int = 5,
+    val long: Int? = null,
+)
+
+@Serializable
+data class SrdCostSpec(
+    val quantity: Int = 0,
+    val unit: String = "gp",
+)
+
+@Serializable
+data class SrdEquipmentItem(
+    val index: String,
+    val name: String,
+    @SerialName("equipment_categories") val equipmentCategories: List<SrdRefItem> = emptyList(),
+    val cost: SrdCostSpec? = null,
+    val weight: Double? = null,
+    @SerialName("armor_class") val armorClass: SrdArmorClassSpec? = null,
+    val damage: SrdWeaponDamageSpec? = null,
+    val range: SrdWeaponRangeSpec? = null,
+    val properties: List<SrdRefItem> = emptyList(),
+    val mastery: SrdRefItem? = null,
+    val description: String = "",
+)
+
+@Serializable
+data class SrdSpell(
+    val index: String,
+    val name: String,
+    val level: Int = 0,
+    val school: SrdRefItem = SrdRefItem(),
+    val classes: List<SrdRefItem> = emptyList(),
+    @SerialName("casting_time") val castingTime: String = "",
+    val ritual: Boolean = false,
+    val range: String = "",
+    val components: List<String> = emptyList(),
+    val material: String? = null,
+    val duration: String = "",
+    val concentration: Boolean = false,
+    val description: String = "",
+    @SerialName("higher_level") val higherLevel: String? = null,
+)
+
+@Serializable
+data class SrdFeature(
+    val index: String,
+    val name: String,
+    @SerialName("class") val classRef: SrdRefItem = SrdRefItem(),
+    val level: SrdRefItem = SrdRefItem(),
+    val description: String = "",
+)
+
+@Serializable
+data class SrdLevelSpellcasting(
+    @SerialName("cantrips_known") val cantripsKnown: Int = 0,
+    @SerialName("prepared_spells") val preparedSpells: Int = 0,
+    @SerialName("spell_slots_level_1") val level1: Int = 0,
+    @SerialName("spell_slots_level_2") val level2: Int = 0,
+    @SerialName("spell_slots_level_3") val level3: Int = 0,
+    @SerialName("spell_slots_level_4") val level4: Int = 0,
+    @SerialName("spell_slots_level_5") val level5: Int = 0,
+    @SerialName("spell_slots_level_6") val level6: Int = 0,
+    @SerialName("spell_slots_level_7") val level7: Int = 0,
+    @SerialName("spell_slots_level_8") val level8: Int = 0,
+    @SerialName("spell_slots_level_9") val level9: Int = 0,
+) {
+    fun maxSlotLevel(): Int = when {
+        level9 > 0 -> 9
+        level8 > 0 -> 8
+        level7 > 0 -> 7
+        level6 > 0 -> 6
+        level5 > 0 -> 5
+        level4 > 0 -> 4
+        level3 > 0 -> 3
+        level2 > 0 -> 2
+        level1 > 0 -> 1
+        else -> 0
+    }
+}
+
+@Serializable
+data class SrdLevelEntry(
+    val index: String,
+    val name: String,
+    val level: Int = 1,
+    @SerialName("prof_bonus") val profBonus: Int = 2,
+    val features: List<SrdRefItem> = emptyList(),
+    val spellcasting: SrdLevelSpellcasting? = null,
+    @SerialName("class") val classRef: SrdRefItem = SrdRefItem(),
 )
 
 /**
@@ -111,6 +283,103 @@ object SrdArtMapper {
             }
         }
     }
+
+    @DrawableRes
+    fun heroStageDrawable(presetId: String, speciesFallback: String = "", classFallback: String = "", isDark: Boolean = false): Int {
+        return when (presetId.lowercase().trim()) {
+            "avatar_lyra_bust" -> if (isDark) R.drawable.ui_stage_hero_lyra_dark else R.drawable.ui_stage_hero_lyra_vellum
+            "avatar_bram_bust" -> if (isDark) R.drawable.ui_stage_hero_bram_dark else R.drawable.ui_stage_hero_bram_vellum
+            "avatar_kaelith_tiefling_bust" -> if (isDark) R.drawable.ui_stage_hero_kaelith_dark else R.drawable.ui_stage_hero_kaelith_vellum
+            else -> portraitForPreset(presetId, speciesFallback, classFallback)
+        }
+    }
+
+    @DrawableRes
+    fun stageBackdropDrawable(className: String, isDark: Boolean): Int {
+        if (!isDark) return R.drawable.ui_stage_backdrop_woodland_vellum
+        return when (className.lowercase().trim()) {
+            "wizard", "warlock", "sorcerer", "bard" -> R.drawable.ui_stage_backdrop_arcane_dark
+            "fighter", "paladin", "cleric", "barbarian" -> R.drawable.ui_stage_backdrop_citadel_dark
+            else -> R.drawable.ui_stage_backdrop_woodland_dark
+        }
+    }
+
+    @DrawableRes
+    fun monsterPortraitDrawable(monsterName: String): Int? {
+        val lower = monsterName.lowercase()
+        return when {
+            "goblin" in lower -> R.drawable.art_monster_goblin
+            "wolf" in lower -> R.drawable.art_monster_dire_wolf
+            "owlbear" in lower -> R.drawable.art_monster_owlbear
+            "skeleton" in lower -> R.drawable.art_monster_skeleton_warrior
+            "vampire" in lower -> R.drawable.art_monster_vampire_spawn
+            else -> null
+        }
+    }
+
+    fun classGearSockets(className: String): List<Pair<String, Int>> {
+        return when (className.lowercase().trim()) {
+            "fighter", "paladin", "barbarian" -> listOf(
+                "Greatsword" to R.drawable.art_gear_greatsword,
+                "Shield" to R.drawable.art_gear_heater_shield,
+                "Armor" to R.drawable.art_gear_leather_armor,
+                "Potion" to R.drawable.art_gear_healing_potion,
+            )
+            "wizard", "sorcerer", "warlock", "cleric", "druid", "bard" -> listOf(
+                "Spellbook" to R.drawable.art_gear_spellbook,
+                "Dagger" to R.drawable.art_gear_dagger,
+                "Potion" to R.drawable.art_gear_healing_potion,
+                "Cloak" to R.drawable.art_gear_cloak,
+            )
+            else -> listOf(
+                "Longbow" to R.drawable.art_gear_longbow,
+                "Dagger" to R.drawable.art_gear_dagger,
+                "Armor" to R.drawable.art_gear_leather_armor,
+                "Cloak" to R.drawable.art_gear_cloak,
+            )
+        }
+    }
+
+    @DrawableRes
+    fun campaignBannerDrawable(campaignName: String, campaignId: Long, isDark: Boolean): Int {
+        val lower = campaignName.lowercase()
+        return when {
+            "strahd" in lower || "curse" in lower -> if (isDark) R.drawable.ui_banner_campaign_strahd else R.drawable.ui_banner_campaign_vellum
+            "storm" in lower -> if (isDark) R.drawable.ui_banner_campaign_stormking_dark else R.drawable.ui_banner_campaign_stormking_vellum
+            "icewind" in lower || "rime" in lower -> if (isDark) R.drawable.ui_banner_campaign_icewind_dark else R.drawable.ui_banner_campaign_icewind_vellum
+            "phandelver" in lower || "mine" in lower -> if (isDark) R.drawable.ui_banner_campaign_phandelver_dark else R.drawable.ui_banner_campaign_phandelver_vellum
+            else -> when ((campaignId % 4).toInt()) {
+                0 -> if (isDark) R.drawable.ui_banner_campaign_strahd else R.drawable.ui_banner_campaign_vellum
+                1 -> if (isDark) R.drawable.ui_banner_campaign_stormking_dark else R.drawable.ui_banner_campaign_stormking_vellum
+                2 -> if (isDark) R.drawable.ui_banner_campaign_icewind_dark else R.drawable.ui_banner_campaign_icewind_vellum
+                else -> if (isDark) R.drawable.ui_banner_campaign_phandelver_dark else R.drawable.ui_banner_campaign_phandelver_vellum
+            }
+        }
+    }
+
+    @DrawableRes
+    fun conditionIconDrawable(name: String, categoryName: String = "STANDARD"): Int {
+        if (categoryName.equals("COSMETIC", ignoreCase = true)) return R.drawable.ic_gi_sparkles
+        if (categoryName.equals("CUSTOM", ignoreCase = true)) return R.drawable.ic_gi_magic_swirl
+        return when (name.lowercase().trim()) {
+            "blinded" -> R.drawable.ic_gi_blindfold
+            "charmed" -> R.drawable.ic_gi_chained_heart
+            "deafened" -> R.drawable.ic_gi_sound_off
+            "exhaustion" -> R.drawable.ic_gi_tired_eye
+            "frightened" -> R.drawable.ic_gi_ghost
+            "grappled" -> R.drawable.ic_gi_grab
+            "incapacitated" -> R.drawable.ic_gi_knockout
+            "invisible" -> R.drawable.ic_gi_invisible
+            "paralyzed" -> R.drawable.ic_gi_lightning_trio
+            "petrified" -> R.drawable.ic_gi_stone_bust
+            "poisoned" -> R.drawable.ic_gi_poison_bottle
+            "prone" -> R.drawable.ic_gi_boots
+            "restrained" -> R.drawable.ic_gi_spider_web
+            "stunned" -> R.drawable.ic_gi_stun_grenade
+            "unconscious" -> R.drawable.ic_gi_coma
+            else -> R.drawable.ic_gi_shield
+        }
+    }
 }
 
 /**
@@ -120,13 +389,58 @@ object SrdArtMapper {
 class SrdCatalogLoader(private val context: Context) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun loadConditions(): List<SrdNamedEntry> = loadTypedList("srd/5e-SRD-Conditions.json")
+    private var cachedConditions: List<SrdNamedEntry>? = null
+    private var cachedSpecies: List<SrdSpecies>? = null
+    private var cachedSubspecies: List<SrdSubspecies>? = null
+    private var cachedTraits: List<SrdTrait>? = null
+    private var cachedClasses: List<SrdClass>? = null
+    private var cachedBackgrounds: List<SrdBackground>? = null
+    private var cachedFeats: List<SrdFeat>? = null
+    private var cachedSkills: List<SrdSkill>? = null
+    private var cachedEquipment: List<SrdEquipmentItem>? = null
+    private var cachedSpells: List<SrdSpell>? = null
+    private var cachedFeatures: List<SrdFeature>? = null
+    private var cachedLevels: List<SrdLevelEntry>? = null
+    private var cachedAlignments: List<SrdRefItem>? = null
 
-    suspend fun loadSpecies(): List<SrdSpecies> = loadTypedList("srd/5e-SRD-Species.json")
+    suspend fun loadConditions(): List<SrdNamedEntry> =
+        cachedConditions ?: loadTypedList<SrdNamedEntry>("srd/5e-SRD-Conditions.json").also { cachedConditions = it }
 
-    suspend fun loadClasses(): List<SrdClass> = loadTypedList("srd/5e-SRD-Classes.json")
+    suspend fun loadSpecies(): List<SrdSpecies> =
+        cachedSpecies ?: loadTypedList<SrdSpecies>("srd/5e-SRD-Species.json").also { cachedSpecies = it }
 
-    suspend fun loadBackgrounds(): List<SrdBackground> = loadTypedList("srd/5e-SRD-Backgrounds.json")
+    suspend fun loadSubspecies(): List<SrdSubspecies> =
+        cachedSubspecies ?: loadTypedList<SrdSubspecies>("srd/5e-SRD-Subspecies.json").also { cachedSubspecies = it }
+
+    suspend fun loadTraits(): List<SrdTrait> =
+        cachedTraits ?: loadTypedList<SrdTrait>("srd/5e-SRD-Traits.json").also { cachedTraits = it }
+
+    suspend fun loadClasses(): List<SrdClass> =
+        cachedClasses ?: loadTypedList<SrdClass>("srd/5e-SRD-Classes.json").also { cachedClasses = it }
+
+    suspend fun loadBackgrounds(): List<SrdBackground> =
+        cachedBackgrounds ?: loadTypedList<SrdBackground>("srd/5e-SRD-Backgrounds.json").also { cachedBackgrounds = it }
+
+    suspend fun loadFeats(): List<SrdFeat> =
+        cachedFeats ?: loadTypedList<SrdFeat>("srd/5e-SRD-Feats.json").also { cachedFeats = it }
+
+    suspend fun loadSkills(): List<SrdSkill> =
+        cachedSkills ?: loadTypedList<SrdSkill>("srd/5e-SRD-Skills.json").also { cachedSkills = it }
+
+    suspend fun loadEquipment(): List<SrdEquipmentItem> =
+        cachedEquipment ?: loadTypedList<SrdEquipmentItem>("srd/5e-SRD-Equipment.json").also { cachedEquipment = it }
+
+    suspend fun loadSpells(): List<SrdSpell> =
+        cachedSpells ?: loadTypedList<SrdSpell>("srd/5e-SRD-Spells.json").also { cachedSpells = it }
+
+    suspend fun loadFeatures(): List<SrdFeature> =
+        cachedFeatures ?: loadTypedList<SrdFeature>("srd/5e-SRD-Features.json").also { cachedFeatures = it }
+
+    suspend fun loadLevels(): List<SrdLevelEntry> =
+        cachedLevels ?: loadTypedList<SrdLevelEntry>("srd/5e-SRD-Levels.json").also { cachedLevels = it }
+
+    suspend fun loadAlignments(): List<SrdRefItem> =
+        cachedAlignments ?: loadTypedList<SrdRefItem>("srd/5e-SRD-Alignments.json").also { cachedAlignments = it }
 
     private suspend inline fun <reified T> loadTypedList(assetPath: String): List<T> =
         withContext(Dispatchers.IO) {

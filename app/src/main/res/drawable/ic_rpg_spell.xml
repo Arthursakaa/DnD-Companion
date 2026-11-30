@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cel-shaded 2D Arcane Flame / Spell -->
+    <path
+        android:fillColor="#F06F2B"
+        android:strokeColor="#191414"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M24,6 C31,14 37,21 36,30 C35,37 30,41 24,41 C18,41 13,37 12,30 C11,22 17,15 24,6 Z" />
+    <path
+        android:fillColor="#FFE380"
+        android:pathData="M24,18 C28,23 30,27 29,32 C28,36 26,37 24,37 C22,37 20,36 19,32 C18,27 20,23 24,18 Z" />
+</vector>

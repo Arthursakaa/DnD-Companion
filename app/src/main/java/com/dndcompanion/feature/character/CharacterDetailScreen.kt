@@ -3,6 +3,7 @@ package com.dndcompanion.feature.character
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -55,9 +58,14 @@ import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
+import com.dndcompanion.core.designsystem.DndThemeTokens
+import com.dndcompanion.core.designsystem.Hero25DStageView
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
 import com.dndcompanion.core.model.CharacterProfile
 import com.dndcompanion.core.model.abilityModifier
+import com.dndcompanion.core.model.calculateDnd2024InitiativeBonus
+import com.dndcompanion.core.model.formatSignedModifier
+import com.dndcompanion.core.model.proficiencyBonusForLevel
 import com.dndcompanion.core.model.formatSignedModifier
 import com.dndcompanion.core.model.proficiencyBonusForLevel
 import kotlinx.coroutines.launch
@@ -135,44 +143,80 @@ fun CharacterDetailScreen(
                 StatusFeedbackBanner(severity = BannerSeverity.ERROR, message = err)
             }
 
+            var zoomMode by rememberSaveable { mutableStateOf("full") }
+            val resolvedAppearance = profile.resolvedAvatarAppearance()
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
-                    modifier = Modifier.padding(DndDimens.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Image(
-                        painter = painterResource(id = artRes),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
                         modifier = Modifier
-                            .size(92.dp)
-                            .clip(MaterialTheme.shapes.medium),
-                    )
-                    Spacer(modifier = Modifier.width(DndDimens.md))
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            .fillMaxWidth()
+                            .height(236.dp),
+                    ) {
+                        Hero25DStageView(
+                            species = profile.species,
+                            className = profile.className,
+                            appearance = resolvedAppearance,
+                            zoomMode = zoomMode,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Surface(
+                            onClick = { zoomMode = if (zoomMode == "face") "full" else "face" },
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(DndDimens.sm),
+                        ) {
+                            Icon(
+                                imageVector = if (zoomMode == "face") Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
+                                contentDescription = "Toggle Zoom",
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .size(20.dp),
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.padding(DndDimens.md),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         Text(profile.name, style = DndTextStyles.displayHero)
+                        val speciesLine = profile.subspecies.ifBlank { profile.species }
                         Text(
-                            text = "${profile.species} · ${profile.className} · Base Lv ${profile.baseLevel}",
+                            text = "$speciesLine · ${if (resolvedAppearance.gender == "female") "Female" else "Male"} · ${profile.className} · Base Lv ${profile.baseLevel}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
-                        if (profile.background.isNotBlank()) {
+                        val originSubtitle = listOfNotNull(
+                            profile.background.takeIf { it.isNotBlank() }?.let { "Origin: $it" },
+                            profile.originFeat.takeIf { it.isNotBlank() }?.let { "Feat: $it" },
+                            profile.alignment.takeIf { it.isNotBlank() },
+                        ).joinToString(" · ")
+                        if (originSubtitle.isNotBlank()) {
                             Text(
-                                text = "Background: ${profile.background}",
+                                text = originSubtitle,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        BevelPrimaryButton(
+                            text = "Customize in Hero Studio",
+                            onClick = { onEdit(profile) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
 
             DndSectionHeader("BASE COMBAT READINESS")
+            val initBonus = calculateDnd2024InitiativeBonus(profile.dexterity, profile.baseLevel, profile.originFeat)
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.medium,
@@ -186,6 +230,7 @@ fun CharacterDetailScreen(
                 ) {
                     DetailMetric("Max HP", "${profile.baseMaxHp}")
                     DetailMetric("Base AC", "${profile.baseAc}")
+                    DetailMetric("Init", formatSignedModifier(initBonus))
                     DetailMetric("Speed", "${profile.speedFt} ft.")
                     DetailMetric("Prof", formatSignedModifier(proficiencyBonusForLevel(profile.baseLevel)))
                 }
@@ -225,6 +270,50 @@ fun CharacterDetailScreen(
                 }
             }
 
+            if (profile.savingThrowProficiencies.isNotEmpty() ||
+                profile.skillProficiencies.isNotEmpty() ||
+                profile.toolProficiencies.isNotEmpty()
+            ) {
+                DndSectionHeader("SAVING THROWS & PROFICIENCIES")
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(DndDimens.md),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (profile.savingThrowProficiencies.isNotEmpty()) {
+                            Text(
+                                text = "Saving Throws: ${profile.savingThrowProficiencies.joinToString(", ")}",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        if (profile.skillProficiencies.isNotEmpty()) {
+                            Text(
+                                text = "Skills: ${profile.skillProficiencies.joinToString(", ")}",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        if (profile.toolProficiencies.isNotEmpty()) {
+                            Text(
+                                text = "Tools: ${profile.toolProficiencies.joinToString(", ")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (profile.languages.isNotEmpty()) {
+                            Text(
+                                text = "Languages: ${profile.languages.joinToString(", ")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
             if (profile.equipment.isNotEmpty()) {
                 DndSectionHeader("BASE EQUIPMENT")
                 Surface(
@@ -237,10 +326,19 @@ fun CharacterDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         profile.equipment.forEach { item ->
-                            Text(
-                                text = "• ${item.name} ×${item.quantity}",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            Column {
+                                Text(
+                                    text = "• ${item.name} ×${item.quantity}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                if (item.notes.isNotBlank()) {
+                                    Text(
+                                        text = "   ${item.notes}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
