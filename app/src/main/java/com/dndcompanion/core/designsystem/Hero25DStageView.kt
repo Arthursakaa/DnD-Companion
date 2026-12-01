@@ -29,6 +29,7 @@ fun Hero25DStageView(
     species: String,
     className: String,
     appearance: AvatarAppearance,
+    subspecies: String = "",
     zoomMode: String = "full", // "full" | "face"
     isDark: Boolean = DndThemeTokens.isDark,
     effectEvent: Pair<String, Int>? = null, // e.g. "hit" to seq, "heal" to seq
@@ -37,12 +38,18 @@ fun Hero25DStageView(
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var isLoaded by remember { mutableStateOf(false) }
 
-    val payloadJson = remember(species, className, appearance, zoomMode, isDark) {
+    val payloadJson = remember(species, subspecies, className, appearance, zoomMode, isDark) {
         JSONObject().apply {
             put("gender", appearance.gender.ifBlank { "male" })
             put("species", species.ifBlank { "Human" })
-            put("hairStyle", appearance.hairStyle.ifBlank { "spiky" })
+            put("subspecies", subspecies)
+            put("hairStyle", appearance.hairStyle.ifBlank { if (appearance.gender.equals("female", true)) "long" else "spiky" })
             put("hairColor", appearance.hairColor.ifBlank { "#3B2820" })
+            put("eyeColor", appearance.eyeColor.ifBlank { "#2B7A5B" })
+            put("skinTone", appearance.skinTone.ifBlank { "default" })
+            put("expression", appearance.expression.ifBlank { "determined" })
+            put("cloakColor", appearance.cloakColor.ifBlank { "none" })
+            put("cosmeticAccessory", appearance.cosmeticAccessory.ifBlank { "none" })
             put("outfitStyle", appearance.outfitStyle.ifBlank { className.lowercase().ifBlank { "fighter" } })
             put("weaponId", appearance.weaponId.ifBlank { AvatarAppearance.defaultWeaponForClass(className) })
             put("equippedArmor", appearance.equippedArmorName)

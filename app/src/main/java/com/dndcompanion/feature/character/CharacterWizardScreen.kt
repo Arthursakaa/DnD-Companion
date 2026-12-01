@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +24,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +54,7 @@ import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -67,6 +72,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,7 +98,12 @@ import com.dndcompanion.core.data.rules.RpgItemCategory
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
+import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndGameFrameCard
+import com.dndcompanion.core.designsystem.DndRpgBackMedallion
+import com.dndcompanion.core.designsystem.DndRpgTabSpec
+import com.dndcompanion.core.designsystem.DndRpgTabStrip
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
@@ -129,19 +140,92 @@ private data class WeaponOption(
 
 private val STUDIO_TABS = listOf(
     StudioTabSpec("Hero", R.drawable.ic_gi_person),
-    StudioTabSpec("Look", R.drawable.ic_gi_hood),
     StudioTabSpec("Class", R.drawable.ic_gi_crown),
+    StudioTabSpec("Look", R.drawable.ic_gi_hood),
     StudioTabSpec("Weapon", R.drawable.ic_gi_crossed_swords),
     StudioTabSpec("Stats", R.drawable.ic_gi_scroll_unfurled),
 )
 
-private val HAIR_STYLES = listOf(
+private val HAIR_STYLES_MALE_ORDER = listOf(
     HairStyleOption("spiky", "Spiky"),
     HairStyleOption("swept", "Side Swept"),
-    HairStyleOption("bob", "Short Bob"),
-    HairStyleOption("long", "Long"),
+    HairStyleOption("warrior", "Wolf Cut"),
+    HairStyleOption("mohawk", "Battle Crest"),
+    HairStyleOption("braid", "Warrior Braid"),
+    HairStyleOption("hood", "Draped Hood"),
+    HairStyleOption("long", "Long Flowing"),
     HairStyleOption("ponytail", "Ponytail"),
-    HairStyleOption("hood", "Hooded"),
+    HairStyleOption("bob", "Short Bob"),
+    HairStyleOption("waves", "Noble Waves"),
+    HairStyleOption("twintails", "Twin-Tails"),
+    HairStyleOption("bald", "Shaved"),
+)
+
+private val HAIR_STYLES_FEMALE_ORDER = listOf(
+    HairStyleOption("long", "Long Flowing"),
+    HairStyleOption("waves", "Noble Waves"),
+    HairStyleOption("ponytail", "High Ponytail"),
+    HairStyleOption("twintails", "Twin-Tails"),
+    HairStyleOption("bob", "Layered Bob"),
+    HairStyleOption("braid", "Warrior Braid"),
+    HairStyleOption("hood", "Draped Hood"),
+    HairStyleOption("swept", "Side Swept"),
+    HairStyleOption("spiky", "Spiky"),
+    HairStyleOption("warrior", "Wolf Cut"),
+    HairStyleOption("mohawk", "Battle Crest"),
+    HairStyleOption("bald", "Shaved"),
+)
+
+private val COSMETIC_ACCESSORIES = listOf(
+    "none" to "None",
+    "circlet" to "Arcane Circlet",
+    "scarf" to "Hero Scarf",
+    "pauldrons" to "Knight Pauldrons",
+    "scar" to "Battle Scar",
+    "eyepatch" to "Eyepatch",
+    "glasses" to "Scholar Glasses",
+    "halo" to "Radiant Halo",
+)
+
+private val EYE_COLORS = listOf(
+    HairColorOption("#2B7A5B", "Emerald", Color(0xFF2B7A5B)),
+    HairColorOption("#E8A832", "Amber", Color(0xFFE8A832)),
+    HairColorOption("#3578C4", "Sapphire", Color(0xFF3578C4)),
+    HairColorOption("#C93B3B", "Crimson", Color(0xFFC93B3B)),
+    HairColorOption("#8D52C7", "Amethyst", Color(0xFF8D52C7)),
+    HairColorOption("#9BD3E6", "Frost", Color(0xFF9BD3E6)),
+    HairColorOption("#23252C", "Onyx", Color(0xFF23252C)),
+)
+
+private val SKIN_TONES = listOf(
+    HairColorOption("default", "Species", Color(0xFFD8B094)),
+    HairColorOption("porcelain", "Fair", Color(0xFFF6DFCE)),
+    HairColorOption("warm", "Warm", Color(0xFFE5B790)),
+    HairColorOption("olive", "Olive", Color(0xFFCCA47C)),
+    HairColorOption("bronze", "Bronze", Color(0xFFA8744F)),
+    HairColorOption("ebony", "Deep", Color(0xFF674736)),
+    HairColorOption("ashen", "Stone", Color(0xFF9EA8B4)),
+    HairColorOption("crimson", "Crimson", Color(0xFFB84C48)),
+    HairColorOption("jade", "Jade", Color(0xFF7A9A70)),
+    HairColorOption("obsidian", "Drow", Color(0xFF5C546E)),
+)
+
+private val EXPRESSIONS = listOf(
+    "determined" to "Determined",
+    "confident" to "Confident",
+    "cheerful" to "Cheerful",
+    "stoic" to "Stoic",
+    "fierce" to "Fierce",
+)
+
+private val CLOAK_COLORS = listOf(
+    HairColorOption("none", "None", Color(0xFF8A837A)),
+    HairColorOption("#7A202A", "Crimson", Color(0xFF7A202A)),
+    HairColorOption("#224D3A", "Forest", Color(0xFF224D3A)),
+    HairColorOption("#223D66", "Royal", Color(0xFF223D66)),
+    HairColorOption("#232226", "Shadow", Color(0xFF232226)),
+    HairColorOption("#9E7428", "Gilded", Color(0xFF9E7428)),
+    HairColorOption("#4D2B63", "Arcane", Color(0xFF4D2B63)),
 )
 
 private val HAIR_COLORS = listOf(
@@ -200,9 +284,9 @@ fun CharacterWizardScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
 
-    // RPG Auto-Zoom: smoothly focuses on the hero's face when customizing hair/look
+    // RPG Auto-Zoom: smoothly focuses on the hero's face when customizing Look (tab index 2)
     LaunchedEffect(selectedTab) {
-        viewModel.setZoomMode(if (selectedTab == 1) "face" else "full")
+        viewModel.setZoomMode(if (selectedTab == 2) "face" else "full")
     }
 
     val handleBack = {
@@ -246,40 +330,16 @@ fun CharacterWizardScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-                navigationIcon = {
-                    IconButton(
-                        onClick = handleBack,
-                        modifier = Modifier.defaultMinSize(DndDimens.minTouchTarget, DndDimens.minTouchTarget),
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                title = {
-                    Column {
-                        Text(
-                            text = if (state.editingId > 0L) "Edit Hero · Step ${selectedTab + 1}/5" else "Hero Studio · Step ${selectedTab + 1}/5",
-                            style = DndTextStyles.titleBar,
-                        )
-                        Text(
-                            text = "${STUDIO_TABS[selectedTab].label} · ${state.species.ifBlank { "Human" }} ${state.className.ifBlank { "Fighter" }}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                actions = {
-                    TextButton(
-                        onClick = { viewModel.saveCharacter(asDraft = true, onSaved = onCharacterSaved) },
-                        enabled = !state.isSaving,
-                    ) {
-                        Text("Draft")
-                    }
-                },
+            HeroStudioGameHeader(
+                isEditing = state.editingId > 0L,
+                selectedTab = selectedTab,
+                species = state.species.ifBlank { "Human" },
+                subspecies = state.subspecies,
+                className = state.className.ifBlank { "Fighter" },
+                isSaving = state.isSaving,
+                onBack = handleBack,
+                onStepSelected = { selectedTab = it },
+                onSaveDraft = { viewModel.saveCharacter(asDraft = true, onSaved = onCharacterSaved) },
             )
         },
         bottomBar = {
@@ -298,57 +358,63 @@ fun CharacterWizardScreen(
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = DndDimens.md, vertical = DndDimens.sm),
-                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        if (selectedTab > 0) {
-                            OutlinedButton(
-                                onClick = { selectedTab -= 1 },
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                            ) {
-                                Text("← Back")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 860.dp)
+                                .navigationBarsPadding()
+                                .padding(horizontal = DndDimens.md, vertical = DndDimens.sm),
+                            horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (selectedTab > 0) {
+                                OutlinedButton(
+                                    onClick = { selectedTab -= 1 },
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                                ) {
+                                    Text("← Back")
+                                }
+                            } else {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = state.name.ifBlank { "Name your hero" },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (state.name.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "HP ${state.computedMaxHp} · AC ${state.computedAc}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
-                        } else {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = state.name.ifBlank { "Name your hero" },
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (state.name.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = "HP ${state.computedMaxHp} · AC ${state.computedAc}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
 
-                        if (selectedTab < STUDIO_TABS.lastIndex) {
-                            BevelPrimaryButton(
-                                text = "Next: ${STUDIO_TABS[selectedTab + 1].label} →",
-                                onClick = { selectedTab += 1 },
-                                modifier = Modifier.weight(1f),
-                            )
-                        } else {
-                            BevelPrimaryButton(
-                                text = if (state.isSaving) "Saving..." else "Save Hero ✓",
-                                onClick = {
-                                    if (state.name.isBlank()) {
-                                        selectedTab = 0
-                                    }
-                                    viewModel.saveCharacter(asDraft = false, onSaved = onCharacterSaved)
-                                },
-                                enabled = !state.isSaving,
-                                modifier = Modifier.weight(1f),
-                            )
+                            if (selectedTab < STUDIO_TABS.lastIndex) {
+                                BevelPrimaryButton(
+                                    text = "Next: ${STUDIO_TABS[selectedTab + 1].label} →",
+                                    onClick = { selectedTab += 1 },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            } else {
+                                BevelPrimaryButton(
+                                    text = if (state.isSaving) "Saving..." else "Save Hero ✓",
+                                    onClick = {
+                                        if (state.name.isBlank()) {
+                                            selectedTab = 0
+                                        }
+                                        viewModel.saveCharacter(asDraft = false, onSaved = onCharacterSaved)
+                                    },
+                                    enabled = !state.isSaving,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                     }
                 }
@@ -356,73 +422,105 @@ fun CharacterWizardScreen(
         },
     ) { innerPadding ->
         TexturedBackground {
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
                     .imePadding(),
             ) {
-                state.errorMessage?.let { err ->
-                    StatusFeedbackBanner(
-                        severity = BannerSeverity.ERROR,
-                        message = err,
-                        modifier = Modifier.padding(horizontal = DndDimens.md, vertical = DndDimens.xs),
-                    )
-                }
+                val isTabletSplit = maxWidth >= 720.dp
 
-                // 1. STICKY TOP 2.5D THREE.JS HERO STAGE (Roblox-Style Live Preview)
-                HeroStudioStageHeader(
-                    state = state,
-                    onToggleGender = {
-                        val next = if (state.appearance.gender == "female") "male" else "female"
-                        viewModel.onGenderSelected(next)
-                    },
-                    onRandomize = viewModel::onRandomizeHero,
-                    onToggleZoom = viewModel::onToggleZoomMode,
-                )
-
-                // 2. ROBLOX-STYLE CATEGORY TABS (Jump to any step anytime)
-                PrimaryTabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ) {
-                    STUDIO_TABS.forEachIndexed { idx, tab ->
-                        Tab(
-                            selected = selectedTab == idx,
-                            onClick = { selectedTab = idx },
-                            text = {
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(id = tab.iconRes),
-                                    contentDescription = tab.label,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
+                val tabStripAndDrawer: @Composable (Modifier) -> Unit = { paneModifier ->
+                    val studioTabSpecs = remember {
+                        STUDIO_TABS.map { DndRpgTabSpec(it.label, it.iconRes) }
+                    }
+                    Column(modifier = paneModifier) {
+                        DndRpgTabStrip(
+                            tabs = studioTabSpecs,
+                            selectedIndex = selectedTab,
+                            onSelect = { selectedTab = it },
+                            modifier = Modifier.padding(horizontal = DndDimens.md, vertical = DndDimens.xs),
                         )
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        ) {
+                            when (selectedTab) {
+                                0 -> HeroIdentityTab(state = state, viewModel = viewModel)
+                                1 -> HeroClassOriginTab(state = state, viewModel = viewModel)
+                                2 -> HeroLookTab(state = state, viewModel = viewModel)
+                                3 -> HeroWeaponGearTab(state = state, viewModel = viewModel)
+                                4 -> HeroStatsBioTab(state = state, viewModel = viewModel)
+                            }
+                        }
                     }
                 }
 
-                // 3. SCROLLABLE CUSTOMIZATION DRAWER
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    when (selectedTab) {
-                        0 -> HeroIdentityTab(state = state, viewModel = viewModel)
-                        1 -> HeroLookTab(state = state, viewModel = viewModel)
-                        2 -> HeroClassOriginTab(state = state, viewModel = viewModel)
-                        3 -> HeroWeaponGearTab(state = state, viewModel = viewModel)
-                        4 -> HeroStatsBioTab(state = state, viewModel = viewModel)
+                if (isTabletSplit) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        state.errorMessage?.let { err ->
+                            StatusFeedbackBanner(
+                                severity = BannerSeverity.ERROR,
+                                message = err,
+                                modifier = Modifier.padding(horizontal = DndDimens.md, vertical = DndDimens.xs),
+                            )
+                        }
+                        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            // LEFT PANE: Full-height 2.5D Hero Stage (Tablet Studio)
+                            HeroStudioStageHeader(
+                                state = state,
+                                onToggleGender = {
+                                    val next = if (state.appearance.gender == "female") "male" else "female"
+                                    viewModel.onGenderSelected(next)
+                                },
+                                onRandomize = viewModel::onRandomizeHero,
+                                onToggleZoom = viewModel::onToggleZoomMode,
+                                modifier = Modifier
+                                    .weight(0.42f)
+                                    .fillMaxHeight(),
+                            )
+                            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            // RIGHT PANE: Tabs & Customization Controls
+                            tabStripAndDrawer(
+                                Modifier
+                                    .weight(0.58f)
+                                    .fillMaxHeight(),
+                            )
+                        }
+                    }
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        state.errorMessage?.let { err ->
+                            StatusFeedbackBanner(
+                                severity = BannerSeverity.ERROR,
+                                message = err,
+                                modifier = Modifier.padding(horizontal = DndDimens.md, vertical = DndDimens.xs),
+                            )
+                        }
+
+                        // 1. STICKY TOP 2.5D THREE.JS HERO STAGE (Mobile Live Preview)
+                        HeroStudioStageHeader(
+                            state = state,
+                            onToggleGender = {
+                                val next = if (state.appearance.gender == "female") "male" else "female"
+                                viewModel.onGenderSelected(next)
+                            },
+                            onRandomize = viewModel::onRandomizeHero,
+                            onToggleZoom = viewModel::onToggleZoomMode,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(250.dp),
+                        )
+
+                        // 2. CATEGORY TABS + CUSTOMIZATION DRAWER
+                        tabStripAndDrawer(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        )
                     }
                 }
             }
@@ -436,6 +534,7 @@ private fun HeroStudioStageHeader(
     onToggleGender: () -> Unit,
     onRandomize: () -> Unit,
     onToggleZoom: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val isDark = DndThemeTokens.isDark
     val bgBrush = if (isDark) {
@@ -457,13 +556,11 @@ private fun HeroStudioStageHeader(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(250.dp)
-            .background(bgBrush),
+        modifier = modifier.background(bgBrush),
     ) {
         Hero25DStageView(
             species = state.species.ifBlank { "Human" },
+            subspecies = state.subspecies,
             className = state.className.ifBlank { "Fighter" },
             appearance = state.appearance,
             zoomMode = state.zoomMode,
@@ -508,22 +605,32 @@ private fun HeroStudioStageHeader(
             StageQuickIconButton(
                 icon = if (state.zoomMode == "face") Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
                 contentDescription = "Toggle Zoom",
+                highlighted = state.zoomMode == "face",
                 onClick = onToggleZoom,
             )
         }
 
-        // Bottom-Left Subtle 2.5D Interaction Hint
+        // Bottom-Left Subtle 2.5D Interaction Hint + Lineage Badge
         Surface(
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
             shape = CircleShape,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(horizontal = DndDimens.sm, vertical = 6.dp),
         ) {
+            val lineageShort = state.subspecies.substringAfter(": ", "").ifBlank { state.subspecies }
+            val hint = buildString {
+                append("Drag to tilt · ")
+                append(if (state.appearance.gender == "female") "Female" else "Male")
+                if (lineageShort.isNotBlank()) append(" · $lineageShort")
+            }
             Text(
-                text = "Drag to tilt 2.5D · ${if (state.appearance.gender == "female") "Female" else "Male"}",
+                text = hint,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
             )
         }
@@ -531,23 +638,179 @@ private fun HeroStudioStageHeader(
 }
 
 @Composable
+private fun HeroStudioGameHeader(
+    isEditing: Boolean,
+    selectedTab: Int,
+    species: String,
+    subspecies: String,
+    className: String,
+    isSaving: Boolean,
+    onBack: () -> Unit,
+    onStepSelected: (Int) -> Unit,
+    onSaveDraft: () -> Unit,
+) {
+    val isDark = DndThemeTokens.isDark
+    val bannerRes = if (isDark) R.drawable.ui_banner_home_tavern else R.drawable.ui_banner_home_tavern_vellum
+    val primary = MaterialTheme.colorScheme.primary
+    val surface = MaterialTheme.colorScheme.surface
+    val lineageShort = subspecies.substringAfter(": ", "").ifBlank { subspecies }
+    val heroSubtitle = buildString {
+        append(species)
+        if (lineageShort.isNotBlank()) append(" ($lineageShort)")
+        append(" · ")
+        append(className)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(surface),
+    ) {
+        // Atmospheric Tavern / Forge Backdrop
+        Image(
+            painter = painterResource(id = bannerRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alpha = if (isDark) 0.44f else 0.34f,
+            modifier = Modifier.matchParentSize(),
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            surface.copy(alpha = if (isDark) 0.42f else 0.48f),
+                            surface.copy(alpha = if (isDark) 0.78f else 0.76f),
+                            surface.copy(alpha = 0.96f),
+                        ),
+                    ),
+                ),
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = DndDimens.md, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DndRpgBackMedallion(
+                    onClick = onBack,
+                    contentDescription = "Back",
+                )
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_nav_diamond_crest),
+                            contentDescription = null,
+                            tint = primary,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = if (isEditing) "HERO FORGE · EDIT" else "HERO FORGE STUDIO",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = heroSubtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Surface(
+                    onClick = onSaveDraft,
+                    enabled = !isSaving,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                    border = BorderStroke(1.2.dp, primary.copy(alpha = 0.78f)),
+                ) {
+                    Text(
+                        text = "Save Draft",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = primary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+
+            // Slim RPG Forge Progress Bar (5 glowing gilded step segments — no duplicate tab labels!)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                STUDIO_TABS.forEachIndexed { idx, _ ->
+                    val active = idx == selectedTab
+                    val done = idx < selectedTab
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(if (active) 5.dp else 4.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    active -> primary
+                                    done -> primary.copy(alpha = 0.55f)
+                                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                },
+                            )
+                            .clickable { onStepSelected(idx) },
+                    )
+                }
+            }
+        }
+
+        // Bottom gilded hairline
+        HorizontalDivider(
+            color = primary.copy(alpha = 0.45f),
+            thickness = 1.dp,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+@Composable
 private fun StageQuickIconButton(
     icon: ImageVector,
     contentDescription: String,
+    highlighted: Boolean = false,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.size(38.dp),
+        color = if (highlighted) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
+        },
+        border = BorderStroke(
+            width = if (highlighted) 1.5.dp else 1.dp,
+            color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier.size(42.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -688,73 +951,182 @@ private fun HeroLookTab(
             .padding(DndDimens.md),
         verticalArrangement = Arrangement.spacedBy(DndDimens.md),
     ) {
-        DndSectionHeader("HAIR STYLE")
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-            verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-        ) {
-            HAIR_STYLES.forEach { opt ->
-                FilterChip(
-                    selected = state.appearance.hairStyle == opt.id,
-                    onClick = { viewModel.onHairStyleSelected(opt.id) },
-                    label = { Text(opt.label) },
+        // 1. FACE & EXPRESSION CARD
+        DndGameFrameCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(DndDimens.md),
+                verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+            ) {
+                DndSectionHeader("EXPRESSION & EYES")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                ) {
+                    EXPRESSIONS.forEach { (id, label) ->
+                        FilterChip(
+                            selected = state.appearance.expression.equals(id, ignoreCase = true),
+                            onClick = { viewModel.onExpressionSelected(id) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                Text("Eye Color", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                StudioColorSwatchRow(
+                    swatches = EYE_COLORS,
+                    selectedHex = state.appearance.eyeColor,
+                    onSelect = viewModel::onEyeColorSelected,
+                )
+                Text("Complexion / Skin Tone", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                StudioColorSwatchRow(
+                    swatches = SKIN_TONES,
+                    selectedHex = state.appearance.skinTone,
+                    onSelect = viewModel::onSkinToneSelected,
                 )
             }
         }
 
-        DndSectionHeader("HAIR COLOR")
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-            verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
-        ) {
-            HAIR_COLORS.forEach { swatch ->
-                val selected = state.appearance.hairColor.equals(swatch.hex, ignoreCase = true)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.clickable { viewModel.onHairColorSelected(swatch.hex) },
+        // 2. HAIR STYLE & COLOR CARD (Gender-curated order, all styles mixable)
+        val curatedHairStyles = if (state.appearance.gender.equals("female", ignoreCase = true)) {
+            HAIR_STYLES_FEMALE_ORDER
+        } else {
+            HAIR_STYLES_MALE_ORDER
+        }
+        DndGameFrameCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(DndDimens.md),
+                verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+            ) {
+                DndSectionHeader("HAIR STYLE & COLOR")
+                Text(
+                    text = if (state.appearance.gender.equals("female", ignoreCase = true)) {
+                        "Curated for Female heroes first — all styles can be mixed freely"
+                    } else {
+                        "Curated for Male heroes first — all styles can be mixed freely"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = swatch.color,
-                        border = BorderStroke(
-                            width = if (selected) 3.dp else 1.5.dp,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        ),
-                        modifier = Modifier.size(42.dp),
-                    ) {
-                        if (selected) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = swatch.label,
-                                    tint = if (swatch.hex == "#D9DCE3" || swatch.hex == "#E2B75B") Color.Black else Color.White,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
+                    curatedHairStyles.forEach { opt ->
+                        FilterChip(
+                            selected = state.appearance.hairStyle == opt.id,
+                            onClick = { viewModel.onHairStyleSelected(opt.id) },
+                            label = { Text(opt.label) },
+                        )
                     }
-                    Text(swatch.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                StudioColorSwatchRow(
+                    swatches = HAIR_COLORS,
+                    selectedHex = state.appearance.hairColor,
+                    onSelect = viewModel::onHairColorSelected,
+                )
+            }
+        }
+
+        // 3. COSMETIC ACCESSORIES CARD (Circlet, Scarf, Pauldrons, Scar, Eyepatch, Glasses, Halo)
+        DndGameFrameCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(DndDimens.md),
+                verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+            ) {
+                DndSectionHeader("HERO ACCESSORIES")
+                Text(
+                    text = "Cosmetic flair displayed on your hero — does not alter combat stats.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                ) {
+                    COSMETIC_ACCESSORIES.forEach { (id, label) ->
+                        FilterChip(
+                            selected = state.appearance.cosmeticAccessory.equals(id, ignoreCase = true),
+                            onClick = { viewModel.onCosmeticAccessorySelected(id) },
+                            label = { Text(label) },
+                        )
+                    }
                 }
             }
         }
 
-        DndSectionHeader("OUTFIT STYLE")
-        Text(
-            text = "Automatically matches your chosen Class, or pick any style to preview on your hero.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-            verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-        ) {
-            OUTFIT_STYLES.forEach { (id, label) ->
-                FilterChip(
-                    selected = state.appearance.outfitStyle.equals(id, ignoreCase = true),
-                    onClick = { viewModel.onOutfitStyleSelected(id) },
-                    label = { Text(label) },
+        // 3. CLOAK & CLASS OUTFIT CARD
+        DndGameFrameCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(DndDimens.md),
+                verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+            ) {
+                DndSectionHeader("HERO CLOAK & OUTFIT")
+                Text("Back Cloak / Cape", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                StudioColorSwatchRow(
+                    swatches = CLOAK_COLORS,
+                    selectedHex = state.appearance.cloakColor,
+                    onSelect = viewModel::onCloakColorSelected,
                 )
+                Text(
+                    text = "Outfit Style (auto-matches Class, or preview any style)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                ) {
+                    OUTFIT_STYLES.forEach { (id, label) ->
+                        FilterChip(
+                            selected = state.appearance.outfitStyle.equals(id, ignoreCase = true),
+                            onClick = { viewModel.onOutfitStyleSelected(id) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StudioColorSwatchRow(
+    swatches: List<HairColorOption>,
+    selectedHex: String,
+    onSelect: (String) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        swatches.forEach { swatch ->
+            val selected = selectedHex.equals(swatch.hex, ignoreCase = true)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.clickable { onSelect(swatch.hex) },
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = swatch.color,
+                    border = BorderStroke(
+                        width = if (selected) 2.5.dp else 1.2.dp,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    ),
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    if (selected) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = swatch.label,
+                                tint = if (swatch.hex in listOf("#D9DCE3", "#E2B75B", "#F5DAC5", "#9BD3E6", "default")) Color.Black else Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+                Text(swatch.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

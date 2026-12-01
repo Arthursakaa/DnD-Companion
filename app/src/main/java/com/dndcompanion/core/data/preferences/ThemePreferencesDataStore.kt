@@ -3,6 +3,7 @@ package com.dndcompanion.core.data.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -33,9 +34,19 @@ class ThemePreferencesDataStore(context: Context) {
         prefs[KEY_WIZARD_DRAFT]
     }
 
+    val soundEffectsEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_SOUND_EFFECTS_ENABLED] ?: true
+    }
+
     suspend fun setThemeMode(mode: DndThemeMode) {
         dataStore.edit { prefs ->
             prefs[KEY_THEME_MODE] = mode.name
+        }
+    }
+
+    suspend fun setSoundEffectsEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SOUND_EFFECTS_ENABLED] = enabled
         }
     }
 
@@ -54,5 +65,6 @@ class ThemePreferencesDataStore(context: Context) {
     private companion object {
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         val KEY_WIZARD_DRAFT = stringPreferencesKey("wizard_draft_json")
+        val KEY_SOUND_EFFECTS_ENABLED = booleanPreferencesKey("sound_effects_enabled")
     }
 }

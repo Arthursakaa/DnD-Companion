@@ -1,5 +1,8 @@
 package com.dndcompanion.feature.player
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -23,8 +27,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.dndcompanion.R
+import com.dndcompanion.core.model.AvatarAppearance
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.DndThemeTokens
@@ -60,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,7 +75,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
+import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndLivePulseBadge
+import com.dndcompanion.core.designsystem.DndMultiDiceBottomSheet
+import com.dndcompanion.core.designsystem.DndNavDestination
+import com.dndcompanion.core.designsystem.DndRpgNavigationScaffold
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.HpBarAndReadout
@@ -107,6 +119,7 @@ fun PlayerCampaignShell(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showTraditionalSheet by rememberSaveable { mutableStateOf(false) }
     var showHeroPickerOverlay by rememberSaveable { mutableStateOf(false) }
+    var showPlayerDiceSheet by rememberSaveable { mutableStateOf(false) }
 
     if (state.isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -147,76 +160,56 @@ fun PlayerCampaignShell(
         return
     }
 
-    NavigationSuiteScaffold(
+    val playerDestinations = remember {
+        listOf(
+            DndNavDestination("Character", R.drawable.ic_gi_person),
+            DndNavDestination("Combat", R.drawable.ic_gi_crossed_swords),
+            DndNavDestination("Campaign", R.drawable.ic_gi_tower_flag),
+        )
+    }
+
+    DndRpgNavigationScaffold(
+        destinations = playerDestinations,
+        selectedIndex = selectedTab,
+        onSelect = { selectedTab = it },
         modifier = modifier,
-        navigationSuiteItems = {
-            PlayerShellTab.entries.forEachIndexed { idx, tab ->
-                item(
-                    selected = selectedTab == idx,
-                    onClick = { selectedTab = idx },
-                    icon = {
-                        Icon(
-                            painter = painterResource(
-                                id = when (tab) {
-                                    PlayerShellTab.CHARACTER -> R.drawable.ic_gi_bow_arrow
-                                    PlayerShellTab.COMBAT -> R.drawable.ic_gi_crossed_swords
-                                    PlayerShellTab.CAMPAIGN -> R.drawable.ic_gi_tower_flag
-                                },
-                            ),
-                            contentDescription = tab.label,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    },
-                    label = { Text(tab.label) },
-                )
-            }
-        },
     ) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    navigationIcon = {
-                        IconButton(
-                            onClick = onExitCampaign,
-                            modifier = Modifier.defaultMinSize(DndDimens.minTouchTarget, DndDimens.minTouchTarget),
+                val isDark = DndThemeTokens.isDark
+                val headerBannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
+                DndCompactRpgTopBar(
+                    title = state.campaign.name.uppercase(),
+                    subtitle = if (state.isRealtimeLive) "Player · DM Synced" else "Player · Connecting...",
+                    bannerRes = headerBannerRes,
+                    onBack = onExitCampaign,
+                    backContentDescription = "Back to Campaigns",
+                    trailing = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Campaigns")
-                        }
-                    },
-                    title = {
-                        Column {
-                            Text(state.campaign.name.uppercase(), style = DndTextStyles.displayHero)
-                            Text(
-                                text = if (state.isRealtimeLive) "Player · DM Synced" else "Player · Connecting...",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    actions = {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (state.isRealtimeLive) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.errorContainer
-                            },
-                            modifier = Modifier.padding(end = DndDimens.md),
-                        ) {
-                            Text(
-                                text = if (state.isRealtimeLive) "● Live" else "Offline",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (state.isRealtimeLive) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            Surface(
+                                onClick = { showPlayerDiceSheet = true },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+                                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)),
+                                modifier = Modifier.size(38.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_gi_rolling_dices),
+                                        contentDescription = "Open 3D Dice Tray",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                }
+                            }
+                            DndLivePulseBadge(
+                                label = if (state.isRealtimeLive) "Live" else "Offline",
+                                isLive = state.isRealtimeLive,
+                                isWarning = !state.isRealtimeLive,
                             )
                         }
                     },
@@ -254,6 +247,19 @@ fun PlayerCampaignShell(
             }
         }
     }
+
+    if (showPlayerDiceSheet) {
+        val myProfile = state.linkedProfile
+        val myLevel = state.activeState?.campaignLevel ?: myProfile?.baseLevel ?: 1
+        val initMod = myProfile?.let {
+            calculateDnd2024InitiativeBonus(it.dexterity, myLevel, it.originFeat)
+        } ?: 0
+        DndMultiDiceBottomSheet(
+            title = "Player 3D Dice Tray (d4–d100)",
+            defaultModifier = initMod,
+            onDismiss = { showPlayerDiceSheet = false },
+        )
+    }
 }
 
 /**
@@ -272,41 +278,28 @@ private fun PlayerTraditionalSheetScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.defaultMinSize(DndDimens.minTouchTarget, DndDimens.minTouchTarget),
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Showcase")
-                    }
-                },
-                title = {
-                    Column {
-                        Text(profile.name, style = DndTextStyles.displayHero)
-                        Text(
-                            text = buildString {
-                                append("Traditional Sheet · ")
-                                append(profile.subspecies.ifBlank { profile.species })
-                                append(" ${profile.className} · Lv ${ccs.campaignLevel}")
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
+            val sheetIsDark = DndThemeTokens.isDark
+            val sheetBannerRes = SrdArtMapper.stageBackdropDrawable(profile.className, sheetIsDark)
+            DndCompactRpgTopBar(
+                title = profile.name.uppercase(),
+                subtitle = "Sheet · ${profile.subspecies.ifBlank { profile.species }} ${profile.className} · Lv ${ccs.campaignLevel}",
+                bannerRes = sheetBannerRes,
+                onBack = onBack,
+                backContentDescription = "Back to Showcase",
             )
         },
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .consumeWindowInsets(innerPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 840.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(DndDimens.lg),
             verticalArrangement = Arrangement.spacedBy(DndDimens.md),
@@ -355,7 +348,7 @@ private fun PlayerTraditionalSheetScreen(
                         painter = painterResource(id = bannerRes),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        alpha = if (isDark) 0.35f else 0.25f,
+                        alpha = if (isDark) 0.42f else 0.75f,
                         modifier = Modifier.matchParentSize(),
                     )
                     Column(
@@ -642,6 +635,7 @@ private fun PlayerTraditionalSheetScreen(
                 )
             }
         }
+        }
     }
 }
 
@@ -659,11 +653,17 @@ private fun PlayerCampaignTabContent(
     var showRemoveDialog by rememberSaveable { mutableStateOf(false) }
     var showLeaveDialog by rememberSaveable { mutableStateOf(false) }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
-            .consumeWindowInsets(contentPadding)
+            .consumeWindowInsets(contentPadding),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .widthIn(max = 840.dp)
             .verticalScroll(rememberScrollState())
             .padding(DndDimens.lg),
         verticalArrangement = Arrangement.spacedBy(DndDimens.md),
@@ -672,9 +672,13 @@ private fun PlayerCampaignTabContent(
         val bannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
         val profile = state.linkedProfile
         val ccs = state.activeState
+        val context = LocalContext.current
+        var copiedCode by remember { mutableStateOf(false) }
 
+        // 1. ACTIVE HERO IN THIS CAMPAIGN (Safe ornamental padding clears all 4 corners)
         OrnamentalCard(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.70f),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -682,7 +686,7 @@ private fun PlayerCampaignTabContent(
                     painter = painterResource(id = bannerRes),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    alpha = if (isDark) 0.35f else 0.28f,
+                    alpha = if (isDark) 0.48f else 0.85f,
                     modifier = Modifier.matchParentSize(),
                 )
                 Box(
@@ -691,14 +695,14 @@ private fun PlayerCampaignTabContent(
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
-                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.68f else 0.35f),
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.92f else 0.82f),
                                 ),
                             ),
                         ),
                 )
                 Column(
-                    modifier = Modifier.padding(DndDimens.md),
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(DndDimens.md),
                 ) {
                     Row(
@@ -706,15 +710,11 @@ private fun PlayerCampaignTabContent(
                         horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
                     ) {
                         if (profile != null) {
-                            val artRes = SrdArtMapper.portraitForPreset(
-                                presetId = profile.avatarPresetId,
-                                speciesFallback = profile.species,
-                                classFallback = profile.className,
-                            )
                             Surface(
                                 shape = CircleShape,
+                                color = DndThemeTokens.extendedColors.alcoveBackdrop,
                                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                                modifier = Modifier.size(56.dp),
+                                modifier = Modifier.size(58.dp),
                             ) {
                                 Hero2DAvatarPortrait(
                                     species = profile.species,
@@ -734,13 +734,24 @@ private fun PlayerCampaignTabContent(
                                 style = DndTextStyles.titleBar,
                             )
                             Text(
-                                text = state.activeSession?.let {
-                                    "Session #${it.sessionNumber} Live · Isolated State"
-                                } ?: "Prep Mode · Invite ${state.campaign.inviteCode}",
+                                text = if (ccs != null) {
+                                    "HP ${ccs.currentHp}/${ccs.maxHp} · AC ${profile?.baseAc ?: 10} · Isolated Campaign State"
+                                } else {
+                                    "Pick a hero from your library to play at this table"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                    }
+
+                    if (ccs != null) {
+                        HpBarAndReadout(
+                            currentHp = ccs.currentHp,
+                            maxHp = ccs.maxHp,
+                            tempHp = ccs.tempHp,
+                            caption = "Campaign Synced",
+                        )
                     }
 
                     if (state.isArchived) {
@@ -783,6 +794,138 @@ private fun PlayerCampaignTabContent(
             }
         }
 
+        // 2. LIVE TABLE STATUS & TAP-TO-COPY INVITE CODE CARD
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.40f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(DndDimens.md),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    DndSectionHeader("TABLE STATUS & INVITE")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DndLivePulseBadge(
+                            label = state.activeSession?.let { "Session #${it.sessionNumber} Live" } ?: "Prep Mode",
+                            isLive = state.activeSession != null,
+                        )
+                    }
+                }
+                Surface(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        cm?.setPrimaryClip(ClipData.newPlainText("Campaign Invite Code", state.campaign.inviteCode))
+                        copiedCode = true
+                    },
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_gi_key),
+                            contentDescription = "Copy Invite Code",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = if (copiedCode) "Copied!" else state.campaign.inviteCode,
+                            style = DndTextStyles.statCompact,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. ACTIVE HEROES AT THE TABLE (Live party roster with 2D portraits & health tiers)
+        if (state.partyAllies.isNotEmpty()) {
+            DndSectionHeader("ACTIVE HEROES AT THE TABLE (${state.partyAllies.size})")
+            state.partyAllies.forEach { ally ->
+                val tier = ally.state.healthTier
+                val tierColor = when (tier.name) {
+                    "HEALTHY" -> DndThemeTokens.extendedColors.hpHealthy
+                    "BLOODIED" -> DndThemeTokens.extendedColors.hpBloodied
+                    else -> DndThemeTokens.extendedColors.hpCritical
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = DndDimens.md, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = DndThemeTokens.extendedColors.alcoveBackdrop,
+                            border = BorderStroke(1.5.dp, tierColor.copy(alpha = 0.75f)),
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Hero2DAvatarPortrait(
+                                species = ally.species.ifBlank { "Human" },
+                                className = ally.className.ifBlank { "Fighter" },
+                                appearance = AvatarAppearance(
+                                    outfitStyle = ally.className.lowercase().ifBlank { "fighter" },
+                                    weaponId = AvatarAppearance.defaultWeaponForClass(ally.className),
+                                ),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = ally.name,
+                                style = DndTextStyles.titleBar,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = "${ally.species.ifBlank { "Adventurer" }} ${ally.className} · Lv ${ally.state.campaignLevel}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = tierColor.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, tierColor.copy(alpha = 0.5f)),
+                        ) {
+                            Text(
+                                text = tier.name.lowercase().replaceFirstChar(Char::uppercase),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = tierColor,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. TABLE MEMBER DIRECTORY
         DndSectionHeader("PARTY & MEMBER DIRECTORY (${state.members.size})")
         state.members.forEach { member ->
             val isDmMember = member.role == "dm"
@@ -848,6 +991,7 @@ private fun PlayerCampaignTabContent(
         ) {
             Text("Leave Campaign", color = MaterialTheme.colorScheme.error)
         }
+    }
     }
 
     if (showRemoveDialog) {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,6 +72,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dndcompanion.R
+import com.dndcompanion.core.audio.DndSfx
+import com.dndcompanion.core.audio.LocalDndSoundManager
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
 import com.dndcompanion.core.data.rules.RpgItemCategory
 import com.dndcompanion.core.data.rules.SrdArtMapper
@@ -84,6 +89,8 @@ import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.ConditionChip
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndRpgTabSpec
+import com.dndcompanion.core.designsystem.DndRpgTabStrip
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
@@ -230,6 +237,7 @@ fun PlayerShowcaseTabContent(
     var mod03Payload by remember { mutableStateOf<Mod03DetailPayload?>(null) }
 
     val isDark = DndThemeTokens.isDark
+    val soundManager = LocalDndSoundManager.current
     val heroArtRes = SrdArtMapper.heroStageDrawable(
         presetId = profile.avatarPresetId,
         speciesFallback = profile.species,
@@ -241,223 +249,285 @@ fun PlayerShowcaseTabContent(
         buildSyncedGearSlots(profile)
     }
 
-    Box(
+    val sanctuaryHeroCard: @Composable () -> Unit = {
+        HeroSanctuaryStageCard(
+            profile = profile,
+            ccs = ccs,
+            heroArtRes = heroArtRes,
+            gearSlots = gearSlots,
+            effects = state.statusEffects,
+            externalFxEvent = state.consumableFxEvent,
+            onTapGear = { slot ->
+                if (slot.isEmpty) {
+                    selectedTab = 2
+                } else {
+                    val ownedMatch = (profile.equipment + ccs.basicInventory).firstOrNull {
+                        it.name.equals(slot.label, ignoreCase = true)
+                    }
+                    val isConsumable = ownedMatch != null &&
+                        Dnd2024RulesEngine.categorizeEquipment(ownedMatch.name, ownedMatch.category) == RpgItemCategory.CONSUMABLE
+                    val friendlyNote = Dnd2024RulesEngine.friendlyItemExplanation(slot.label)
+                    mod03Payload = Mod03DetailPayload(
+                        title = slot.label,
+                        badge = if (isConsumable && ownedMatch != null) "Consumable · ${ownedMatch.quantity} Left" else "Equipped",
+                        subtitle = slot.slotKind,
+                        body = friendlyNote.ifBlank {
+                            "Currently equipped in your ${slot.slotKind} slot. Unequipping updates your 2.5D avatar and combat stats immediately."
+                        },
+                        actionLabel = if (!state.isArchived && isConsumable && ownedMatch != null) {
+                            "Use (${ownedMatch.quantity} Left)"
+                        } else if (!state.isArchived) {
+                            "Unequip"
+                        } else {
+                            null
+                        },
+                        onAction = if (!state.isArchived && isConsumable && ownedMatch != null) {
+                            {
+                                soundManager?.play(DndSfx.POTION_USE)
+                                onUseConsumable(ownedMatch)
+                                mod03Payload = null
+                            }
+                        } else if (!state.isArchived) {
+                            {
+                                soundManager?.play(DndSfx.UNEQUIP_ITEM)
+                                onUnequipSlot(slot.slotKey)
+                                mod03Payload = null
+                            }
+                        } else {
+                            null
+                        },
+                        secondaryActionLabel = if (!state.isArchived && isConsumable) "Unequip" else null,
+                        onSecondaryAction = if (!state.isArchived && isConsumable) {
+                            {
+                                soundManager?.play(DndSfx.UNEQUIP_ITEM)
+                                onUnequipSlot(slot.slotKey)
+                                mod03Payload = null
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            },
+            onTapEffect = { effect ->
+                mod03Payload = Mod03DetailPayload(
+                    title = effect.name,
+                    badge = effect.category.replaceFirstChar(Char::uppercase) + " Effect",
+                    subtitle = listOfNotNull(
+                        effect.source.takeIf { it.isNotBlank() }?.let { "Source: $it" },
+                        effect.durationValue?.let { "$it ${effect.durationUnit}" } ?: effect.durationUnit,
+                    ).joinToString(" · "),
+                    body = effect.description.ifBlank {
+                        if (effect.category == "standard") {
+                            "Standard D&D 5e (2024) condition applied by the DM."
+                        } else {
+                            "DM-managed custom/cosmetic effect. Never silently modifies numeric stats (Decision 8)."
+                        }
+                    },
+                )
+            },
+        )
+    }
+
+    val statusBanners: @Composable () -> Unit = {
+        if (!state.isRealtimeLive && state.errorMessage != null) {
+            StatusFeedbackBanner(
+                severity = BannerSeverity.OFFLINE_WARNING,
+                message = "Offline — Cached state shown",
+                actionLabel = "Retry",
+                onAction = onRetryLoad,
+            )
+        }
+        if (state.isArchived) {
+            StatusFeedbackBanner(
+                severity = BannerSeverity.INFO,
+                message = "Campaign Archived — Read-only view (your Private Notes remain accessible).",
+            )
+        }
+    }
+
+    val tabBar: @Composable () -> Unit = {
+        val tabs = remember {
+            listOf(
+                DndRpgTabSpec("Hero", R.drawable.ic_gi_helmet),
+                DndRpgTabSpec("Stats", R.drawable.ic_gi_dice_twenty_faces_twenty),
+                DndRpgTabSpec("Inventory", R.drawable.ic_gi_knapsack),
+                DndRpgTabSpec("Spells", R.drawable.ic_gi_spell_book),
+                DndRpgTabSpec("Notes", R.drawable.ic_gi_quill_ink, badgeIconRes = R.drawable.ic_gi_padlock),
+            )
+        }
+        DndRpgTabStrip(
+            tabs = tabs,
+            selectedIndex = selectedTab,
+            onSelect = { selectedTab = it },
+        )
+    }
+
+    val activeTabContent: @Composable () -> Unit = {
+        when (selectedTab) {
+            0 -> OverviewTabSection(
+                profile = profile,
+                ccs = ccs,
+                srdFeatures = state.srdFeatures,
+                srdFeats = state.srdFeats,
+                onOpenTraditionalSheet = onOpenTraditionalSheet,
+                onInspectDetail = { mod03Payload = it },
+            )
+
+            1 -> StatsTabSection(
+                profile = profile,
+                ccs = ccs,
+                srdSkills = state.srdSkills,
+                srdSpecies = state.srdSpecies,
+                srdTraits = state.srdTraits,
+                srdFeats = state.srdFeats,
+                onInspectDetail = { mod03Payload = it },
+            )
+
+            2 -> GearTabSection(
+                profile = profile,
+                campaignGrantedGear = ccs.basicInventory.filterNot { it.category.equals("Spell", ignoreCase = true) },
+                srdEquipment = state.srdEquipment,
+                isArchived = state.isArchived,
+                onToggleEquipItem = { entry ->
+                    val cat = Dnd2024RulesEngine.categorizeEquipment(entry.name, entry.category)
+                    soundManager?.play(
+                        when (cat) {
+                            RpgItemCategory.ARMOR -> DndSfx.EQUIP_ARMOR
+                            RpgItemCategory.WEAPON -> DndSfx.EQUIP_WEAPON
+                            else -> DndSfx.UNEQUIP_ITEM
+                        },
+                    )
+                    onToggleEquipItem(entry)
+                },
+                onUseConsumable = { entry ->
+                    soundManager?.play(DndSfx.POTION_USE)
+                    onUseConsumable(entry)
+                },
+                onInspectItem = { item, srdItem ->
+                    mod03Payload = buildGearDetailPayload(profile.name, item, srdItem)
+                },
+            )
+
+            3 -> SpellsTabSection(
+                profile = profile,
+                ccs = ccs,
+                campaignGrantedSpells = ccs.basicInventory
+                    .filter { it.category.equals("Spell", ignoreCase = true) }
+                    .map { it.name },
+                srdSpells = state.srdSpells,
+                srdLevels = state.srdLevels,
+                onInspectDetail = { mod03Payload = it },
+            )
+
+            4 -> PrivateNotesTabSection(
+                draft = state.privateNoteDraft,
+                saveStatus = state.noteSaveStatus,
+                errorText = state.noteError,
+                onDraftChanged = onPrivateNoteChanged,
+                onSave = onSavePrivateNote,
+            )
+        }
+    }
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .consumeWindowInsets(contentPadding),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(scrollState)
-                .padding(
-                    start = DndDimens.lg,
-                    end = DndDimens.lg,
-                    top = contentPadding.calculateTopPadding() + DndDimens.sm,
-                    bottom = contentPadding.calculateBottomPadding() + DndDimens.xl,
-                ),
-            verticalArrangement = Arrangement.spacedBy(DndDimens.md),
-        ) {
-            if (!state.isRealtimeLive && state.errorMessage != null) {
-                StatusFeedbackBanner(
-                    severity = BannerSeverity.OFFLINE_WARNING,
-                    message = "Offline — Cached state shown",
-                    actionLabel = "Retry",
-                    onAction = onRetryLoad,
-                )
-            }
+        val isExpandedTablet = maxWidth >= 800.dp
 
-            if (state.isArchived) {
-                StatusFeedbackBanner(
-                    severity = BannerSeverity.INFO,
-                    message = "Campaign Archived — Read-only view (your Private Notes remain accessible).",
-                )
-            }
-
-            // Hero Sanctuary Stage Card
-            HeroSanctuaryStageCard(
-                profile = profile,
-                ccs = ccs,
-                heroArtRes = heroArtRes,
-                gearSlots = gearSlots,
-                effects = state.statusEffects,
-                externalFxEvent = state.consumableFxEvent,
-                onTapGear = { slot ->
-                    if (slot.isEmpty) {
-                        selectedTab = 2
-                    } else {
-                        val ownedMatch = (profile.equipment + ccs.basicInventory).firstOrNull {
-                            it.name.equals(slot.label, ignoreCase = true)
-                        }
-                        val isConsumable = ownedMatch != null &&
-                            Dnd2024RulesEngine.categorizeEquipment(ownedMatch.name, ownedMatch.category) == RpgItemCategory.CONSUMABLE
-                        val friendlyNote = Dnd2024RulesEngine.friendlyItemExplanation(slot.label)
-                        mod03Payload = Mod03DetailPayload(
-                            title = slot.label,
-                            badge = if (isConsumable && ownedMatch != null) "Consumable · ${ownedMatch.quantity} Left" else "Equipped",
-                            subtitle = slot.slotKind,
-                            body = friendlyNote.ifBlank {
-                                "Currently equipped in your ${slot.slotKind} slot. Unequipping updates your 2.5D avatar and combat stats immediately."
-                            },
-                            actionLabel = if (!state.isArchived && isConsumable && ownedMatch != null) {
-                                "Use (${ownedMatch.quantity} Left)"
-                            } else if (!state.isArchived) {
-                                "Unequip"
-                            } else {
-                                null
-                            },
-                            onAction = if (!state.isArchived && isConsumable && ownedMatch != null) {
-                                {
-                                    onUseConsumable(ownedMatch)
-                                    mod03Payload = null
-                                }
-                            } else if (!state.isArchived) {
-                                {
-                                    onUnequipSlot(slot.slotKey)
-                                    mod03Payload = null
-                                }
-                            } else {
-                                null
-                            },
-                            secondaryActionLabel = if (!state.isArchived && isConsumable) "Unequip" else null,
-                            onSecondaryAction = if (!state.isArchived && isConsumable) {
-                                {
-                                    onUnequipSlot(slot.slotKey)
-                                    mod03Payload = null
-                                }
-                            } else {
-                                null
-                            },
-                        )
-                    }
-                },
-                onTapEffect = { effect ->
-                    mod03Payload = Mod03DetailPayload(
-                        title = effect.name,
-                        badge = effect.category.replaceFirstChar(Char::uppercase) + " Effect",
-                        subtitle = listOfNotNull(
-                            effect.source.takeIf { it.isNotBlank() }?.let { "Source: $it" },
-                            effect.durationValue?.let { "$it ${effect.durationUnit}" } ?: effect.durationUnit,
-                        ).joinToString(" · "),
-                        body = effect.description.ifBlank {
-                            if (effect.category == "standard") {
-                                "Standard D&D 5e (2024) condition applied by the DM."
-                            } else {
-                                "DM-managed custom/cosmetic effect. Never silently modifies numeric stats (Decision 8)."
-                            }
-                        },
-                    )
-                },
-            )
-
-            // 5-Tab PrimaryTabRow (renamed "Gear" -> "Inventory" for clarity)
-            val tabs = listOf("Hero", "Stats", "Inventory", "Spells", "Notes")
-            PrimaryTabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
+        if (isExpandedTablet) {
+            // TABLET TWO-PANE SANCTUARY (Left: Pinned Hero Stage + Sockets + Vitals | Right: Tabs + Details)
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .padding(
+                        start = DndDimens.lg,
+                        end = DndDimens.lg,
+                        top = contentPadding.calculateTopPadding() + DndDimens.sm,
+                        bottom = contentPadding.calculateBottomPadding() + DndDimens.md,
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(DndDimens.lg),
             ) {
-                tabs.forEachIndexed { idx, label ->
-                    Tab(
-                        selected = selectedTab == idx,
-                        onClick = { selectedTab = idx },
-                        modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                        text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (idx == 4) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Lock,
-                                        contentDescription = "Private",
-                                        modifier = Modifier.size(11.dp),
-                                    )
-                                }
-                            }
-                        },
-                    )
+                Column(
+                    modifier = Modifier
+                        .width(396.dp)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+                ) {
+                    statusBanners()
+                    sanctuaryHeroCard()
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+                ) {
+                    tabBar()
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = DndDimens.xl),
+                        verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+                    ) {
+                        activeTabContent()
+                    }
                 }
             }
+        } else {
+            // MOBILE / MEDIUM SINGLE-COLUMN SANCTUARY (Constrained width so portrait tablets stay crisp)
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 640.dp)
+                        .imePadding()
+                        .verticalScroll(scrollState)
+                        .padding(
+                            start = DndDimens.lg,
+                            end = DndDimens.lg,
+                            top = contentPadding.calculateTopPadding() + DndDimens.sm,
+                            bottom = contentPadding.calculateBottomPadding() + DndDimens.xl,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+                ) {
+                    statusBanners()
+                    sanctuaryHeroCard()
+                    tabBar()
+                    activeTabContent()
+                }
 
-            when (selectedTab) {
-                0 -> OverviewTabSection(
+                // Coordinated Sticky Combat Vitals Bar (Draw-phase graphicsLayer deferral)
+                StickyCombatVitalsBar(
                     profile = profile,
-                    ccs = ccs,
-                    srdFeatures = state.srdFeatures,
-                    srdFeats = state.srdFeats,
-                    onOpenTraditionalSheet = onOpenTraditionalSheet,
-                    onInspectDetail = { mod03Payload = it },
-                )
-
-                1 -> StatsTabSection(
-                    profile = profile,
-                    ccs = ccs,
-                    srdSkills = state.srdSkills,
-                    srdSpecies = state.srdSpecies,
-                    srdTraits = state.srdTraits,
-                    srdFeats = state.srdFeats,
-                    onInspectDetail = { mod03Payload = it },
-                )
-
-                2 -> GearTabSection(
-                    profile = profile,
-                    campaignGrantedGear = ccs.basicInventory.filterNot { it.category.equals("Spell", ignoreCase = true) },
-                    srdEquipment = state.srdEquipment,
-                    isArchived = state.isArchived,
-                    onToggleEquipItem = onToggleEquipItem,
-                    onUseConsumable = onUseConsumable,
-                    onInspectItem = { item, srdItem ->
-                        mod03Payload = buildGearDetailPayload(profile.name, item, srdItem)
-                    },
-                )
-
-                3 -> SpellsTabSection(
-                    profile = profile,
-                    ccs = ccs,
-                    campaignGrantedSpells = ccs.basicInventory
-                        .filter { it.category.equals("Spell", ignoreCase = true) }
-                        .map { it.name },
-                    srdSpells = state.srdSpells,
-                    srdLevels = state.srdLevels,
-                    onInspectDetail = { mod03Payload = it },
-                )
-
-                4 -> PrivateNotesTabSection(
-                    draft = state.privateNoteDraft,
-                    saveStatus = state.noteSaveStatus,
-                    errorText = state.noteError,
-                    onDraftChanged = onPrivateNoteChanged,
-                    onSave = onSavePrivateNote,
+                    level = ccs.campaignLevel,
+                    currentHp = ccs.currentHp,
+                    maxHp = ccs.maxHp,
+                    tempHp = ccs.tempHp,
+                    ac = profile.baseAc,
+                    effectCount = state.statusEffects.size,
+                    visible = { showStickyVitals },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = 640.dp)
+                        .padding(
+                            top = contentPadding.calculateTopPadding() + DndDimens.xs,
+                            start = DndDimens.md,
+                            end = DndDimens.md,
+                        ),
                 )
             }
         }
-
-        // Coordinated Sticky Combat Vitals Bar (Draw-phase graphicsLayer deferral)
-        StickyCombatVitalsBar(
-            profile = profile,
-            level = ccs.campaignLevel,
-            currentHp = ccs.currentHp,
-            maxHp = ccs.maxHp,
-            tempHp = ccs.tempHp,
-            ac = profile.baseAc,
-            effectCount = state.statusEffects.size,
-            visible = { showStickyVitals },
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(
-                    top = contentPadding.calculateTopPadding() + DndDimens.xs,
-                    start = DndDimens.md,
-                    end = DndDimens.md,
-                ),
-        )
     }
 
     // MOD-03 — Game-Style RPG Ability / Item Tooltip Sheet
@@ -719,11 +789,17 @@ private fun HeroSanctuaryStageCard(
             }
 
             // Center Arched Hero Portrait flanked by 2 + 2 Painted Gear Sockets
-            Row(
+            Box(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                verticalAlignment = Alignment.CenterVertically,
+                contentAlignment = Alignment.Center,
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 420.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
                     modifier = Modifier.width(72.dp),
@@ -750,13 +826,14 @@ private fun HeroSanctuaryStageCard(
                             painter = painterResource(id = backdropRes),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            alpha = 0.45f,
+                            alpha = if (isDark) 0.50f else 0.82f,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(archShape),
                         )
                         Hero25DStageView(
                             species = profile.species,
+                            subspecies = profile.subspecies,
                             className = profile.className,
                             appearance = profile.resolvedAvatarAppearance(),
                             zoomMode = zoomMode,
@@ -792,6 +869,7 @@ private fun HeroSanctuaryStageCard(
                 ) {
                     GearSocketTile(slot = gearSlots[2], onClick = { onTapGear(gearSlots[2]) })
                     GearSocketTile(slot = gearSlots[3], onClick = { onTapGear(gearSlots[3]) })
+                }
                 }
             }
 

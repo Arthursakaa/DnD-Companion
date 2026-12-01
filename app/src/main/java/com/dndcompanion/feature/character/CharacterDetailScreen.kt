@@ -4,17 +4,20 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -51,10 +54,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
+import com.dndcompanion.R
 import com.dndcompanion.core.data.repository.CharacterRepository
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
+import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
@@ -105,115 +111,227 @@ fun CharacterDetailScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.defaultMinSize(DndDimens.minTouchTarget, DndDimens.minTouchTarget),
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                title = { Text(profile.name.ifBlank { "Character Profile" }, style = DndTextStyles.titleBar) },
-                actions = {
-                    IconButton(
+            val isDark = DndThemeTokens.isDark
+            val bannerRes = SrdArtMapper.stageBackdropDrawable(profile.className, isDark)
+            DndCompactRpgTopBar(
+                title = profile.name.ifBlank { "Character Profile" }.uppercase(),
+                subtitle = "${profile.subspecies.ifBlank { profile.species }} ${profile.className} · Base Lv ${profile.baseLevel}",
+                bannerRes = bannerRes,
+                onBack = onBack,
+                backContentDescription = "Back",
+                trailing = {
+                    Surface(
                         onClick = { onEdit(profile) },
-                        modifier = Modifier.defaultMinSize(DndDimens.minTouchTarget, DndDimens.minTouchTarget),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+                        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)),
+                        modifier = Modifier.size(40.dp),
                     ) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Edit Character")
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_gi_quill_ink),
+                                contentDescription = "Edit Character",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 },
             )
         },
     ) { innerPadding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(DndDimens.lg),
-            verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+                .consumeWindowInsets(innerPadding),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            actionError?.let { err ->
-                StatusFeedbackBanner(severity = BannerSeverity.ERROR, message = err)
-            }
-
+            val isTablet = maxWidth >= 760.dp
             var zoomMode by rememberSaveable { mutableStateOf("full") }
             val resolvedAppearance = profile.resolvedAvatarAppearance()
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(236.dp),
-                    ) {
-                        Hero25DStageView(
-                            species = profile.species,
-                            className = profile.className,
-                            appearance = resolvedAppearance,
-                            zoomMode = zoomMode,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        Surface(
-                            onClick = { zoomMode = if (zoomMode == "face") "full" else "face" },
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+
+            val heroStageCard: @Composable () -> Unit = {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Box(
                             modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(DndDimens.sm),
+                                .fillMaxWidth()
+                                .height(if (isTablet) 300.dp else 236.dp),
                         ) {
-                            Icon(
-                                imageVector = if (zoomMode == "face") Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
-                                contentDescription = "Toggle Zoom",
+                            Hero25DStageView(
+                                species = profile.species,
+                                subspecies = profile.subspecies,
+                                className = profile.className,
+                                appearance = resolvedAppearance,
+                                zoomMode = zoomMode,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            Surface(
+                                onClick = { zoomMode = if (zoomMode == "face") "full" else "face" },
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
-                                    .padding(8.dp)
-                                    .size(20.dp),
-                            )
+                                    .align(Alignment.TopEnd)
+                                    .padding(DndDimens.sm),
+                            ) {
+                                Icon(
+                                    imageVector = if (zoomMode == "face") Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
+                                    contentDescription = "Toggle Zoom",
+                                    modifier = Modifier
+                                        .padding(8.dp)
+                                        .size(20.dp),
+                                )
+                            }
                         }
-                    }
-                    Column(
-                        modifier = Modifier.padding(DndDimens.md),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(profile.name, style = DndTextStyles.displayHero)
-                        val speciesLine = profile.subspecies.ifBlank { profile.species }
-                        Text(
-                            text = "$speciesLine · ${if (resolvedAppearance.gender == "female") "Female" else "Male"} · ${profile.className} · Base Lv ${profile.baseLevel}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        val originSubtitle = listOfNotNull(
-                            profile.background.takeIf { it.isNotBlank() }?.let { "Origin: $it" },
-                            profile.originFeat.takeIf { it.isNotBlank() }?.let { "Feat: $it" },
-                            profile.alignment.takeIf { it.isNotBlank() },
-                        ).joinToString(" · ")
-                        if (originSubtitle.isNotBlank()) {
+                        Column(
+                            modifier = Modifier.padding(DndDimens.md),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(profile.name, style = DndTextStyles.displayHero)
+                            val speciesLine = profile.subspecies.ifBlank { profile.species }
                             Text(
-                                text = originSubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = "$speciesLine · ${if (resolvedAppearance.gender == "female") "Female" else "Male"} · ${profile.className} · Base Lv ${profile.baseLevel}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            val originSubtitle = listOfNotNull(
+                                profile.background.takeIf { it.isNotBlank() }?.let { "Origin: $it" },
+                                profile.originFeat.takeIf { it.isNotBlank() }?.let { "Feat: $it" },
+                                profile.alignment.takeIf { it.isNotBlank() },
+                            ).joinToString(" · ")
+                            if (originSubtitle.isNotBlank()) {
+                                Text(
+                                    text = originSubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            BevelPrimaryButton(
+                                text = "Customize in Hero Studio",
+                                onClick = { onEdit(profile) },
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        BevelPrimaryButton(
-                            text = "Customize in Hero Studio",
-                            onClick = { onEdit(profile) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
                     }
                 }
             }
+
+            if (isTablet) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 1040.dp)
+                        .padding(DndDimens.lg),
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.lg),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .width(360.dp)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+                    ) {
+                        actionError?.let { err ->
+                            StatusFeedbackBanner(severity = BannerSeverity.ERROR, message = err)
+                        }
+                        heroStageCard()
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+                    ) {
+                        CharacterDetailStatsBody(
+                            profile = profile,
+                            linkedCampaignCount = linkedCampaignCount,
+                            onEdit = { onEdit(profile) },
+                            onArchive = {
+                                scope.launch {
+                                    characterRepository.archiveCharacter(profile.id).fold(
+                                        onSuccess = { onMutatedAndClose() },
+                                        onFailure = { actionError = it.message },
+                                    )
+                                }
+                            },
+                            onRequestDelete = { showDeleteConfirm = true },
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 640.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(DndDimens.lg),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+                ) {
+                    actionError?.let { err ->
+                        StatusFeedbackBanner(severity = BannerSeverity.ERROR, message = err)
+                    }
+                    heroStageCard()
+                    CharacterDetailStatsBody(
+                        profile = profile,
+                        linkedCampaignCount = linkedCampaignCount,
+                        onEdit = { onEdit(profile) },
+                        onArchive = {
+                            scope.launch {
+                                characterRepository.archiveCharacter(profile.id).fold(
+                                    onSuccess = { onMutatedAndClose() },
+                                    onFailure = { actionError = it.message },
+                                )
+                            }
+                        },
+                        onRequestDelete = { showDeleteConfirm = true },
+                    )
+                }
+            }
+        }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete Character?") },
+            text = { Text("Permanently remove ${profile.name} from your global Character Library?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        scope.launch {
+                            characterRepository.deleteCharacter(profile.id).fold(
+                                onSuccess = { onMutatedAndClose() },
+                                onFailure = { actionError = it.message },
+                            )
+                        }
+                    },
+                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CharacterDetailStatsBody(
+    profile: CharacterProfile,
+    linkedCampaignCount: Int,
+    onEdit: () -> Unit,
+    onArchive: () -> Unit,
+    onRequestDelete: () -> Unit,
+) {
 
             DndSectionHeader("BASE COMBAT READINESS")
             val initBonus = calculateDnd2024InitiativeBonus(profile.dexterity, profile.baseLevel, profile.originFeat)
@@ -368,18 +486,11 @@ fun CharacterDetailScreen(
             ) {
                 BevelPrimaryButton(
                     text = "Edit Hero",
-                    onClick = { onEdit(profile) },
+                    onClick = onEdit,
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            characterRepository.archiveCharacter(profile.id).fold(
-                                onSuccess = { onMutatedAndClose() },
-                                onFailure = { actionError = it.message },
-                            )
-                        }
-                    },
+                    onClick = onArchive,
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier
                         .weight(1f)
@@ -393,7 +504,7 @@ fun CharacterDetailScreen(
 
             if (linkedCampaignCount == 0) {
                 TextButton(
-                    onClick = { showDeleteConfirm = true },
+                    onClick = onRequestDelete,
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = DndDimens.minTouchTarget),
@@ -403,32 +514,6 @@ fun CharacterDetailScreen(
                     Text("Delete Permanently", color = MaterialTheme.colorScheme.error)
                 }
             }
-        }
-    }
-
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Character?") },
-            text = { Text("Permanently remove ${profile.name} from your global Character Library?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteConfirm = false
-                        scope.launch {
-                            characterRepository.deleteCharacter(profile.id).fold(
-                                onSuccess = { onMutatedAndClose() },
-                                onFailure = { actionError = it.message },
-                            )
-                        }
-                    },
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
-            },
-        )
-    }
 }
 
 @Composable

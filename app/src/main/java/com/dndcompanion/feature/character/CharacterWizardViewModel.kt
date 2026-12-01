@@ -69,6 +69,7 @@ data class CharacterWizardUiState(
         weaponId = "longsword",
     ),
     val zoomMode: String = "full",
+    val userCustomizedHair: Boolean = false,
     val userCustomizedOutfit: Boolean = false,
     val userCustomizedWeapon: Boolean = false,
     val equipment: List<EquipmentEntry> = emptyList(),
@@ -342,8 +343,16 @@ class CharacterWizardViewModel(
                     selectedClassSkills = defaultClassSkills,
                     equipment = defaultGear,
                     appearance = state.appearance.copy(
-                        outfitStyle = state.appearance.outfitStyle.ifBlank { resolvedClass.lowercase().ifBlank { "fighter" } },
-                        weaponId = state.appearance.weaponId.ifBlank { AvatarAppearance.defaultWeaponForClass(resolvedClass) },
+                        outfitStyle = if (isFresh && !state.userCustomizedOutfit) {
+                            resolvedClass.lowercase().ifBlank { "fighter" }
+                        } else {
+                            state.appearance.outfitStyle.ifBlank { resolvedClass.lowercase().ifBlank { "fighter" } }
+                        },
+                        weaponId = if (isFresh && !state.userCustomizedWeapon) {
+                            AvatarAppearance.defaultWeaponForClass(resolvedClass)
+                        } else {
+                            state.appearance.weaponId.ifBlank { AvatarAppearance.defaultWeaponForClass(resolvedClass) }
+                        },
                     ),
                 )
             }
@@ -471,8 +480,14 @@ class CharacterWizardViewModel(
     fun onGenderSelected(gender: String) {
         val clean = if (gender.equals("female", ignoreCase = true)) "female" else "male"
         _uiState.update { state ->
+            val currentHair = state.appearance.hairStyle
+            val nextHair = if (!state.userCustomizedHair || currentHair == "spiky" || currentHair == "long") {
+                if (clean == "female") "long" else "spiky"
+            } else {
+                currentHair
+            }
             state.copy(
-                appearance = state.appearance.copy(gender = clean),
+                appearance = state.appearance.copy(gender = clean, hairStyle = nextHair),
                 hasUnsavedChanges = true,
             )
         }
@@ -482,6 +497,7 @@ class CharacterWizardViewModel(
         _uiState.update { state ->
             state.copy(
                 appearance = state.appearance.copy(hairStyle = hairStyle),
+                userCustomizedHair = true,
                 hasUnsavedChanges = true,
             )
         }
@@ -501,6 +517,51 @@ class CharacterWizardViewModel(
             state.copy(
                 appearance = state.appearance.copy(outfitStyle = outfitStyle),
                 userCustomizedOutfit = true,
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onEyeColorSelected(eyeColorHex: String) {
+        _uiState.update { state ->
+            state.copy(
+                appearance = state.appearance.copy(eyeColor = eyeColorHex),
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onSkinToneSelected(skinTone: String) {
+        _uiState.update { state ->
+            state.copy(
+                appearance = state.appearance.copy(skinTone = skinTone),
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onExpressionSelected(expression: String) {
+        _uiState.update { state ->
+            state.copy(
+                appearance = state.appearance.copy(expression = expression),
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onCloakColorSelected(cloakColor: String) {
+        _uiState.update { state ->
+            state.copy(
+                appearance = state.appearance.copy(cloakColor = cloakColor),
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onCosmeticAccessorySelected(accessoryId: String) {
+        _uiState.update { state ->
+            state.copy(
+                appearance = state.appearance.copy(cosmeticAccessory = accessoryId),
                 hasUnsavedChanges = true,
             )
         }
@@ -548,13 +609,25 @@ class CharacterWizardViewModel(
     fun onRandomizeHero() {
         val current = _uiState.value
         val randGender = listOf("male", "female").random()
-        val randHair = listOf("spiky", "swept", "bob", "long", "ponytail", "hood").random()
+        val randHair = if (randGender == "female") {
+            listOf("long", "waves", "ponytail", "bob", "twintails", "braid", "hood").random()
+        } else {
+            listOf("spiky", "swept", "warrior", "mohawk", "braid", "long", "hood").random()
+        }
         val randColor = listOf("#3B2820", "#1E2028", "#D9DCE3", "#E2B75B", "#A9442C", "#8E2430", "#2B7A5B", "#2E5A94").random()
+        val randEyes = listOf("#2B7A5B", "#E8A832", "#3578C4", "#C93B3B", "#8D52C7", "#23252C", "#9BD3E6").random()
+        val randExpr = listOf("determined", "confident", "cheerful", "stoic", "fierce").random()
+        val randCloak = listOf("none", "#7A202A", "#224D3A", "#223D66", "#232226", "#9E7428").random()
+        val randAccessory = listOf("none", "circlet", "scarf", "scar", "eyepatch", "glasses", "pauldrons", "halo").random()
         val randSpecies = current.srdSpecies.randomOrNull()
         val randClass = current.srdClasses.randomOrNull()
         val randBg = current.srdBackgrounds.randomOrNull()
 
-        randSpecies?.let { onSpeciesSelected(it) }
+        randSpecies?.let { sp ->
+            onSpeciesSelected(sp)
+            val subs = current.srdSubspecies.filter { it.species.index == sp.index }
+            subs.randomOrNull()?.let { onSubspeciesSelected(it.name) }
+        }
         randBg?.let { onBackgroundSelected(it) }
         if (randClass != null) {
             _uiState.update { it.copy(userCustomizedOutfit = false, userCustomizedWeapon = false) }
@@ -566,6 +639,10 @@ class CharacterWizardViewModel(
                     gender = randGender,
                     hairStyle = randHair,
                     hairColor = randColor,
+                    eyeColor = randEyes,
+                    expression = randExpr,
+                    cloakColor = randCloak,
+                    cosmeticAccessory = randAccessory,
                 ),
                 hasUnsavedChanges = true,
             )

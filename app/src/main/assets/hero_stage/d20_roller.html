@@ -68,23 +68,71 @@
   rim.position.set(-2.5, -1.5, 2.5);
   scene.add(rim);
 
-  // Brass & Obsidian Metallic D20 Icosahedron
-  const d20Group = new THREE.Group();
-  const icoGeo = new THREE.IcosahedronGeometry(1.12, 0);
-  const icoMat = new THREE.MeshStandardMaterial({
-    color: 0x263242,
-    metalness: 0.55,
-    roughness: 0.28,
-    flatShading: true
-  });
-  const d20Mesh = new THREE.Mesh(icoGeo, icoMat);
-  d20Group.add(d20Mesh);
+  // Multi-Polyhedral 3D Dice Builder (d4, d6, d8, d10, d12, d20, d100)
+  const DIE_PALETTES = {
+    4:   { fill: 0x4A2328, edge: 0xF0A868, rim: 0xE8644B },
+    6:   { fill: 0x45311E, edge: 0xE8B85C, rim: 0xE6A23C },
+    8:   { fill: 0x1E3D36, edge: 0x62DFB8, rim: 0x38C6B4 },
+    10:  { fill: 0x1F324D, edge: 0x7AB8F5, rim: 0x4DA3FF },
+    12:  { fill: 0x38254A, edge: 0xC89CF5, rim: 0xA86BF0 },
+    20:  { fill: 0x263242, edge: 0xE2B75B, rim: 0x38C6B4 },
+    100: { fill: 0x3B3322, edge: 0xF5D27A, rim: 0xE2B75B }
+  };
 
-  // Glowing Brass Wireframe Edges
-  const edgeGeo = new THREE.EdgesGeometry(icoGeo);
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0xE2B75B, transparent: true, opacity: 0.92 });
-  const edges = new THREE.LineSegments(edgeGeo, edgeMat);
-  d20Group.add(edges);
+  let currentSides = 20;
+  const d20Group = new THREE.Group();
+
+  function createDieGeometry(sides) {
+    switch (sides) {
+      case 4:
+        return new THREE.TetrahedronGeometry(1.24, 0);
+      case 6:
+        return new THREE.BoxGeometry(1.38, 1.38, 1.38);
+      case 8:
+        return new THREE.OctahedronGeometry(1.18, 0);
+      case 10: {
+        // Pentagonal bipyramid (classic 10-sided D&D die silhouette)
+        const geo = new THREE.OctahedronGeometry(1.14, 0);
+        geo.scale(0.95, 1.18, 0.95);
+        return geo;
+      }
+      case 12:
+        return new THREE.DodecahedronGeometry(1.12, 0);
+      case 100:
+        return new THREE.IcosahedronGeometry(1.08, 1);
+      case 20:
+      default:
+        return new THREE.IcosahedronGeometry(1.12, 0);
+    }
+  }
+
+  function rebuildDieMesh(sides) {
+    currentSides = DIE_PALETTES[sides] ? sides : 20;
+    const pal = DIE_PALETTES[currentSides];
+    while (d20Group.children.length > 0) {
+      const child = d20Group.children[0];
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+      d20Group.remove(child);
+    }
+    const geo = createDieGeometry(currentSides);
+    const mat = new THREE.MeshStandardMaterial({
+      color: pal.fill,
+      metalness: 0.58,
+      roughness: 0.26,
+      flatShading: true
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    d20Group.add(mesh);
+
+    const edgeGeo = new THREE.EdgesGeometry(geo);
+    const edgeMat = new THREE.LineBasicMaterial({ color: pal.edge, transparent: true, opacity: 0.92 });
+    d20Group.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+    rim.color.setHex(pal.rim);
+  }
+
+  rebuildDieMesh(20);
 
   // Orbiting Arcane Halo Ring
   const halo = new THREE.Mesh(
@@ -115,10 +163,25 @@
   let rollTimer = 0;
   let targetNumber = null;
 
-  window.rollD20To = function (num) {
+  window.setDieType = function (sides) {
+    const s = Number(sides) || 20;
+    if (s !== currentSides) {
+      rebuildDieMesh(s);
+      spinVelX = 0.16;
+      spinVelY = 0.22;
+      badge.className = '';
+      badge.textContent = '';
+    }
+  };
+
+  window.rollDieTo = function (sides, num) {
+    const s = Number(sides) || 20;
+    if (s !== currentSides) {
+      rebuildDieMesh(s);
+    }
     targetNumber = num;
     rollActive = true;
-    rollTimer = 0.72;
+    rollTimer = 0.68;
     spinVelX = 0.38 + Math.random() * 0.14;
     spinVelY = 0.44 + Math.random() * 0.14;
     trauma = 0.45;
@@ -126,10 +189,14 @@
     badge.textContent = '';
   };
 
+  window.rollD20To = function (num) {
+    window.rollDieTo(20, num);
+  };
+
   window.setStaticNumber = function (num) {
     if (num && num > 0) {
       badge.textContent = String(num);
-      badge.className = 'show' + (num === 20 ? ' crit' : num === 1 ? ' fumble' : '');
+      badge.className = 'show' + (num === currentSides ? ' crit' : num === 1 ? ' fumble' : '');
     } else {
       badge.className = '';
       badge.textContent = '';
@@ -158,7 +225,7 @@
         trauma = 0.75;
         if (targetNumber !== null) {
           badge.textContent = String(targetNumber);
-          badge.className = 'show' + (targetNumber === 20 ? ' crit' : targetNumber === 1 ? ' fumble' : '');
+          badge.className = 'show' + (targetNumber === currentSides ? ' crit' : targetNumber === 1 ? ' fumble' : '');
         }
       }
     } else {

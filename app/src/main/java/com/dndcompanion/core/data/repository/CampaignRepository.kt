@@ -40,6 +40,24 @@ data class JoinCampaignResult(
     @SerialName("already_member") val alreadyMember: Boolean,
 )
 
+@Serializable
+private data class CampaignStatePreviewDto(
+    @SerialName("campaign_id") val campaignId: Long,
+    @SerialName("character_profile_id") val characterProfileId: Long,
+    @SerialName("player_user_id") val playerUserId: String,
+    @SerialName("is_active_in_campaign") val isActiveInCampaign: Boolean = true,
+    @SerialName("current_hp") val currentHp: Int = 10,
+    @SerialName("max_hp") val maxHp: Int = 10,
+    @SerialName("campaign_level") val campaignLevel: Int = 1,
+)
+
+@Serializable
+private data class ActiveSessionPreviewDto(
+    @SerialName("campaign_id") val campaignId: Long,
+    @SerialName("session_number") val sessionNumber: Int = 1,
+    val status: String = "active",
+)
+
 class CampaignRepository(
     private val provider: SupabaseClientProvider,
 ) {
@@ -66,7 +84,29 @@ class CampaignRepository(
                 dto.campaignId to if (dto.role == "dm") CampaignRole.DM else CampaignRole.PLAYER
             }
 
+            val allStates = runCatching {
+                client.postgrest.from("campaign_character_states")
+                    .select {
+                        filter { eq("is_active_in_campaign", true) }
+                    }
+                    .decodeList<CampaignStatePreviewDto>()
+            }.getOrDefault(emptyList())
+
+            val activeSessions = runCatching {
+                client.postgrest.from("sessions")
+                    .select {
+                        filter { eq("status", "active") }
+                    }
+                    .decodeList<ActiveSessionPreviewDto>()
+            }.getOrDefault(emptyList())
+
+            val statesByCampaign = allStates.groupBy { it.campaignId }
+            val sessionByCampaign = activeSessions.associateBy { it.campaignId }
+
             campaigns.map { row ->
+                val campaignStates = statesByCampaign[row.id].orEmpty()
+                val myHeroState = campaignStates.firstOrNull { it.playerUserId == userId }
+                val liveSession = sessionByCampaign[row.id]
                 CampaignSummary(
                     id = row.id,
                     name = row.name,
@@ -75,6 +115,13 @@ class CampaignRepository(
                     inviteCode = row.inviteCode,
                     inviteEnabled = row.inviteEnabled,
                     role = roleByCampaign[row.id] ?: CampaignRole.PLAYER,
+                    hasActiveSession = liveSession != null,
+                    activeSessionNumber = liveSession?.sessionNumber,
+                    activePartyCount = campaignStates.size,
+                    assignedCharacterId = myHeroState?.characterProfileId,
+                    assignedHeroLevel = myHeroState?.campaignLevel,
+                    assignedHeroCurrentHp = myHeroState?.currentHp,
+                    assignedHeroMaxHp = myHeroState?.maxHp,
                 )
             }
         }

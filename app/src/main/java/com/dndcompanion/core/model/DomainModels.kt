@@ -55,6 +55,11 @@ data class AvatarAppearance(
     val gender: String = "male",
     @SerialName("hair_style") val hairStyle: String = "spiky",
     @SerialName("hair_color") val hairColor: String = "#3B2820",
+    @SerialName("eye_color") val eyeColor: String = "#2B7A5B",
+    @SerialName("skin_tone") val skinTone: String = "default",
+    @SerialName("expression") val expression: String = "determined",
+    @SerialName("cloak_color") val cloakColor: String = "none",
+    @SerialName("cosmetic_accessory") val cosmeticAccessory: String = "none",
     @SerialName("outfit_style") val outfitStyle: String = "",
     @SerialName("weapon_id") val weaponId: String = "",
     @SerialName("equipped_weapon_name") val equippedWeaponName: String = "",
@@ -229,7 +234,13 @@ data class CampaignSummary(
     @SerialName("invite_enabled") val inviteEnabled: Boolean = true,
     val role: CampaignRole = CampaignRole.PLAYER,
     val hasActiveSession: Boolean = false,
+    val activeSessionNumber: Int? = null,
     val memberCount: Int = 1,
+    val activePartyCount: Int = 0,
+    val assignedCharacterId: Long? = null,
+    val assignedHeroLevel: Int? = null,
+    val assignedHeroCurrentHp: Int? = null,
+    val assignedHeroMaxHp: Int? = null,
 ) {
     val campaignStatus: CampaignStatus
         get() = if (status.equals("archived", ignoreCase = true)) {

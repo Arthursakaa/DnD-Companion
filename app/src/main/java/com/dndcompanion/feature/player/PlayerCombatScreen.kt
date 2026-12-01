@@ -1,6 +1,7 @@
 package com.dndcompanion.feature.player
 
 import android.provider.Settings
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutBack
 import androidx.compose.animation.core.tween
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -59,13 +61,26 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
 import com.dndcompanion.R
+import com.dndcompanion.core.audio.DndSfx
+import com.dndcompanion.core.audio.LocalDndSoundManager
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndLivePulseBadge
+import com.dndcompanion.core.designsystem.DndMultiDiceBottomSheet
+import com.dndcompanion.core.designsystem.DndPolyhedralDiceTray
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
+import com.dndcompanion.core.designsystem.DndThemeTokens
+import com.dndcompanion.core.designsystem.Hero2DAvatarPortrait
+import com.dndcompanion.core.designsystem.HpBarAndReadout
 import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
 import com.dndcompanion.core.designsystem.ThreeD20RollerView
@@ -94,38 +109,212 @@ fun PlayerCombatTabContent(
     var showInitSheet by rememberSaveable { mutableStateOf(false) }
 
     if (encounter == null) {
-        Column(
+        val isDark = DndThemeTokens.isDark
+        val arenaRes = if (isDark) R.drawable.ui_header_combat_arena_dark else R.drawable.ui_header_combat_arena_vellum
+        val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+
+        val effectiveLevel = myState?.campaignLevel ?: myProfile?.baseLevel ?: 1
+        val initBonus = myProfile?.let {
+            calculateDnd2024InitiativeBonus(it.dexterity, effectiveLevel, it.originFeat)
+        } ?: 0
+        val initModStr = formatSignedModifier(initBonus)
+
+        Box(
             modifier = modifier
                 .fillMaxSize()
                 .padding(contentPadding)
-                .consumeWindowInsets(contentPadding)
-                .padding(DndDimens.lg),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .consumeWindowInsets(contentPadding),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 840.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(DndDimens.lg),
+                verticalArrangement = Arrangement.spacedBy(DndDimens.md),
             ) {
-                Column(
-                    modifier = Modifier.padding(DndDimens.xl),
-                    verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                // 1. ARENA STANDBY + INTERACTIVE 3D THREE.JS MULTI-POLYHEDRAL DICE TRAY (d4–d100)
+                OrnamentalCard(
+                    containerColor = surfaceColor,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SportsKabaddi,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(40.dp),
-                    )
-                    DndSectionHeader("WAITING FOR DM TO START ENCOUNTER")
-                    Text(
-                        text = "When your Dungeon Master starts combat, initiative order and DM-shared monster status will appear here in real time.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Image(
+                            painter = painterResource(id = arenaRes),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alpha = if (isDark) 0.48f else 0.78f,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0.0f to surfaceColor.copy(alpha = if (isDark) 0.55f else 0.30f),
+                                        0.50f to surfaceColor.copy(alpha = if (isDark) 0.80f else 0.65f),
+                                        1.0f to surfaceColor.copy(alpha = if (isDark) 0.96f else 0.92f),
+                                    ),
+                                ),
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 22.dp, vertical = 20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_gi_crossed_swords),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    DndSectionHeader("COMBAT ARENA")
+                                }
+                                DndLivePulseBadge(
+                                    label = if (state.isRealtimeLive) "Standby" else "Syncing",
+                                    isLive = state.isRealtimeLive,
+                                    isWarning = !state.isRealtimeLive,
+                                )
+                            }
+
+                            DndPolyhedralDiceTray(
+                                defaultModifier = initBonus,
+                                headerLabel = "3D DICE",
+                            )
+
+                            Text(
+                                text = "Waiting for your Dungeon Master to start combat — pick any D&D die (d4–d100) above to roll checks or warm up.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+
+                // 2. HERO COMBAT READINESS CARD
+                if (myProfile != null && myState != null) {
+                    val app = myProfile.resolvedAvatarAppearance()
+                    val equippedWeapon = app.equippedWeaponName.ifBlank {
+                        app.weaponId.takeIf { it.isNotBlank() && it != "none" }
+                            ?.replace("_", " ")
+                            ?.replaceFirstChar(Char::uppercase)
+                            ?: "Unarmed"
+                    }
+                    Surface(
+                        color = surfaceColor,
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(DndDimens.md),
+                            verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = DndThemeTokens.extendedColors.alcoveBackdrop,
+                                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)),
+                                    modifier = Modifier.size(48.dp),
+                                ) {
+                                    Hero2DAvatarPortrait(
+                                        species = myProfile.species,
+                                        className = myProfile.className,
+                                        appearance = app,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(CircleShape),
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    DndSectionHeader("COMBAT READINESS")
+                                    Text(
+                                        text = "${myProfile.name} · ${myProfile.className} Lv $effectiveLevel",
+                                        style = DndTextStyles.titleBar,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            HpBarAndReadout(
+                                currentHp = myState.currentHp,
+                                maxHp = myState.maxHp,
+                                tempHp = myState.tempHp,
+                                caption = "DM Synced",
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                            ) {
+                                CombatReadinessPill("AC", "${myProfile.baseAc}", Modifier.weight(1f))
+                                CombatReadinessPill("INIT", initModStr, Modifier.weight(1f))
+                                CombatReadinessPill("SPEED", "${myProfile.speedFt} ft", Modifier.weight(1f))
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_gi_broadsword),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = "Ready Weapon: $equippedWeapon",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3. CLEAR 3-STEP COMBAT FLOW GUIDE
+                Surface(
+                    color = surfaceColor,
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(DndDimens.md),
+                        verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                    ) {
+                        DndSectionHeader("HOW LIVE COMBAT WORKS")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                        ) {
+                            CombatGuideChip("1", R.drawable.ic_gi_crown, "DM Starts", "Encounter opens", Modifier.weight(1f))
+                            CombatGuideChip("2", R.drawable.ic_gi_dice_twenty_faces_twenty, "Roll Init", "3D d20 or tabletop", Modifier.weight(1f))
+                            CombatGuideChip("3", R.drawable.ic_gi_crossed_swords, "Take Turns", "Live HP & enemies", Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -149,6 +338,12 @@ fun PlayerCombatTabContent(
         activeEntry.participantType == "character" &&
         activeEntry.participantId == myState.id
 
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .consumeWindowInsets(contentPadding),
+        contentAlignment = Alignment.TopCenter,
+    ) {
     LazyColumn(
         contentPadding = PaddingValues(
             start = DndDimens.lg,
@@ -157,9 +352,9 @@ fun PlayerCombatTabContent(
             bottom = contentPadding.calculateBottomPadding() + DndDimens.xl,
         ),
         verticalArrangement = Arrangement.spacedBy(DndDimens.md),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .consumeWindowInsets(contentPadding),
+            .widthIn(max = 840.dp),
     ) {
         state.errorMessage?.let { err ->
             item(key = "p03_error", contentType = "banner") {
@@ -453,6 +648,7 @@ fun PlayerCombatTabContent(
             }
         }
     }
+    }
 
     // MOD-04 — Initiative Entry ModalBottomSheet
     if (showInitSheet && myProfile != null) {
@@ -580,10 +776,12 @@ private fun InitiativeEntrySheet(
                                 )
                             }
 
+                            val soundManager = LocalDndSoundManager.current
                             OutlinedButton(
                                 onClick = {
                                     rolledD20 = Random.nextInt(1, 21)
                                     rollSeq += 1
+                                    soundManager?.play(DndSfx.DICE_ROLL)
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     if (!reducedMotion) {
                                         scope.launch {
@@ -654,6 +852,85 @@ private fun InitiativeEntrySheet(
                 )
             }
             Spacer(modifier = Modifier.height(DndDimens.lg))
+        }
+    }
+}
+
+@Composable
+private fun CombatReadinessPill(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = value,
+                style = DndTextStyles.statValue,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CombatGuideChip(
+    step: String,
+    @DrawableRes iconRes: Int,
+    title: String,
+    caption: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(step, style = DndTextStyles.statCompact, color = MaterialTheme.colorScheme.primary)
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

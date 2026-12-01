@@ -103,7 +103,7 @@ val DndLightExtendedColors = DndExtendedColors(
     hpCritical = Color(0xFF9E2A2B),
     info = Color(0xFF2B5B84),
     infoContainer = Color(0xFFDCE8F2),
-    alcoveBackdrop = Color(0xFF171411),
+    alcoveBackdrop = Color(0xFFE5DCC7),
     bevelSpecular = Color(0x59FFF3D1),
 )
 

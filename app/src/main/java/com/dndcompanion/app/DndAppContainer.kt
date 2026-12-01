@@ -1,6 +1,7 @@
 package com.dndcompanion.app
 
 import android.content.Context
+import com.dndcompanion.core.audio.DndSoundManager
 import com.dndcompanion.core.data.preferences.ThemePreferencesDataStore
 import com.dndcompanion.core.data.remote.SupabaseClientProvider
 import com.dndcompanion.core.data.repository.AuthRepository
@@ -23,6 +24,10 @@ class DndAppContainer(context: Context) {
 
     val themePreferences: ThemePreferencesDataStore by lazy {
         ThemePreferencesDataStore(appContext)
+    }
+
+    val soundManager: DndSoundManager by lazy {
+        DndSoundManager(appContext)
     }
 
     val srdCatalogLoader: SrdCatalogLoader by lazy {

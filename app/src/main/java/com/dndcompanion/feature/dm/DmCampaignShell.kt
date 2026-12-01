@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -81,7 +82,12 @@ import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
 import com.dndcompanion.core.data.rules.RpgItemCategory
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
+import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndLivePulseBadge
+import com.dndcompanion.core.designsystem.DndMultiDiceBottomSheet
+import com.dndcompanion.core.designsystem.DndNavDestination
+import com.dndcompanion.core.designsystem.DndRpgNavigationScaffold
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
@@ -109,6 +115,7 @@ fun DmCampaignShell(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showSessionsSheet by rememberSaveable { mutableStateOf(false) }
+    var showDmDiceSheet by rememberSaveable { mutableStateOf(false) }
 
     var hpTargetHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
     var fxTargetHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
@@ -125,89 +132,80 @@ fun DmCampaignShell(
         return
     }
 
-    NavigationSuiteScaffold(
+    val dmDestinations = remember {
+        listOf(
+            DndNavDestination("Control", R.drawable.ic_gi_crown),
+            DndNavDestination("Combat", R.drawable.ic_gi_crossed_swords),
+            DndNavDestination("Monsters", R.drawable.ic_gi_dragon_head),
+            DndNavDestination("Campaign", R.drawable.ic_gi_tower_flag),
+        )
+    }
+
+    DndRpgNavigationScaffold(
+        destinations = dmDestinations,
+        selectedIndex = selectedTab,
+        onSelect = { selectedTab = it },
         modifier = modifier,
-        navigationSuiteItems = {
-            DmShellTab.entries.forEachIndexed { idx, tab ->
-                item(
-                    selected = selectedTab == idx,
-                    onClick = { selectedTab = idx },
-                    icon = {
-                        Icon(
-                            painter = painterResource(
-                                id = when (tab) {
-                                    DmShellTab.CONTROL -> R.drawable.ic_gi_crown
-                                    DmShellTab.COMBAT -> R.drawable.ic_gi_crossed_swords
-                                    DmShellTab.MONSTERS -> R.drawable.ic_gi_dragon_head
-                                    DmShellTab.CAMPAIGN -> R.drawable.ic_gi_tower_flag
-                                },
-                            ),
-                            contentDescription = tab.label,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    },
-                    label = { Text(tab.label) },
-                )
-            }
-        },
     ) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    navigationIcon = {
-                        IconButton(
-                            onClick = onExitCampaign,
-                            modifier = Modifier.defaultMinSize(DndDimens.minTouchTarget, DndDimens.minTouchTarget),
+                val isDark = DndThemeTokens.isDark
+                val headerBannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
+                DndCompactRpgTopBar(
+                    title = state.campaign.name.uppercase(),
+                    subtitle = "DM Control Center",
+                    bannerRes = headerBannerRes,
+                    onBack = onExitCampaign,
+                    backContentDescription = "Back to Campaigns",
+                    trailing = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Campaigns")
-                        }
-                    },
-                    title = {
-                        Column {
-                            Text(state.campaign.name.uppercase(), style = DndTextStyles.displayHero)
-                            Text(
-                                text = "DM Control Center",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    actions = {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.padding(end = 6.dp),
-                        ) {
-                            Text(
-                                text = "DM",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = if (state.isRealtimeLive) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.errorContainer
-                            },
-                            modifier = Modifier.padding(end = DndDimens.md),
-                        ) {
-                            Text(
-                                text = if (state.isRealtimeLive) "● Live" else "Offline",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (state.isRealtimeLive) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            Surface(
+                                onClick = { showDmDiceSheet = true },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+                                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)),
+                                modifier = Modifier.size(38.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_gi_rolling_dices),
+                                        contentDescription = "Open DM 3D Dice Tray",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_gi_crown),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(12.dp),
+                                    )
+                                    Text(
+                                        text = "DM",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
+                            DndLivePulseBadge(
+                                label = if (state.isRealtimeLive) "Live" else "Offline",
+                                isLive = state.isRealtimeLive,
+                                isWarning = !state.isRealtimeLive,
                             )
                         }
                     },
@@ -267,6 +265,14 @@ fun DmCampaignShell(
             }
             }
         }
+    }
+
+    if (showDmDiceSheet) {
+        DndMultiDiceBottomSheet(
+            title = "DM 3D Dice Tray (d4–d100)",
+            defaultModifier = 0,
+            onDismiss = { showDmDiceSheet = false },
+        )
     }
 
     // DM Grant Item / Spell Modal Sheet
@@ -593,7 +599,7 @@ private fun DmCombatTabContent(
                                     painter = painterResource(id = arenaBannerRes),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    alpha = if (isDark) 0.35f else 0.25f,
+                                    alpha = if (isDark) 0.45f else 0.78f,
                                     modifier = Modifier.matchParentSize(),
                                 )
                                 Box(
@@ -602,8 +608,8 @@ private fun DmCombatTabContent(
                                         .background(
                                             Brush.verticalGradient(
                                                 listOf(
-                                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
-                                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f),
+                                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.65f else 0.35f),
+                                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.94f else 0.85f),
                                                 ),
                                             ),
                                         ),
@@ -1133,6 +1139,12 @@ private fun DmMonstersTabContent(
         }
     }
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .consumeWindowInsets(contentPadding),
+        contentAlignment = Alignment.TopCenter,
+    ) {
     LazyColumn(
         contentPadding = PaddingValues(
             start = DndDimens.lg,
@@ -1143,7 +1155,7 @@ private fun DmMonstersTabContent(
         verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
         modifier = Modifier
             .fillMaxSize()
-            .consumeWindowInsets(contentPadding),
+            .widthIn(max = 880.dp),
     ) {
         item(key = "bestiary_banner", contentType = "banner") {
             OrnamentalCard(
@@ -1159,7 +1171,7 @@ private fun DmMonstersTabContent(
                         painter = painterResource(id = bestiaryBannerRes),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        alpha = if (isDark) 0.45f else 0.35f,
+                        alpha = if (isDark) 0.55f else 0.85f,
                         modifier = Modifier.matchParentSize(),
                     )
                     Box(
@@ -1168,8 +1180,8 @@ private fun DmMonstersTabContent(
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
-                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.50f),
+                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.90f else 0.72f),
+                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.40f else 0.15f),
                                     ),
                                 ),
                             ),
@@ -1360,6 +1372,7 @@ private fun DmMonstersTabContent(
             }
         }
     }
+    }
 
     if (showCreateCustom) {
         var name by rememberSaveable { mutableStateOf("") }
@@ -1440,6 +1453,12 @@ private fun DmSettingsTabContent(
     val isDark = DndThemeTokens.isDark
     val bannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .consumeWindowInsets(contentPadding),
+        contentAlignment = Alignment.TopCenter,
+    ) {
     LazyColumn(
         contentPadding = PaddingValues(
             start = DndDimens.lg,
@@ -1450,7 +1469,7 @@ private fun DmSettingsTabContent(
         verticalArrangement = Arrangement.spacedBy(DndDimens.md),
         modifier = Modifier
             .fillMaxSize()
-            .consumeWindowInsets(contentPadding),
+            .widthIn(max = 880.dp),
     ) {
         item(key = "dm_settings_info", contentType = "info") {
             OrnamentalCard(
@@ -1462,7 +1481,7 @@ private fun DmSettingsTabContent(
                         painter = painterResource(id = bannerRes),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        alpha = if (isDark) 0.40f else 0.32f,
+                        alpha = if (isDark) 0.52f else 0.85f,
                         modifier = Modifier.matchParentSize(),
                     )
                     Box(
@@ -1471,8 +1490,8 @@ private fun DmSettingsTabContent(
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
-                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.90f else 0.72f),
+                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.42f else 0.15f),
                                     ),
                                 ),
                             ),
@@ -1564,6 +1583,7 @@ private fun DmSettingsTabContent(
                 }
             }
         }
+    }
     }
 
     if (showArchiveConfirm) {

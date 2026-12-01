@@ -12,6 +12,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import com.dndcompanion.core.audio.LocalDndSoundManager
 import com.dndcompanion.core.data.repository.AuthSessionState
 import com.dndcompanion.core.designsystem.DndTheme
 import com.dndcompanion.core.designsystem.DndThemeMode
@@ -68,6 +70,9 @@ class MainActivity : ComponentActivity() {
             val themeMode by container.themePreferences.themeMode.collectAsStateWithLifecycle(
                 initialValue = DndThemeMode.SYSTEM,
             )
+            val soundEnabled by container.themePreferences.soundEffectsEnabled.collectAsStateWithLifecycle(
+                initialValue = true,
+            )
             val isDark = when (themeMode) {
                 DndThemeMode.SYSTEM -> isSystemInDarkTheme()
                 DndThemeMode.DARK -> true
@@ -76,16 +81,19 @@ class MainActivity : ComponentActivity() {
 
             val view = LocalView.current
             SideEffect {
+                container.soundManager.isEnabled = soundEnabled
                 val controller = WindowInsetsControllerCompat(window, view)
                 controller.isAppearanceLightStatusBars = !isDark
                 controller.isAppearanceLightNavigationBars = !isDark
             }
 
-            DndTheme(themeMode = themeMode) {
-                DndCompanionRoot(
-                    container = container,
-                    themeMode = themeMode,
-                )
+            CompositionLocalProvider(LocalDndSoundManager provides container.soundManager) {
+                DndTheme(themeMode = themeMode) {
+                    DndCompanionRoot(
+                        container = container,
+                        themeMode = themeMode,
+                    )
+                }
             }
         }
     }
@@ -164,6 +172,7 @@ private fun AuthenticatedAppShell(
     onSignOut: () -> Unit,
 ) {
     val backStack = remember { mutableStateListOf<AuthenticatedRoute>(AuthenticatedRoute.Home) }
+    val scope = rememberCoroutineScope()
     var characterRefreshKey by rememberSaveable { mutableIntStateOf(0) }
 
     fun popBack() {
@@ -201,6 +210,10 @@ private fun AuthenticatedAppShell(
                             backStack.add(AuthenticatedRoute.CharacterDetail(profile))
                         },
                         onSelectTheme = onSelectTheme,
+                        onToggleSoundEffects = { enabled ->
+                            container.soundManager.isEnabled = enabled
+                            scope.launch { container.themePreferences.setSoundEffectsEnabled(enabled) }
+                        },
                         onSignOut = onSignOut,
                     )
                 }
