@@ -241,6 +241,7 @@ data class CampaignSummary(
     val assignedHeroLevel: Int? = null,
     val assignedHeroCurrentHp: Int? = null,
     val assignedHeroMaxHp: Int? = null,
+    val sceneBannerKey: String? = null,
 ) {
     val campaignStatus: CampaignStatus
         get() = if (status.equals("archived", ignoreCase = true)) {

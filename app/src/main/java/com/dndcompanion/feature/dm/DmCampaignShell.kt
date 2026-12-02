@@ -82,6 +82,7 @@ import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
 import com.dndcompanion.core.data.rules.RpgItemCategory
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
+import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndLivePulseBadge
@@ -132,12 +133,34 @@ fun DmCampaignShell(
         return
     }
 
-    val dmDestinations = remember {
+    val dmDestinations = remember(state.activeEncounter?.id, state.activeSession?.id) {
         listOf(
-            DndNavDestination("Control", R.drawable.ic_gi_crown),
-            DndNavDestination("Combat", R.drawable.ic_gi_crossed_swords),
-            DndNavDestination("Monsters", R.drawable.ic_gi_dragon_head),
-            DndNavDestination("Campaign", R.drawable.ic_gi_tower_flag),
+            DndNavDestination(
+                label = "Control",
+                iconRes = R.drawable.ic_gi_crown,
+                darkArtRes = R.drawable.ic_nav_dm_control_vellum,
+                lightArtRes = R.drawable.ic_nav_dm_control_vellum,
+            ),
+            DndNavDestination(
+                label = "Combat",
+                iconRes = R.drawable.ic_gi_crossed_swords,
+                darkArtRes = R.drawable.ic_nav_combat_vellum,
+                lightArtRes = R.drawable.ic_nav_combat_vellum,
+                hasAlertPip = state.activeEncounter != null,
+            ),
+            DndNavDestination(
+                label = "Monsters",
+                iconRes = R.drawable.ic_gi_dragon_head,
+                darkArtRes = R.drawable.ic_nav_monsters_obsidian,
+                lightArtRes = R.drawable.ic_nav_monsters_obsidian,
+            ),
+            DndNavDestination(
+                label = "Campaign",
+                iconRes = R.drawable.ic_gi_tower_flag,
+                darkArtRes = R.drawable.ic_nav_tome_vellum,
+                lightArtRes = R.drawable.ic_nav_tome_vellum,
+                hasAlertPip = state.activeSession != null,
+            ),
         )
     }
 
@@ -150,12 +173,15 @@ fun DmCampaignShell(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                val isDark = DndThemeTokens.isDark
-                val headerBannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
+                val sceneBanner = CampaignSceneBannerCatalog.resolveBanner(
+                    state.campaign.sceneBannerKey,
+                    state.campaign.name,
+                    state.campaign.id,
+                )
                 DndCompactRpgTopBar(
                     title = state.campaign.name.uppercase(),
-                    subtitle = "DM Control Center",
-                    bannerRes = headerBannerRes,
+                    subtitle = "DM · ${sceneBanner.title}",
+                    bannerRes = sceneBanner.drawableRes,
                     onBack = onExitCampaign,
                     backContentDescription = "Back to Campaigns",
                     trailing = {
@@ -219,6 +245,7 @@ fun DmCampaignShell(
                     contentPadding = innerPadding,
                     onToggleSession = viewModel::toggleSession,
                     onOpenSessions = { showSessionsSheet = true },
+                    onSelectSceneBanner = viewModel::updateSceneBanner,
                     onJumpToCombat = { selectedTab = 1 },
                     onJumpToSettings = { selectedTab = 3 },
                     onEditHp = { hpTargetHero = it },
@@ -435,6 +462,11 @@ fun DmCampaignShell(
                     )
                 } else {
                     state.sessions.forEach { session ->
+                        val cleanTitle = CampaignSceneBannerCatalog.stripSceneTag(session.title)
+                            .ifBlank { "Session #${session.sessionNumber}" }
+                        val sessionScene = CampaignSceneBannerCatalog.findByKey(
+                            CampaignSceneBannerCatalog.extractSceneKey(session.title),
+                        )
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             shape = MaterialTheme.shapes.small,
@@ -445,8 +477,18 @@ fun DmCampaignShell(
                                     .fillMaxWidth()
                                     .padding(DndDimens.md),
                                 horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Session #${session.sessionNumber} · ${session.title}", style = MaterialTheme.typography.bodyMedium)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Session #${session.sessionNumber} · $cleanTitle", style = MaterialTheme.typography.bodyMedium)
+                                    sessionScene?.let { sc ->
+                                        Text(
+                                            text = sc.title,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
                                 Text(
                                     text = session.status.uppercase(),
                                     style = MaterialTheme.typography.labelMedium,

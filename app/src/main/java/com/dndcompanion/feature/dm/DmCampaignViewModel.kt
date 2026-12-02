@@ -16,6 +16,8 @@ import com.dndcompanion.core.data.rules.SrdCatalogLoader
 import com.dndcompanion.core.data.rules.SrdEquipmentItem
 import com.dndcompanion.core.data.rules.SrdNamedEntry
 import com.dndcompanion.core.data.rules.SrdSpell
+import com.dndcompanion.core.model.CampaignSceneBannerCache
+import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CampaignStatus
 import com.dndcompanion.core.model.CampaignSummary
 import com.dndcompanion.core.model.EquipmentEntry
@@ -159,8 +161,17 @@ class DmCampaignViewModel(
         viewModelScope.launch {
             dmRepository.loadDmSnapshot(campaignId).fold(
                 onSuccess = { snap ->
+                    val latestSceneKey = snap.sessions
+                        .sortedByDescending { it.sessionNumber }
+                        .firstNotNullOfOrNull { CampaignSceneBannerCatalog.extractSceneKey(it.title) }
+                        ?: _uiState.value.campaign.sceneBannerKey
+                        ?: CampaignSceneBannerCache.get(campaignId)
+                    if (latestSceneKey != null) {
+                        CampaignSceneBannerCache.set(campaignId, latestSceneKey)
+                    }
                     _uiState.update {
                         it.copy(
+                            campaign = it.campaign.copy(sceneBannerKey = latestSceneKey),
                             isLoading = false,
                             errorMessage = null,
                             sessions = snap.sessions,
@@ -221,7 +232,11 @@ class DmCampaignViewModel(
                 dmRepository.endSession(active.id)
             } else {
                 val nextNum = (state.sessions.maxOfOrNull { it.sessionNumber } ?: 0) + 1
-                dmRepository.startSession(state.campaign.id, nextNum).map { Unit }
+                dmRepository.startSession(
+                    campaignId = state.campaign.id,
+                    nextNumber = nextNum,
+                    sceneBannerKey = state.campaign.sceneBannerKey,
+                ).map { Unit }
             }
             res.fold(
                 onSuccess = {
@@ -230,6 +245,32 @@ class DmCampaignViewModel(
                 },
                 onFailure = { err ->
                     _uiState.update { it.copy(isSubmitting = false, errorMessage = err.message) }
+                },
+            )
+        }
+    }
+
+    fun updateSceneBanner(sceneKey: String) {
+        val state = _uiState.value
+        if (state.isArchived) return
+        val valid = CampaignSceneBannerCatalog.findByKey(sceneKey) ?: return
+        CampaignSceneBannerCache.set(state.campaign.id, valid.key)
+        _uiState.update { it.copy(campaign = it.campaign.copy(sceneBannerKey = valid.key)) }
+
+        val targetSession = state.activeSession
+            ?: state.sessions.maxByOrNull { it.sessionNumber }
+            ?: return
+
+        viewModelScope.launch {
+            dmRepository.updateSessionSceneBanner(
+                campaignId = state.campaign.id,
+                sessionId = targetSession.id,
+                currentTitle = targetSession.title,
+                sceneKey = valid.key,
+            ).fold(
+                onSuccess = { refreshAll() },
+                onFailure = { err ->
+                    _uiState.update { it.copy(errorMessage = err.message ?: "Failed to sync campaign scene banner.") }
                 },
             )
         }

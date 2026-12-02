@@ -2,7 +2,10 @@ package com.dndcompanion.feature.character
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,11 +18,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Search
@@ -37,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +52,9 @@ import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndPrimaryFantasyPanel
+import com.dndcompanion.core.designsystem.DndRpgTitleRibbon
+import com.dndcompanion.core.designsystem.DndSecondaryFantasyPanel
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
@@ -122,56 +131,112 @@ fun CharacterLibraryContent(
             Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
                 val leadHero = filteredCharacters.firstOrNull()
                 if (leadHero != null) {
-                    OrnamentalCard(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                    val isDark = DndThemeTokens.isDark
+                    val sanctuaryBgRes = if (isDark) R.drawable.ui_banner_sanctuary_dark else R.drawable.ui_banner_sanctuary_vellum
+                    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+
+                    DndPrimaryFantasyPanel(
+                        containerColor = surfaceColor,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(DndDimens.md),
-                            horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Surface(
-                                shape = MaterialTheme.shapes.medium,
-                                color = DndThemeTokens.extendedColors.alcoveBackdrop,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Image(
+                                painter = painterResource(id = sanctuaryBgRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                alpha = if (isDark) 0.32f else 0.70f,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                            Box(
                                 modifier = Modifier
-                                    .width(106.dp)
-                                    .height(132.dp),
+                                    .matchParentSize()
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            0.0f to surfaceColor.copy(alpha = if (isDark) 0.86f else 0.56f),
+                                            0.62f to surfaceColor.copy(alpha = if (isDark) 0.74f else 0.34f),
+                                            1.0f to surfaceColor.copy(alpha = if (isDark) 0.42f else 0.12f),
+                                        ),
+                                    ),
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                                horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Hero25DStageView(
-                                    species = leadHero.species,
-                                    className = leadHero.className,
-                                    appearance = leadHero.resolvedAvatarAppearance(),
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                DndSectionHeader("LATEST HERO")
-                                Text(leadHero.name, style = DndTextStyles.titleBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                val app = leadHero.resolvedAvatarAppearance()
-                                Text(
-                                    text = "${leadHero.species} (${if (app.gender == "female") "F" else "M"}) · ${leadHero.className} · Lv ${leadHero.baseLevel}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = "HP ${leadHero.baseMaxHp} · AC ${leadHero.baseAc} · Weapon: ${app.weaponId.replace("_", " ")}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                BevelPrimaryButton(
-                                    text = "Inspect & Customize",
-                                    onClick = { onSelectCharacter(leadHero) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(106.dp)
+                                        .height(144.dp)
+                                        .clickable { onSelectCharacter(leadHero) },
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 6.dp, vertical = 7.dp)
+                                            .clip(
+                                                RoundedCornerShape(
+                                                    topStart = 48.dp,
+                                                    topEnd = 48.dp,
+                                                    bottomStart = 6.dp,
+                                                    bottomEnd = 6.dp,
+                                                ),
+                                            )
+                                            .background(DndThemeTokens.extendedColors.alcoveBackdrop),
+                                    ) {
+                                        Hero25DStageView(
+                                            species = leadHero.species,
+                                            subspecies = leadHero.subspecies,
+                                            className = leadHero.className,
+                                            appearance = leadHero.resolvedAvatarAppearance(),
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                    Image(
+                                        painter = painterResource(id = R.drawable.ui_frame_arch_portrait_rpg),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.FillBounds,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    DndRpgTitleRibbon(
+                                        text = "LATEST HERO",
+                                        modifier = Modifier.widthIn(min = 136.dp, max = 172.dp),
+                                    )
+                                    Text(
+                                        text = leadHero.name,
+                                        style = DndTextStyles.displayHero,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val app = leadHero.resolvedAvatarAppearance()
+                                    val linShort = leadHero.subspecies.substringAfter(": ", "").ifBlank { leadHero.subspecies }
+                                    val spDisplay = if (linShort.isNotBlank()) "${leadHero.species} ($linShort)" else leadHero.species
+                                    Text(
+                                        text = "$spDisplay · ${leadHero.className} · Lv ${leadHero.baseLevel}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "HP ${leadHero.baseMaxHp} · AC ${leadHero.baseAc} · ${app.weaponId.replace("_", " ")}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    BevelPrimaryButton(
+                                        text = "Inspect & Customize",
+                                        onClick = { onSelectCharacter(leadHero) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         }
                     }
@@ -215,7 +280,7 @@ fun CharacterLibraryContent(
                         )
                         Text(
                             text = if (characters.isEmpty()) {
-                                "Forge reusable D&D 5e (2024) heroes here. Campaign-specific HP, Death Saves, and conditions stay strictly isolated per campaign."
+                                "Create reusable D&D 5e (2024) heroes in Hero Sanctuary. Campaign-specific HP, Death Saves, and conditions stay strictly isolated per campaign."
                             } else {
                                 "Try clearing your search query to see all saved characters."
                             },
@@ -283,37 +348,33 @@ private fun CharacterProfileCard(
     profile: CharacterProfile,
     onClick: () -> Unit,
 ) {
-    val artRes = SrdArtMapper.portraitForPreset(
-        presetId = profile.avatarPresetId,
-        speciesFallback = profile.species,
-        classFallback = profile.className,
-    )
+    val accentColor = if (profile.isDraft) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    val lineageShort = profile.subspecies.substringAfter(": ", "").ifBlank { profile.subspecies }
+    val app = profile.resolvedAvatarAppearance()
 
-    Surface(
+    DndSecondaryFantasyPanel(
+        accentColor = accentColor,
         onClick = onClick,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(
-            width = if (profile.isDraft) 1.25.dp else 1.dp,
-            color = if (profile.isDraft) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-        ),
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 88.dp),
+            .defaultMinSize(minHeight = 94.dp),
     ) {
         Row(
-            modifier = Modifier.padding(DndDimens.md),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(DndDimens.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
                 shape = CircleShape,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)),
-                modifier = Modifier.size(62.dp),
+                color = DndThemeTokens.extendedColors.alcoveBackdrop,
+                border = BorderStroke(1.8.dp, accentColor.copy(alpha = 0.80f)),
+                modifier = Modifier.size(64.dp),
             ) {
                 Hero2DAvatarPortrait(
                     species = profile.species,
                     className = profile.className,
-                    appearance = profile.resolvedAvatarAppearance(),
+                    appearance = app,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape),
@@ -322,7 +383,7 @@ private fun CharacterProfileCard(
             Spacer(modifier = Modifier.width(DndDimens.md))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -345,33 +406,72 @@ private fun CharacterProfileCard(
                         } else {
                             MaterialTheme.colorScheme.secondaryContainer
                         },
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
                     ) {
                         Text(
-                            text = if (profile.isDraft) "Draft" else "Completed",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = if (profile.isDraft) "Draft" else "Lv ${profile.baseLevel}",
+                            style = MaterialTheme.typography.labelSmall,
                             color = if (profile.isDraft) {
                                 MaterialTheme.colorScheme.onTertiaryContainer
                             } else {
                                 MaterialTheme.colorScheme.onSecondaryContainer
                             },
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                         )
                     }
                 }
                 Text(
-                    text = listOf(profile.species, profile.className, "Base LV ${profile.baseLevel}")
-                        .filter { it.isNotBlank() }
-                        .joinToString(" · "),
+                    text = buildString {
+                        append(profile.species.ifBlank { "Hero" })
+                        if (lineageShort.isNotBlank()) append(" ($lineageShort)")
+                        if (profile.className.isNotBlank()) append(" · ${profile.className}")
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = "Base HP ${profile.baseMaxHp} · AC ${profile.baseAc} · ${profile.speedFt} ft.",
-                    style = DndTextStyles.statCompact,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            text = "HP ${profile.baseMaxHp}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            text = "AC ${profile.baseAc}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            text = "${profile.speedFt} ft",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
             }
         }
     }

@@ -2,6 +2,8 @@ package com.dndcompanion.core.data.repository
 
 import com.dndcompanion.core.data.remote.SupabaseClientProvider
 import com.dndcompanion.core.model.CampaignCharacterState
+import com.dndcompanion.core.model.CampaignSceneBannerCache
+import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CharacterProfile
 import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.StatusEffect
@@ -347,11 +349,25 @@ class DmCampaignRepository(
         }
     }
 
-    suspend fun startSession(campaignId: Long, nextNumber: Int, title: String = ""): Result<SessionInfo> {
+    suspend fun startSession(
+        campaignId: Long,
+        nextNumber: Int,
+        title: String = "",
+        sceneBannerKey: String? = null,
+    ): Result<SessionInfo> {
         val client = provider.client
             ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
         val userId = client.auth.currentUserOrNull()?.id
             ?: return Result.failure(IllegalStateException("User not signed in."))
+
+        val rawTitle = title.trim().ifBlank { "Session #$nextNumber" }
+        val resolvedSceneKey = sceneBannerKey ?: CampaignSceneBannerCache.get(campaignId)
+        val persistedTitle = if (resolvedSceneKey != null) {
+            CampaignSceneBannerCache.set(campaignId, resolvedSceneKey)
+            CampaignSceneBannerCatalog.applySceneTag(rawTitle, resolvedSceneKey)
+        } else {
+            rawTitle
+        }
 
         return runCatching {
             client.postgrest.from("sessions")
@@ -359,12 +375,36 @@ class DmCampaignRepository(
                     SessionInsertDto(
                         campaignId = campaignId,
                         sessionNumber = nextNumber,
-                        title = title.trim().ifBlank { "Session #$nextNumber" },
+                        title = persistedTitle,
                         status = "active",
                         createdBy = userId,
                     ),
                 ) { select() }
                 .decodeSingle<SessionInfo>()
+        }
+    }
+
+    /**
+     * DM updates the campaign's current Scene Banner (embedded cleanly in the latest session's
+     * title metadata so all Players receive real-time updates & remember their last location).
+     */
+    suspend fun updateSessionSceneBanner(
+        campaignId: Long,
+        sessionId: Long,
+        currentTitle: String?,
+        sceneKey: String,
+    ): Result<Unit> {
+        CampaignSceneBannerCache.set(campaignId, sceneKey)
+        val client = provider.client
+            ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
+        val nextTitle = CampaignSceneBannerCatalog.applySceneTag(currentTitle, sceneKey)
+        return runCatching {
+            client.postgrest.from("sessions")
+                .update({
+                    set("title", nextTitle)
+                }) {
+                    filter { eq("id", sessionId) }
+                }
         }
     }
 

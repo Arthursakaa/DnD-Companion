@@ -137,7 +137,7 @@ fun AuthScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Hero Studio 2.5D · Tabletop Companion 5e (2024)",
+                                text = "Hero Sanctuary · Tabletop Companion 5e (2024)",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 textAlign = TextAlign.Center,

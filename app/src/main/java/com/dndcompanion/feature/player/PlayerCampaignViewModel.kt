@@ -24,6 +24,8 @@ import com.dndcompanion.core.data.rules.SrdSpecies
 import com.dndcompanion.core.data.rules.SrdSpell
 import com.dndcompanion.core.data.rules.SrdTrait
 import com.dndcompanion.core.model.CampaignCharacterState
+import com.dndcompanion.core.model.CampaignSceneBannerCache
+import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CampaignStatus
 import com.dndcompanion.core.model.CampaignSummary
 import com.dndcompanion.core.model.CharacterProfile
@@ -142,7 +144,14 @@ class PlayerCampaignViewModel(
                     _uiState.update { current ->
                         val shouldKeepLocalDraft = current.noteSaveStatus == NoteSaveStatus.UNSAVED ||
                             current.noteSaveStatus == NoteSaveStatus.FAILED
+                        val syncedSceneKey = CampaignSceneBannerCatalog.extractSceneKey(snap.activeSession?.title)
+                            ?: current.campaign.sceneBannerKey
+                            ?: CampaignSceneBannerCache.get(campaignId)
+                        if (syncedSceneKey != null) {
+                            CampaignSceneBannerCache.set(campaignId, syncedSceneKey)
+                        }
                         current.copy(
+                            campaign = current.campaign.copy(sceneBannerKey = syncedSceneKey),
                             isLoading = false,
                             errorMessage = null,
                             activeState = snap.activeState,

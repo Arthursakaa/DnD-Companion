@@ -4,7 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,50 +24,65 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.dndcompanion.R
 import com.dndcompanion.core.data.repository.PartyMemberRosterItem
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndRpgSectionHeader
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
 import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
+import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 
 /**
  * SCR-D01 — DM Control Center & Party Cockpit (Design v0.4).
  * Matches scr-d01-mobile.png: Session Control, Copyable Invite Code, Encounter Banner,
  * and Party Roster with >=48.dp [LV X], [HP], and [FX] action buttons.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DmControlTabContent(
     state: DmCampaignUiState,
     contentPadding: PaddingValues,
     onToggleSession: () -> Unit,
     onOpenSessions: () -> Unit,
+    onSelectSceneBanner: (String) -> Unit = {},
     onJumpToCombat: () -> Unit,
     onJumpToSettings: () -> Unit,
     onEditHp: (PartyMemberRosterItem) -> Unit,
@@ -76,6 +93,14 @@ fun DmControlTabContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    var showScenePicker by remember { mutableStateOf(false) }
+    val activeSceneBanner = remember(state.campaign.sceneBannerKey, state.campaign.name, state.campaign.id) {
+        CampaignSceneBannerCatalog.resolveBanner(
+            state.campaign.sceneBannerKey,
+            state.campaign.name,
+            state.campaign.id,
+        )
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 340.dp),
@@ -179,6 +204,106 @@ fun DmControlTabContent(
                                 .defaultMinSize(minHeight = DndDimens.minTouchTarget),
                         ) {
                             Text("Sessions (${state.sessions.size})")
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1B. DM Campaign Scene Banner Card (Syncs to Players' Home & TopBar so everyone remembers last location)
+        item(key = "dm_scene_banner_card", contentType = "scene_card", span = { GridItemSpan(maxLineSpan) }) {
+            val isDark = DndThemeTokens.isDark
+            val scrimBase = MaterialTheme.colorScheme.surfaceContainer
+            Surface(
+                onClick = { if (!state.isArchived) showScenePicker = true },
+                color = scrimBase,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                shadowElevation = 3.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(104.dp),
+                ) {
+                    Image(
+                        painter = painterResource(id = activeSceneBanner.drawableRes),
+                        contentDescription = activeSceneBanner.title,
+                        contentScale = ContentScale.Crop,
+                        alpha = if (isDark) 0.85f else 0.94f,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    0.0f to scrimBase.copy(alpha = if (isDark) 0.94f else 0.90f),
+                                    0.62f to scrimBase.copy(alpha = if (isDark) 0.68f else 0.56f),
+                                    1.0f to scrimBase.copy(alpha = 0.16f),
+                                ),
+                            ),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_gi_compass),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = "SESSION LOCATION BANNER",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.7.sp,
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Text(
+                                text = activeSceneBanner.title,
+                                style = DndTextStyles.titleBar,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "${activeSceneBanner.biomeTag} · Synced to all Players",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (!state.isArchived) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                            ) {
+                                Text(
+                                    text = "Change Scene",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -359,6 +484,126 @@ fun DmControlTabContent(
                     onEditEffects = { onEditEffects(hero) },
                     onGrantLoot = { onGrantLoot(hero) },
                 )
+            }
+        }
+    }
+
+    if (showScenePicker) {
+        ModalBottomSheet(
+            onDismissRequest = { showScenePicker = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DndRpgSectionHeader(
+                    title = "CHOOSE SESSION LOCATION",
+                    trailing = {
+                        Text(
+                            text = "${CampaignSceneBannerCatalog.all.size} Scenes",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                Text(
+                    text = "Set where the party is right now. Syncs to every Player's Guild Hall banner and campaign header.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(bottom = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(440.dp),
+                ) {
+                    items(
+                        items = CampaignSceneBannerCatalog.all,
+                        key = { it.key },
+                    ) { scene ->
+                        val isSelected = scene.key == activeSceneBanner.key
+                        Surface(
+                            onClick = {
+                                onSelectSceneBanner(scene.key)
+                                showScenePicker = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                            shadowElevation = if (isSelected) 4.dp else 1.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(106.dp),
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Image(
+                                    painter = painterResource(id = scene.drawableRes),
+                                    contentDescription = scene.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0.0f to Color.Transparent,
+                                                0.45f to Color(0xFF0E0D0C).copy(alpha = 0.28f),
+                                                1.0f to Color(0xFF0E0D0C).copy(alpha = 0.88f),
+                                            ),
+                                        ),
+                                )
+                                if (isSelected) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        shape = CircleShape,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(6.dp),
+                                    ) {
+                                        Text(
+                                            text = "Active",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            ),
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                                ) {
+                                    Text(
+                                        text = scene.title,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = Color(0xFFF5EFE6),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = scene.biomeTag,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                        color = Color(0xFFD6C4A4),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -11,6 +12,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +21,13 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -34,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -66,11 +75,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -483,7 +494,13 @@ fun OrnamentalDivider(
 data class DndNavDestination(
     val label: String,
     @DrawableRes val iconRes: Int,
-)
+    @DrawableRes val darkArtRes: Int? = null,
+    @DrawableRes val lightArtRes: Int? = null,
+    val hasAlertPip: Boolean = false,
+) {
+    @DrawableRes
+    fun resolvedArtRes(isDark: Boolean): Int? = if (isDark) darkArtRes else lightArtRes
+}
 
 /**
  * Bespoke Fantasy RPG Adaptive Navigation Scaffold:
@@ -546,60 +563,267 @@ private fun DndRpgBottomDock(
     onSelect: (Int) -> Unit,
 ) {
     val isDark = DndThemeTokens.isDark
-    val dockShape = RoundedCornerShape(22.dp)
-    val dockSurface = if (isDark) Color(0xFF1A1714) else Color(0xFFF6F0E4)
-    val goldBorder = Brush.horizontalGradient(
-        listOf(
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-        ),
-    )
+    val colorScheme = MaterialTheme.colorScheme
+    val barTopColor = if (isDark) colorScheme.surfaceContainer else colorScheme.surface
+    val barBotColor = if (isDark) colorScheme.surface else colorScheme.surfaceContainer
+    val subtleEdgeColor = colorScheme.outlineVariant.copy(alpha = if (isDark) 0.90f else 0.78f)
+    val grainRes = if (isDark) R.drawable.ui_texture_obsidian_grain else R.drawable.ui_texture_vellum_grain
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.TopCenter,
+            .background(Color.Transparent),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Surface(
-            shape = dockShape,
-            color = dockSurface,
-            border = BorderStroke(1.2.dp, goldBorder),
-            shadowElevation = 10.dp,
+        // 1. Textured Game Navigation Dock Surface (clean sculpted top bevel)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 5.dp),
+                .matchParentSize()
+                .background(Brush.verticalGradient(listOf(barTopColor, barBotColor))),
         ) {
-            Row(
+            Image(
+                painter = painterResource(id = grainRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = if (isDark) 0.14f else 0.18f,
+                modifier = Modifier.matchParentSize(),
+            )
+            // Top subtle metallic engraved border + inner highlight
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                destinations.forEachIndexed { idx, dest ->
-                    DndRpgNavItemTile(
-                        destination = dest,
-                        selected = idx == selectedIndex,
-                        onClick = { onSelect(idx) },
-                        modifier = Modifier.weight(1f),
+                    .height(1.2.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                subtleEdgeColor.copy(alpha = 0.45f),
+                                colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.42f),
+                                subtleEdgeColor.copy(alpha = 0.45f),
+                            ),
+                        ),
+                    ),
+            )
+        }
+
+        // 2. Raised Pedestal Pill Tabs + Subtle Vertical Filigree Dividers
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            destinations.forEachIndexed { idx, dest ->
+                DndRpgMedallionNavItem(
+                    destination = dest,
+                    selected = idx == selectedIndex,
+                    onClick = { onSelect(idx) },
+                    modifier = Modifier.weight(1f),
+                )
+                // Subtle vertical filigree separator between tabs
+                if (idx < destinations.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(34.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        colorScheme.outlineVariant.copy(alpha = 0.75f),
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            ),
                     )
                 }
             }
         }
+    }
+}
 
-        // Crown filigree diamond crest perched on the top center rim of the dock
-        Image(
-            painter = painterResource(id = R.drawable.ic_nav_diamond_crest),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
+@Composable
+private fun DndRpgMedallionNavItem(
+    destination: DndNavDestination,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val soundManager = LocalDndSoundManager.current
+    val interactionSource = remember { MutableInteractionSource() }
+
+    val popOffsetY by animateDpAsState(
+        targetValue = if (selected) (-2).dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "nav_offset",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.06f else 0.96f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "nav_scale",
+    )
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(220),
+        label = "nav_glow",
+    )
+
+    val isDark = DndThemeTokens.isDark
+    val colorScheme = MaterialTheme.colorScheme
+    val resolvedArt = destination.resolvedArtRes(isDark)
+    val activeAccent = colorScheme.primary
+    val inactiveTint = colorScheme.onSurfaceVariant
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) activeAccent else inactiveTint.copy(alpha = 0.85f),
+        label = "nav_label",
+    )
+    val pedestalBg by animateColorAsState(
+        targetValue = if (selected) {
+            if (isDark) colorScheme.surfaceContainerHigh else colorScheme.primaryContainer.copy(alpha = 0.58f)
+        } else {
+            Color.Transparent
+        },
+        label = "pedestal_bg",
+    )
+    val pedestalBorder by animateColorAsState(
+        targetValue = if (selected) {
+            activeAccent.copy(alpha = if (isDark) 0.62f else 0.52f)
+        } else {
+            Color.Transparent
+        },
+        label = "pedestal_border",
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .offset(y = popOffsetY)
+            .clip(RoundedCornerShape(14.dp))
+            .background(pedestalBg)
+            .drawWithContent {
+                drawContent()
+                if (selected) {
+                    val stroke = 1.dp.toPx()
+                    drawRoundRect(
+                        color = pedestalBorder,
+                        topLeft = Offset(stroke / 2f, stroke / 2f),
+                        size = Size(size.width - stroke, size.height - stroke),
+                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                        style = Stroke(width = stroke),
+                    )
+                }
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    if (!selected) soundManager?.play(DndSfx.UI_TAB)
+                    onClick()
+                },
+            ),
+    ) {
+        Column(
             modifier = Modifier
-                .width(52.dp)
-                .height(12.dp),
-        )
+                .defaultMinSize(minHeight = 56.dp)
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val iconBoxSize = 38.dp
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(iconBoxSize)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            ) {
+                // Soft restrained spotlight behind active icon
+                if (glowAlpha > 0.01f) {
+                    Canvas(modifier = Modifier.size(iconBoxSize + 14.dp)) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    activeAccent.copy(alpha = (if (isDark) 0.28f else 0.18f) * glowAlpha),
+                                    Color.Transparent,
+                                ),
+                                center = center,
+                                radius = size.minDimension / 2f,
+                            ),
+                        )
+                    }
+                }
+
+                if (resolvedArt != null) {
+                    Image(
+                        painter = painterResource(id = resolvedArt),
+                        contentDescription = destination.label,
+                        contentScale = ContentScale.Fit,
+                        alpha = if (selected) 1f else 0.72f,
+                        modifier = Modifier.size(34.dp),
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(id = destination.iconRes),
+                        contentDescription = destination.label,
+                        tint = if (selected) activeAccent else inactiveTint,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+
+                if (destination.hasAlertPip) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 3.dp, y = (-1).dp)
+                            .size(15.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFDC3A3A))
+                            .drawWithContent {
+                                drawContent()
+                                drawCircle(
+                                    color = Color(0xFFFFF4DC),
+                                    style = Stroke(width = 1.2.dp.toPx()),
+                                )
+                            },
+                    ) {
+                        Text(
+                            text = "!",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                lineHeight = 9.sp,
+                            ),
+                            color = Color.White,
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Text(
+                text = destination.label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = if (selected) 10.5.sp else 9.5.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    letterSpacing = 0.3.sp,
+                ),
+                color = labelColor,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -738,12 +962,23 @@ private fun DndRpgNavItemTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                painter = painterResource(id = destination.iconRes),
-                contentDescription = destination.label,
-                tint = contentColor,
-                modifier = Modifier.size(21.dp),
-            )
+            val railArt = destination.resolvedArtRes(DndThemeTokens.isDark)
+            if (railArt != null) {
+                Image(
+                    painter = painterResource(id = railArt),
+                    contentDescription = destination.label,
+                    contentScale = ContentScale.Fit,
+                    alpha = if (selected) 1f else 0.82f,
+                    modifier = Modifier.size(30.dp),
+                )
+            } else {
+                Icon(
+                    painter = painterResource(id = destination.iconRes),
+                    contentDescription = destination.label,
+                    tint = contentColor,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = destination.label.uppercase(),
@@ -1103,16 +1338,6 @@ fun DndRpgTabStrip(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (selected) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Box(
-                                modifier = Modifier
-                                    .width(14.dp)
-                                    .height(2.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary),
-                            )
-                        }
                     }
                 }
             }
@@ -1233,5 +1458,223 @@ fun DndGameFrameCard(
                 },
             content = content,
         )
+    }
+}
+
+/**
+ * TIER 1 — Primary Fantasy Panel (Champion Showcase & Featured Campaign Cards).
+ * Combines subtle Obsidian/Vellum grain texture with a TRUE Android 9-Patch
+ * antique brass & emerald filigree frame (ui_frame_primary_rpg.9.png) so the
+ * four corner ornaments never distort at any aspect ratio.
+ */
+@Composable
+fun DndPrimaryFantasyPanel(
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val isDark = DndThemeTokens.isDark
+    val context = LocalContext.current
+    val ninePatchFrame = remember(context) {
+        ContextCompat.getDrawable(context, R.drawable.ui_frame_primary_rpg)?.mutate()
+    }
+    val grainRes = if (isDark) R.drawable.ui_texture_obsidian_grain else R.drawable.ui_texture_vellum_grain
+    val innerShape = RoundedCornerShape(12.dp)
+
+    Box(
+        modifier = modifier
+            .drawWithContent {
+                drawContent()
+                ninePatchFrame?.let { d ->
+                    drawIntoCanvas { canvas ->
+                        d.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+                        d.draw(canvas.nativeCanvas)
+                    }
+                }
+            },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp)
+                .clip(innerShape)
+                .background(containerColor),
+        ) {
+            Image(
+                painter = painterResource(id = grainRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = if (isDark) 0.14f else 0.22f,
+                modifier = Modifier.matchParentSize(),
+            )
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                content()
+            }
+        }
+    }
+}
+
+/**
+ * TIER 2 — Secondary Fantasy Panel (Role Action Cards: Host Table & Join via Code).
+ * Clean, understated metallic brass/bronze bevel with subtle inner highlight and
+ * tactile press feedback — intentionally NO heavy corner ornaments to preserve
+ * visual hierarchy beneath Primary Panels.
+ */
+@Composable
+fun DndSecondaryFantasyPanel(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val isDark = DndThemeTokens.isDark
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.975f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh,
+        ),
+        label = "secondary_panel_scale",
+    )
+    val shape = RoundedCornerShape(16.dp)
+    val borderBrush = Brush.verticalGradient(
+        listOf(
+            accentColor.copy(alpha = if (isDark) 0.72f else 0.58f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
+            accentColor.copy(alpha = if (isDark) 0.38f else 0.32f),
+        ),
+    )
+
+    Surface(
+        shape = shape,
+        color = containerColor,
+        tonalElevation = if (isDark) 2.dp else 1.dp,
+        shadowElevation = if (pressed) 1.dp else 4.dp,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithContent {
+                    drawContent()
+                    val stroke = 1.25.dp.toPx()
+                    val radius = 16.dp.toPx()
+                    drawRoundRect(
+                        brush = borderBrush,
+                        topLeft = Offset(stroke / 2f, stroke / 2f),
+                        size = Size(size.width - stroke, size.height - stroke),
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(width = stroke),
+                    )
+                },
+            content = content,
+        )
+    }
+}
+
+/**
+ * Hand-Painted RPG Title Ribbon Banner (ui_ribbon_badge_rpg) for Champion Showcase header.
+ */
+@Composable
+fun DndRpgTitleRibbon(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.height(34.dp),
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ui_ribbon_badge_rpg),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.matchParentSize(),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.1.sp,
+                fontSize = 10.sp,
+            ),
+            color = Color(0xFFF5DC9B),
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/**
+ * Fantasy RPG Section Header with diamond emblem, crisp section label,
+ * trailing fading hairline rule, and optional compact trailing action.
+ * Establishes unmistakable visual separation between distinct dashboard zones.
+ */
+@Composable
+fun DndRpgSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val ruleColor = MaterialTheme.colorScheme.outlineVariant
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Canvas(modifier = Modifier.size(9.dp)) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val r = size.minDimension / 2f
+            val star = Path().apply {
+                moveTo(cx, cy - r)
+                lineTo(cx + r * 0.34f, cy - r * 0.34f)
+                lineTo(cx + r, cy)
+                lineTo(cx + r * 0.34f, cy + r * 0.34f)
+                lineTo(cx, cy + r)
+                lineTo(cx - r * 0.34f, cy + r * 0.34f)
+                lineTo(cx - r, cy)
+                lineTo(cx - r * 0.34f, cy - r * 0.34f)
+                close()
+            }
+            drawPath(path = star, color = primary)
+        }
+        Text(
+            text = title,
+            style = DndTextStyles.sectionHeader,
+            color = primary,
+            maxLines = 1,
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            primary.copy(alpha = 0.48f),
+                            ruleColor.copy(alpha = 0.45f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+        if (trailing != null) {
+            trailing()
+        }
     }
 }

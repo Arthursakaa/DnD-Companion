@@ -1916,50 +1916,435 @@
     planes[key] = mesh;
   }
 
-  // Arcane Pedestal Ring
+  // ==================== 3-POINT AAA STAGE LIGHTING (threejs-aaa-graphics-builder) ====================
+  const ambLight = new THREE.AmbientLight(0xd8d4e6, 0.72);
+  scene.add(ambLight);
+  const keyLight = new THREE.DirectionalLight(0xffe6b8, 1.35);
+  keyLight.position.set(2.4, 4.2, 3.5);
+  scene.add(keyLight);
+  const rimLight = new THREE.PointLight(0xd4a853, 1.8, 9.0);
+  rimLight.position.set(-2.2, 1.4, -1.8);
+  scene.add(rimLight);
+  const pedGlowLight = new THREE.PointLight(0xd4a853, 1.4, 5.0);
+  pedGlowLight.position.set(0, -1.05, 0.6);
+  scene.add(pedGlowLight);
+
+  // ==================== PROCEDURAL TEXTURES (Stone Plinth, Arcane Sigil, God-Ray, Soft Spark) ====================
+  function makeStoneTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#252936';
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 900; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256, r = 1 + Math.random() * 4;
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.09)';
+      g.fillRect(x, y, r, r);
+    }
+    g.strokeStyle = 'rgba(212,168,83,0.16)';
+    g.lineWidth = 2;
+    g.strokeRect(6, 6, 244, 244);
+    const tx = new THREE.CanvasTexture(c);
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    return tx;
+  }
+
+  function makeSigilTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    const cx = 256, cy = 256;
+    // Soft radial core
+    const rad = g.createRadialGradient(cx, cy, 12, cx, cy, 244);
+    rad.addColorStop(0, 'rgba(255,255,255,0.22)');
+    rad.addColorStop(0.55, 'rgba(255,255,255,0.06)');
+    rad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rad;
+    g.fillRect(0, 0, 512, 512);
+
+    g.strokeStyle = 'rgba(255,255,255,0.92)';
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(cx, cy, 224, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, 198, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, 132, 0, Math.PI * 2); g.stroke();
+
+    // 8-point arcane compass star
+    g.lineWidth = 2.6;
+    for (let s = 0; s < 2; s++) {
+      g.beginPath();
+      for (let i = 0; i <= 4; i++) {
+        const a = (i * Math.PI) / 2 + (s * Math.PI) / 4;
+        const px = cx + Math.cos(a) * 196;
+        const py = cy + Math.sin(a) * 196;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.stroke();
+    }
+    // 24 runic tick notches
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI * 2) / 24;
+      const r1 = (i % 3 === 0) ? 198 : 208;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      g.lineTo(cx + Math.cos(a) * 224, cy + Math.sin(a) * 224);
+      g.stroke();
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeBeamTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 256;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, 'rgba(255,255,255,0.0)');
+    gr.addColorStop(0.25, 'rgba(255,255,255,0.12)');
+    gr.addColorStop(0.85, 'rgba(255,255,255,0.04)');
+    gr.addColorStop(1, 'rgba(255,255,255,0.0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 256);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeSparkTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.65)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }
+
+  const stoneTex = makeStoneTexture();
+  const sigilTex = makeSigilTexture();
+  const beamTex  = makeBeamTexture();
+  const sparkTex = makeSparkTexture();
+
+  // ==================== AUTHORED 3D MULTI-TIER RUNE PEDESTAL ====================
   const pedGroup = new THREE.Group();
-  pedGroup.position.set(0, -1.36, -0.05);
+  pedGroup.position.set(0, -1.42, -0.05);
   scene.add(pedGroup);
 
-  const pedDisc = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.12, 1.24, 0.10, 48),
-    new THREE.MeshBasicMaterial({ color: 0x222630, transparent: true, opacity: 0.88 })
-  );
+  const stoneMat = new THREE.MeshStandardMaterial({
+    color: 0x262b38,
+    map: stoneTex,
+    roughness: 0.72,
+    metalness: 0.22,
+  });
+  const trimMetalMat = new THREE.MeshStandardMaterial({
+    color: 0xd4a853,
+    emissive: 0x5c4212,
+    emissiveIntensity: 0.45,
+    roughness: 0.32,
+    metalness: 0.82,
+  });
+
+  // Tier 1 (wide octagonal base)
+  const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(1.36, 1.50, 0.14, 8), stoneMat);
+  pedBase.position.y = -0.09;
+  pedGroup.add(pedBase);
+
+  // Tier 2 (beveled inner plinth)
+  const pedDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.10, 1.24, 0.12, 8), stoneMat);
+  pedDisc.position.y = 0.03;
   pedGroup.add(pedDisc);
 
-  const pedRingMat = new THREE.MeshBasicMaterial({ color: 0xd4a853, transparent: true, opacity: 0.9 });
-  const pedRing = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.028, 12, 64), pedRingMat);
+  // Glowing Metallic Rim Torus
+  const pedRingMat = trimMetalMat;
+  const pedRing = new THREE.Mesh(new THREE.TorusGeometry(1.13, 0.026, 10, 48), pedRingMat);
   pedRing.rotation.x = Math.PI / 2;
-  pedRing.position.y = 0.05;
+  pedRing.position.y = 0.09;
   pedGroup.add(pedRing);
 
-  // Floating Ambient Embers / Arcane Motes
-  const pCount = 28;
+  // Rotating Engraved Arcane Sigil Disc flush above pedestal
+  const sigilMat = new THREE.MeshBasicMaterial({
+    map: sigilTex,
+    color: 0xd4a853,
+    transparent: true,
+    opacity: 0.58,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const sigilMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 2.38), sigilMat);
+  sigilMesh.rotation.x = -Math.PI / 2;
+  sigilMesh.position.y = 0.105;
+  pedGroup.add(sigilMesh);
+
+  // Grounded Contact Shadow directly under hero boots
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = 128; shadowCanvas.height = 128;
+  const sctx = shadowCanvas.getContext('2d');
+  const sgr = sctx.createRadialGradient(64, 64, 8, 64, 64, 58);
+  sgr.addColorStop(0, 'rgba(0,0,0,0.62)');
+  sgr.addColorStop(1, 'rgba(0,0,0,0.0)');
+  sctx.fillStyle = sgr; sctx.fillRect(0, 0, 128, 128);
+  const contactShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.45, 0.55),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false })
+  );
+  contactShadow.rotation.x = -Math.PI / 2;
+  contactShadow.position.y = 0.10;
+  pedGroup.add(contactShadow);
+
+  // 4 Orbiting Faceted Runestone Crystals around pedestal
+  const crystalGroup = new THREE.Group();
+  pedGroup.add(crystalGroup);
+  const crystalMat = new THREE.MeshStandardMaterial({
+    color: 0xd7b46a,
+    emissive: 0xd7b46a,
+    emissiveIntensity: 0.65,
+    roughness: 0.18,
+    metalness: 0.35,
+  });
+  const crystals = [];
+  const crystalGeo = new THREE.OctahedronGeometry(0.068, 0);
+  for (let i = 0; i < 4; i++) {
+    const cMesh = new THREE.Mesh(crystalGeo, crystalMat);
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    cMesh.position.set(Math.cos(a) * 1.24, 0.24, Math.sin(a) * 1.24);
+    cMesh.scale.set(0.72, 1.45, 0.72);
+    crystalGroup.add(cMesh);
+    crystals.push({ mesh: cMesh, baseAngle: a });
+  }
+
+  // Volumetric Overhead God-Ray Spotlight Cone
+  const beamMat = new THREE.MeshBasicMaterial({
+    map: beamTex,
+    color: 0xd7b46a,
+    transparent: true,
+    opacity: 0.26,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const godRayCone = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 1.52, 3.6, 20, 1, true), beamMat);
+  godRayCone.position.set(0, 0.35, -0.55);
+  scene.add(godRayCone);
+
+  // Floating Ambient Embers / Arcane Motes (glowing soft sprites)
+  const pCount = 34;
   const pPos = new Float32Array(pCount * 3);
   const pSpeed = new Float32Array(pCount);
+  const pDrift = new Float32Array(pCount);
   for (let i = 0; i < pCount; i++) {
-    pPos[i * 3] = (Math.random() - 0.5) * 3.4;
-    pPos[i * 3 + 1] = (Math.random() - 0.5) * 3.2;
-    pPos[i * 3 + 2] = (Math.random() - 0.5) * 1.4 - 0.3;
-    pSpeed[i] = 0.002 + Math.random() * 0.004;
+    pPos[i * 3] = (Math.random() - 0.5) * 3.2;
+    pPos[i * 3 + 1] = (Math.random() - 0.5) * 3.1;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 1.5 - 0.2;
+    pSpeed[i] = 0.0025 + Math.random() * 0.005;
+    pDrift[i] = Math.random() * Math.PI * 2;
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  const pMat = new THREE.PointsMaterial({ color: 0xd7b46a, size: 0.055, transparent: true, opacity: 0.65 });
+  const pMat = new THREE.PointsMaterial({
+    color: 0xd7b46a,
+    map: sparkTex,
+    size: 0.14,
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
   const particles = new THREE.Points(pGeo, pMat);
   scene.add(particles);
 
-  // Drag-to-tilt 2.5D parallax
-  let dragging = false, lastX = 0, lastY = 0;
+  // ==================== ZERO-ALLOCATION REACTIVE AAA VFX SYSTEM (threejs-aaa-vfx-builder) ====================
+  // Pre-allocated burst shards (used for Fire flames, Frost diamonds, Nature leaves, Arcane motes)
+  const vfxRoot = new THREE.Group();
+  scene.add(vfxRoot);
+
+  const SHARD_COUNT = 22;
+  const shardGeo = new THREE.OctahedronGeometry(0.085, 0);
+  const shardMat = new THREE.MeshBasicMaterial({
+    color: 0xffaa44,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const shards = [];
+  for (let i = 0; i < SHARD_COUNT; i++) {
+    const sm = new THREE.Mesh(shardGeo, shardMat);
+    sm.visible = false;
+    vfxRoot.add(sm);
+    shards.push({ mesh: sm, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, sx: 1, sy: 1 });
+  }
+
+  // Diagonal Crescent Blade-Slash Arc (Steel / Martial VFX topology)
+  const slashMat = new THREE.MeshBasicMaterial({
+    color: 0xe6f2ff,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const slashArc = new THREE.Mesh(new THREE.RingGeometry(0.82, 1.18, 28, 1, -0.4, 2.2), slashMat);
+  slashArc.position.set(0, -0.05, 0.34);
+  slashArc.visible = false;
+  vfxRoot.add(slashArc);
+
+  // Sculpted Radiant Light Pillars (Holy / Paladin / Cleric / High Elf topology)
+  const pillarMat = new THREE.MeshBasicMaterial({
+    map: beamTex,
+    color: 0xffe07a,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const pillars = [];
+  for (let i = 0; i < 3; i++) {
+    const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.10 + i * 0.08, 0.14 + i * 0.10, 3.4, 12, 1, true), pillarMat);
+    pm.position.set((i - 1) * 0.45, 0.15, 0.22 - i * 0.05);
+    pm.visible = false;
+    vfxRoot.add(pm);
+    pillars.push(pm);
+  }
+
+  // Stepped Fractal Lightning Bolts (Storm / Lightning topology - dynamic vertex buffer)
+  const BOLT_SEGS = 18;
+  const boltPos = new Float32Array(BOLT_SEGS * 2 * 3);
+  const boltGeo = new THREE.BufferGeometry();
+  boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPos, 3));
+  const boltMat = new THREE.LineBasicMaterial({
+    color: 0x99d6ff,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+  });
+  const lightningMesh = new THREE.LineSegments(boltGeo, boltMat);
+  lightningMesh.visible = false;
+  vfxRoot.add(lightningMesh);
+
+  // Expanding Floor Shockwave Ring (Impact Climax beat)
+  const shockMat = new THREE.MeshBasicMaterial({
+    color: 0xd4a853,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.04, 36), shockMat);
+  shockRing.rotation.x = -Math.PI / 2;
+  shockRing.position.set(0, -1.30, 0);
+  shockRing.visible = false;
+  vfxRoot.add(shockRing);
+
+  const VFX_THEMES = {
+    fire:   { color: 0xff6b2b, accent: 0xffd166 },
+    frost:  { color: 0x70e4ff, accent: 0xd8f8ff },
+    storm:  { color: 0xa67bff, accent: 0x6ce5ff },
+    arcane: { color: 0x9b6bff, accent: 0x48e5b8 },
+    holy:   { color: 0xffd966, accent: 0xfff6d1 },
+    nature: { color: 0x4cd97b, accent: 0xb6f58c },
+    steel:  { color: 0xdbe8f5, accent: 0xd4a853 },
+  };
+
+  function resolveVfxFamily() {
+    const sub = (state.subspecies || '').toLowerCase();
+    const cls = (state.className || '').toLowerCase();
+    const wep = (state.weaponId || '').toLowerCase();
+    if (wep === 'fire_magic' || sub.includes('fire') || sub.includes('red') || sub.includes('gold') || sub.includes('brass') || sub.includes('infernal')) return 'fire';
+    if (sub.includes('frost') || sub.includes('white') || sub.includes('silver')) return 'frost';
+    if (sub.includes('storm') || sub.includes('blue') || sub.includes('bronze')) return 'storm';
+    if (cls === 'paladin' || cls === 'cleric' || sub.includes('high') || state.cosmeticAccessory === 'halo') return 'holy';
+    if (cls === 'druid' || cls === 'ranger' || sub.includes('wood') || sub.includes('forest') || sub.includes('green')) return 'nature';
+    if (cls === 'wizard' || cls === 'warlock' || cls === 'sorcerer' || sub.includes('drow') || sub.includes('chthonic') || sub.includes('abyssal')) return 'arcane';
+    if (cls === 'barbarian') return 'fire';
+    return 'steel';
+  }
+
+  let vfxActive = false;
+  let vfxAge = 0;
+  let vfxDur = 0.78;
+  let vfxFamily = 'steel';
+  let flourishAge = -1;
+
+  function triggerThematicBurst(familyOverride) {
+    vfxFamily = familyOverride || resolveVfxFamily();
+    const pal = VFX_THEMES[vfxFamily] || VFX_THEMES.steel;
+    vfxActive = true;
+    vfxAge = 0;
+    flourishAge = 0;
+
+    shardMat.color.setHex(pal.color);
+    shockMat.color.setHex(pal.accent);
+    slashMat.color.setHex(pal.accent);
+    pillarMat.color.setHex(pal.color);
+    boltMat.color.setHex(pal.accent);
+
+    // Seed shard trajectories parametrically
+    for (let i = 0; i < SHARD_COUNT; i++) {
+      const s = shards[i];
+      const ang = (i / SHARD_COUNT) * Math.PI * 2 + Math.random() * 0.3;
+      const spd = 1.1 + Math.random() * 1.4;
+      s.mesh.position.set(Math.cos(ang) * 0.25, -0.5 + Math.random() * 0.6, Math.sin(ang) * 0.25);
+      s.vx = Math.cos(ang) * spd;
+      s.vy = (vfxFamily === 'fire' || vfxFamily === 'arcane' || vfxFamily === 'nature') ? (1.8 + Math.random() * 1.8) : (0.6 + Math.random() * 1.4);
+      s.vz = Math.sin(ang) * spd * 0.5;
+      s.rx = (Math.random() - 0.5) * 9;
+      s.ry = (Math.random() - 0.5) * 9;
+      s.sx = vfxFamily === 'frost' ? 0.55 : (vfxFamily === 'nature' ? 1.3 : 0.75);
+      s.sy = vfxFamily === 'fire' || vfxFamily === 'frost' ? 2.1 : 0.9;
+      s.mesh.visible = true;
+    }
+
+    // Seed stepped fractal lightning segments if storm
+    lightningMesh.visible = (vfxFamily === 'storm');
+    if (vfxFamily === 'storm') {
+      const arr = boltGeo.attributes.position.array;
+      for (let b = 0; b < 3; b++) {
+        let bx = (b - 1) * 0.75, by = -1.25, bz = 0.28;
+        for (let k = 0; k < 6; k++) {
+          const idx = (b * 6 + k) * 6;
+          arr[idx] = bx; arr[idx + 1] = by; arr[idx + 2] = bz;
+          bx += (Math.random() - 0.5) * 0.45;
+          by += 0.42;
+          arr[idx + 3] = bx; arr[idx + 4] = by; arr[idx + 5] = bz;
+        }
+      }
+      boltGeo.attributes.position.needsUpdate = true;
+    }
+
+    slashArc.visible = false;
+    for (let i = 0; i < pillars.length; i++) {
+      pillars[i].visible = (vfxFamily === 'holy' || vfxFamily === 'arcane');
+    }
+    shockRing.visible = true;
+  }
+
+  // Drag-to-tilt 2.5D parallax + Tap-to-Flourish!
+  let dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0, downTime = 0;
   let targetRotY = 0, targetRotX = 0;
-  canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    lastX = downX = e.clientX;
+    lastY = downY = e.clientY;
+    downTime = performance.now();
+  });
   window.addEventListener('pointermove', e => {
     if (!dragging) return;
-    targetRotY = Math.max(-0.42, Math.min(0.42, targetRotY + (e.clientX - lastX) * 0.006));
-    targetRotX = Math.max(-0.18, Math.min(0.18, targetRotX + (e.clientY - lastY) * 0.004));
+    targetRotY = Math.max(-0.46, Math.min(0.46, targetRotY + (e.clientX - lastX) * 0.0065));
+    targetRotX = Math.max(-0.20, Math.min(0.20, targetRotX + (e.clientY - lastY) * 0.0042));
     lastX = e.clientX; lastY = e.clientY;
   });
-  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointerup', e => {
+    if (dragging) {
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      const dtMs = performance.now() - downTime;
+      if (dist < 12 && dtMs < 280) {
+        triggerThematicBurst();
+      }
+    }
+    dragging = false;
+  });
 
   function resize() {
     const w = window.innerWidth || 360;
@@ -1971,43 +2356,87 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // Effect state (hit shake / heal glow)
+  // Effect state (hit shake / heal glow / flourish)
   let shakeTimer = 0;
   window.triggerHeroEffect = function(type) {
-    if (type === 'hit') shakeTimer = 0.35;
-    if (type === 'heal') pMat.color.setHex(0x52e098);
-    setTimeout(() => updateThemeColors(), 650);
+    if (type === 'hit') {
+      shakeTimer = 0.35;
+      triggerThematicBurst('fire');
+    } else if (type === 'heal') {
+      triggerThematicBurst('nature');
+    } else {
+      triggerThematicBurst();
+    }
+  };
+
+  const CLASS_MOODS = {
+    fighter:   { rim: 0xe6b85c, beam: 0xd4a853, crystal: 0xdbe8f5 },
+    barbarian: { rim: 0xff6b35, beam: 0xd94826, crystal: 0xff9a52 },
+    paladin:   { rim: 0xffe07a, beam: 0xf4c44e, crystal: 0xfff3b0 },
+    cleric:    { rim: 0xf5dc9b, beam: 0xe8c166, crystal: 0xfff6d1 },
+    wizard:    { rim: 0x5ca8ff, beam: 0x3b78d8, crystal: 0x8fd3ff },
+    warlock:   { rim: 0xa76dff, beam: 0x6c3ec7, crystal: 0x5ce0a8 },
+    sorcerer:  { rim: 0xe05cff, beam: 0xa93bd4, crystal: 0xff9ef0 },
+    druid:     { rim: 0x4cd97b, beam: 0x2f9e5a, crystal: 0xa6f48c },
+    ranger:    { rim: 0x58c98e, beam: 0x2e8558, crystal: 0x9ce3a0 },
+    rogue:     { rim: 0x4db6ac, beam: 0x2b7a78, crystal: 0x80cbc4 },
+    bard:      { rim: 0xf28b82, beam: 0xd46a6a, crystal: 0xffd180 },
+    monk:      { rim: 0xffb74d, beam: 0xd98a2b, crystal: 0xffe082 },
   };
 
   function updateThemeColors() {
     const lin = resolveLineage(state.species, state.subspecies);
-    if (lin.auraColor) {
-      pedRingMat.color.set(lin.auraColor);
-      pMat.color.set(lin.auraColor);
-    } else {
-      pedRingMat.color.setHex(state.isDark ? 0xd4a853 : 0x8b6914);
-      pMat.color.setHex(state.isDark ? 0xd7b46a : 0x2b7a5b);
-    }
-    pedDisc.material.color.setHex(state.isDark ? 0x1e212b : 0xd8cdb8);
+    const clsKey = (state.className || 'fighter').toLowerCase().trim();
+    const mood = CLASS_MOODS[clsKey] || CLASS_MOODS.fighter;
+    const accentHex = lin.auraColor ? new THREE.Color(lin.auraColor) : new THREE.Color(state.isDark ? mood.beam : 0x8b6914);
+    const rimHex = lin.auraColor ? new THREE.Color(lin.auraColor) : new THREE.Color(mood.rim);
+    const crystalHex = lin.auraColor ? new THREE.Color(lin.auraColor) : new THREE.Color(mood.crystal);
+
+    trimMetalMat.color.copy(accentHex);
+    trimMetalMat.emissive.copy(accentHex).multiplyScalar(0.45);
+    sigilMat.color.copy(accentHex);
+    crystalMat.color.copy(crystalHex);
+    crystalMat.emissive.copy(crystalHex);
+    beamMat.color.copy(accentHex);
+    beamMat.opacity = state.isDark ? 0.25 : 0.14;
+    rimLight.color.copy(rimHex);
+    rimLight.intensity = state.isDark ? 2.05 : 1.45;
+    pedGlowLight.color.copy(accentHex);
+    pMat.color.copy(crystalHex);
+    stoneMat.color.setHex(state.isDark ? 0x262b38 : 0xd6cab4);
+    ambLight.intensity = state.isDark ? 0.72 : 1.05;
   }
 
+  let hasInitAppearance = false;
   window.updateHeroAppearance = function(jsonStr) {
     try {
       const next = JSON.parse(jsonStr);
+      const changedSignature = hasInitAppearance && (
+        next.className !== state.className ||
+        next.weaponId !== state.weaponId ||
+        next.species !== state.species ||
+        next.subspecies !== state.subspecies ||
+        next.cosmeticAccessory !== state.cosmeticAccessory
+      );
       state = Object.assign({}, state, next);
+      hasInitAppearance = true;
       updateThemeColors();
       redrawAllLayers();
+      if (changedSignature) {
+        triggerThematicBurst();
+      }
     } catch (err) {
       console.error('updateHeroAppearance failed', err);
     }
   };
 
-  // Animation loop (breathing, auto-zoom, blinking, embers)
+  // Animation loop (breathing, 3D rune rotation, crystals, reactive 5-beat VFX, head-anchored zoom)
   let t = 0;
   let nextBlink = 2.4;
   function animate() {
     requestAnimationFrame(animate);
-    t += 0.016;
+    const dt = 0.016;
+    t += dt;
 
     // Auto-blink every 3-5s
     if (t > nextBlink && blinkState === 0) {
@@ -2022,35 +2451,134 @@
       nextBlink = t + 3.2 + Math.random() * 2.4;
     }
 
-    // Dynamic Head-Anchored Camera Zoom (frames Dwarf, Halfling, Gnome, Elf, Goliath perfectly!)
+    // Rotate engraved rune sigil & bob orbiting crystals
+    sigilMesh.rotation.z = t * 0.32;
+    crystalGroup.rotation.y = -t * 0.45;
+    for (let i = 0; i < crystals.length; i++) {
+      const c = crystals[i];
+      c.mesh.position.y = 0.24 + Math.sin(t * 2.4 + i * 1.57) * 0.06;
+      c.mesh.rotation.y = t * 1.8 + i;
+    }
+
+    // Dynamic Head-Anchored Camera Zoom (full / face / weapon framing across all species heights)
     const mCam = computeMetrics();
     const headWorldY = (0.5 - mCam.headY / CH) * planeH;
-    const desiredZ = state.zoomMode === 'face' ? 2.55 : 5.15;
-    const desiredY = state.zoomMode === 'face' ? (headWorldY - 0.10) : 0.02;
+    const desiredZ = state.zoomMode === 'face' ? 2.55 : (state.zoomMode === 'weapon' ? 3.65 : 5.15);
+    const desiredY = state.zoomMode === 'face'
+      ? (headWorldY - 0.10)
+      : (state.zoomMode === 'weapon' ? (headWorldY - 0.56) : 0.02);
+    const desiredX = state.zoomMode === 'weapon' ? 0.16 : 0.0;
     camera.position.z += (desiredZ - camera.position.z) * 0.14;
     camera.position.y += (desiredY - camera.position.y) * 0.14;
+    camera.position.x += (desiredX - camera.position.x) * 0.14;
 
-    // Gentle breathing + spring return on tilt
+    // Gentle breathing + Tap-to-Flourish 5-beat anticipation dip & heroic hop!
+    let flourishY = 0;
+    let flourishScale = 1.0;
+    if (flourishAge >= 0) {
+      flourishAge += dt;
+      if (flourishAge < 0.08) {
+        // Beat 1: Anticipation crouch
+        const p = flourishAge / 0.08;
+        flourishY = -0.06 * p;
+        flourishScale = 1.0 - 0.04 * p;
+      } else if (flourishAge < 0.34) {
+        // Beat 3: Climax spring hop
+        const p = (flourishAge - 0.08) / 0.26;
+        flourishY = Math.sin(p * Math.PI) * 0.16;
+        flourishScale = 1.0 + Math.sin(p * Math.PI) * 0.06;
+      } else {
+        flourishAge = -1;
+      }
+    }
+
     if (!dragging) {
       targetRotY *= 0.94;
       targetRotX *= 0.94;
     }
     heroGroup.rotation.y += (targetRotY - heroGroup.rotation.y) * 0.12;
     heroGroup.rotation.x += (targetRotX - heroGroup.rotation.x) * 0.12;
-    heroGroup.position.y = Math.sin(t * 2.1) * 0.028;
+    heroGroup.position.y = Math.sin(t * 2.1) * 0.026 + flourishY;
+    heroGroup.scale.set(flourishScale, flourishScale, 1);
+
+    // Update 5-Beat Reactive VFX Burst
+    if (vfxActive) {
+      vfxAge += dt;
+      const u = Math.min(1, vfxAge / vfxDur);
+      const easeOut = 1 - Math.pow(1 - u, 3);
+      const fade = u < 0.14 ? (u / 0.14) : Math.max(0, 1 - (u - 0.14) / 0.86);
+
+      // Pedestal under-glow surge
+      pedGlowLight.intensity = 1.4 + fade * 2.6;
+      sigilMat.opacity = 0.58 + fade * 0.42;
+
+      // Shockwave ring expansion
+      const ringScale = 0.55 + easeOut * 1.55;
+      shockRing.scale.set(ringScale, ringScale, 1);
+      shockMat.opacity = fade * 0.85;
+
+      // Burst shards motion
+      shardMat.opacity = fade * 0.92;
+      for (let i = 0; i < SHARD_COUNT; i++) {
+        const s = shards[i];
+        s.mesh.position.x += s.vx * dt;
+        s.mesh.position.y += s.vy * dt;
+        s.mesh.position.z += s.vz * dt;
+        s.vy -= 1.6 * dt;
+        s.mesh.rotation.x += s.rx * dt;
+        s.mesh.rotation.y += s.ry * dt;
+        const sc = Math.max(0.01, (1 - u * 0.85));
+        s.mesh.scale.set(s.sx * sc, s.sy * sc, sc);
+      }
+
+      // Crescent slash sweep
+      if (slashArc.visible) {
+        slashArc.rotation.z = -1.35 + easeOut * 2.9;
+        slashMat.opacity = u < 0.55 ? (fade * 0.92) : 0;
+      }
+
+      // Radiant pillars
+      if (pillars[0].visible) {
+        pillarMat.opacity = fade * 0.55;
+        for (let i = 0; i < pillars.length; i++) {
+          const ps = 0.6 + easeOut * 0.8;
+          pillars[i].scale.set(ps, 1, ps);
+        }
+      }
+
+      // Stepped fractal lightning flicker
+      if (lightningMesh.visible) {
+        boltMat.opacity = (u < 0.48 && Math.floor(vfxAge * 30) % 2 === 0) ? 0.95 : 0;
+      }
+
+      if (vfxAge >= vfxDur) {
+        vfxActive = false;
+        pedGlowLight.intensity = 1.4;
+        sigilMat.opacity = 0.58;
+        shockRing.visible = false;
+        slashArc.visible = false;
+        lightningMesh.visible = false;
+        for (let i = 0; i < pillars.length; i++) pillars[i].visible = false;
+        for (let i = 0; i < SHARD_COUNT; i++) shards[i].mesh.visible = false;
+      }
+    }
 
     if (shakeTimer > 0) {
-      shakeTimer -= 0.016;
+      shakeTimer -= dt;
       heroGroup.position.x = (Math.random() - 0.5) * 0.14;
     } else {
       heroGroup.position.x = 0;
     }
 
-    // Float embers upward
+    // Float embers gently upward with subtle swirl
     const arr = pGeo.attributes.position.array;
     for (let i = 0; i < pCount; i++) {
       arr[i * 3 + 1] += pSpeed[i];
-      if (arr[i * 3 + 1] > 1.7) arr[i * 3 + 1] = -1.5;
+      arr[i * 3] += Math.sin(t * 1.4 + pDrift[i]) * 0.0018;
+      if (arr[i * 3 + 1] > 1.75) {
+        arr[i * 3 + 1] = -1.45;
+        arr[i * 3] = (Math.random() - 0.5) * 3.0;
+      }
     }
     pGeo.attributes.position.needsUpdate = true;
 

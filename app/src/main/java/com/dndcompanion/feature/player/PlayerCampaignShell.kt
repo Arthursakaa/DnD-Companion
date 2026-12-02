@@ -74,6 +74,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dndcompanion.core.designsystem.BannerSeverity
+import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
@@ -160,11 +161,28 @@ fun PlayerCampaignShell(
         return
     }
 
-    val playerDestinations = remember {
+    val playerDestinations = remember(state.activeEncounter?.id, state.activeSession?.id) {
         listOf(
-            DndNavDestination("Character", R.drawable.ic_gi_person),
-            DndNavDestination("Combat", R.drawable.ic_gi_crossed_swords),
-            DndNavDestination("Campaign", R.drawable.ic_gi_tower_flag),
+            DndNavDestination(
+                label = "Character",
+                iconRes = R.drawable.ic_gi_person,
+                darkArtRes = R.drawable.ic_nav_character_vellum,
+                lightArtRes = R.drawable.ic_nav_character_vellum,
+            ),
+            DndNavDestination(
+                label = "Combat",
+                iconRes = R.drawable.ic_gi_crossed_swords,
+                darkArtRes = R.drawable.ic_nav_combat_vellum,
+                lightArtRes = R.drawable.ic_nav_combat_vellum,
+                hasAlertPip = state.activeEncounter != null,
+            ),
+            DndNavDestination(
+                label = "Campaign",
+                iconRes = R.drawable.ic_gi_tower_flag,
+                darkArtRes = R.drawable.ic_nav_campaigns_vellum,
+                lightArtRes = R.drawable.ic_nav_campaigns_vellum,
+                hasAlertPip = state.activeSession != null,
+            ),
         )
     }
 
@@ -177,12 +195,15 @@ fun PlayerCampaignShell(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                val isDark = DndThemeTokens.isDark
-                val headerBannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
+                val sceneBanner = CampaignSceneBannerCatalog.resolveBanner(
+                    state.campaign.sceneBannerKey,
+                    state.campaign.name,
+                    state.campaign.id,
+                )
                 DndCompactRpgTopBar(
                     title = state.campaign.name.uppercase(),
-                    subtitle = if (state.isRealtimeLive) "Player · DM Synced" else "Player · Connecting...",
-                    bannerRes = headerBannerRes,
+                    subtitle = "${sceneBanner.title} · ${if (state.isRealtimeLive) "Live" else "Syncing"}",
+                    bannerRes = sceneBanner.drawableRes,
                     onBack = onExitCampaign,
                     backContentDescription = "Back to Campaigns",
                     trailing = {

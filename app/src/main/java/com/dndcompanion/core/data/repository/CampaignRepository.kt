@@ -2,6 +2,8 @@ package com.dndcompanion.core.data.repository
 
 import com.dndcompanion.core.data.remote.SupabaseClientProvider
 import com.dndcompanion.core.model.CampaignRole
+import com.dndcompanion.core.model.CampaignSceneBannerCache
+import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CampaignSummary
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
@@ -52,9 +54,10 @@ private data class CampaignStatePreviewDto(
 )
 
 @Serializable
-private data class ActiveSessionPreviewDto(
+private data class SessionPreviewDto(
     @SerialName("campaign_id") val campaignId: Long,
     @SerialName("session_number") val sessionNumber: Int = 1,
+    val title: String? = null,
     val status: String = "active",
 )
 
@@ -92,21 +95,27 @@ class CampaignRepository(
                     .decodeList<CampaignStatePreviewDto>()
             }.getOrDefault(emptyList())
 
-            val activeSessions = runCatching {
+            val allSessions = runCatching {
                 client.postgrest.from("sessions")
-                    .select {
-                        filter { eq("status", "active") }
-                    }
-                    .decodeList<ActiveSessionPreviewDto>()
+                    .select()
+                    .decodeList<SessionPreviewDto>()
             }.getOrDefault(emptyList())
 
             val statesByCampaign = allStates.groupBy { it.campaignId }
-            val sessionByCampaign = activeSessions.associateBy { it.campaignId }
+            val sessionsByCampaign = allSessions.groupBy { it.campaignId }
 
             campaigns.map { row ->
                 val campaignStates = statesByCampaign[row.id].orEmpty()
                 val myHeroState = campaignStates.firstOrNull { it.playerUserId == userId }
-                val liveSession = sessionByCampaign[row.id]
+                val campaignSessions = sessionsByCampaign[row.id].orEmpty()
+                val liveSession = campaignSessions.firstOrNull { it.status == "active" }
+                val latestSessionWithScene = campaignSessions
+                    .sortedByDescending { it.sessionNumber }
+                    .firstNotNullOfOrNull { CampaignSceneBannerCatalog.extractSceneKey(it.title) }
+                val resolvedSceneKey = latestSessionWithScene ?: CampaignSceneBannerCache.get(row.id)
+                if (resolvedSceneKey != null) {
+                    CampaignSceneBannerCache.set(row.id, resolvedSceneKey)
+                }
                 CampaignSummary(
                     id = row.id,
                     name = row.name,
@@ -122,6 +131,7 @@ class CampaignRepository(
                     assignedHeroLevel = myHeroState?.campaignLevel,
                     assignedHeroCurrentHp = myHeroState?.currentHp,
                     assignedHeroMaxHp = myHeroState?.maxHp,
+                    sceneBannerKey = resolvedSceneKey,
                 )
             }
         }

@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.rounded.ZoomOut
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -50,6 +51,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -62,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -89,8 +93,10 @@ import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.ConditionChip
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndRpgSectionHeader
 import com.dndcompanion.core.designsystem.DndRpgTabSpec
 import com.dndcompanion.core.designsystem.DndRpgTabStrip
+import com.dndcompanion.core.designsystem.DndSecondaryFantasyPanel
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
@@ -103,6 +109,13 @@ import com.dndcompanion.core.designsystem.StatusFeedbackBanner
 import com.dndcompanion.core.model.CampaignCharacterState
 import com.dndcompanion.core.model.CharacterProfile
 import com.dndcompanion.core.model.EquipmentEntry
+import com.dndcompanion.core.model.PrivateJournalCodec
+import com.dndcompanion.core.model.PrivateNoteCategory
+import com.dndcompanion.core.model.PrivateNoteEntry
+import com.dndcompanion.core.model.PrivateNoteRevision
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.dndcompanion.core.model.StatusEffect
 import com.dndcompanion.core.model.abilityModifier
 import com.dndcompanion.core.model.calculateDnd2024InitiativeBonus
@@ -349,7 +362,7 @@ fun PlayerShowcaseTabContent(
     val tabBar: @Composable () -> Unit = {
         val tabs = remember {
             listOf(
-                DndRpgTabSpec("Hero", R.drawable.ic_gi_helmet),
+                DndRpgTabSpec("Hero", R.drawable.ic_gi_hooded_figure),
                 DndRpgTabSpec("Stats", R.drawable.ic_gi_dice_twenty_faces_twenty),
                 DndRpgTabSpec("Inventory", R.drawable.ic_gi_knapsack),
                 DndRpgTabSpec("Spells", R.drawable.ic_gi_spell_book),
@@ -1134,240 +1147,487 @@ private fun OverviewTabSection(
     }
     var showUpcomingFeatures by rememberSaveable { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(DndDimens.md)) {
-        DndSectionHeader("COMBAT READINESS · D&D 2024")
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(DndDimens.md),
-                verticalArrangement = Arrangement.spacedBy(DndDimens.md),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    CompactStat(if (hasAlert) "Init (Alert)" else "Initiative", initMod)
-                    CompactStat("Speed", "${profile.speedFt} ft")
-                    CompactStat("Proficiency", profBonus)
-                }
-                OrnamentalDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("Passive Perception", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("$passivePerception", style = DndTextStyles.statCompact)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("Hit Dice", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${ccs.campaignLevel}${profile.hitDice.removePrefix("1")}", style = DndTextStyles.statCompact)
-                }
-            }
-        }
+    val isDark = DndThemeTokens.isDark
+    val panelShape = RoundedCornerShape(16.dp)
+    val secondaryBorderBrush = Brush.verticalGradient(
+        if (isDark) {
+            listOf(
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                Color(0xFF0A0908).copy(alpha = 0.85f),
+            )
+        } else {
+            listOf(
+                Color(0xFFD6B36A).copy(alpha = 0.72f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
+                Color(0xFF9C7B3C).copy(alpha = 0.48f),
+            )
+        },
+    )
 
-        if (profile.background.isNotBlank() || profile.originFeat.isNotBlank() || profile.languages.isNotEmpty()) {
-            DndSectionHeader("ORIGIN & LORE IDENTITY")
+    Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        // 1. COMBAT READINESS — Tactical RPG Stat Grid
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            DndRpgSectionHeader(
+                title = "COMBAT READINESS",
+                trailing = {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            text = "D&D 2024",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                },
+            )
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = panelShape,
+                border = BorderStroke(1.dp, secondaryBorderBrush),
+                shadowElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(DndDimens.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (profile.background.isNotBlank()) {
-                        Text("Origin Background: ${profile.background}", style = DndTextStyles.titleBar)
-                        Text(
-                            text = Dnd2024RulesEngine.backgroundLoreSummary(profile.background),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CombatReadinessStatTile(
+                            iconRes = R.drawable.ic_gi_lightning_trio,
+                            label = if (hasAlert) "INIT (ALERT)" else "INITIATIVE",
+                            value = initMod,
+                            accent = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        CombatReadinessStatTile(
+                            iconRes = R.drawable.ic_gi_boots,
+                            label = "SPEED",
+                            value = "${profile.speedFt} ft",
+                            accent = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        CombatReadinessStatTile(
+                            iconRes = R.drawable.ic_gi_laurel_crown,
+                            label = "PROFICIENCY",
+                            value = profBonus,
+                            accent = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    if (profile.originFeat.isNotBlank()) {
-                        val matchedFeat = srdFeats.firstOrNull { feat ->
-                            profile.originFeat.contains(feat.name, ignoreCase = true) ||
-                                feat.name.contains(profile.originFeat.substringBefore(" ("), ignoreCase = true)
-                        }
-                        Surface(
-                            onClick = {
-                                onInspectDetail(
-                                    Mod03DetailPayload(
-                                        title = profile.originFeat,
-                                        badge = "Origin Feat (D&D 2024)",
-                                        subtitle = "Granted by ${profile.background.ifBlank { "Origin" }}",
-                                        body = matchedFeat?.description?.ifBlank { null }
-                                            ?: "Level 1 Origin Feat under D&D 2024 rules.",
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                        Color.Transparent,
                                     ),
-                                )
-                            },
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = DndDimens.sm, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text("Origin Feat: ${profile.originFeat}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                Text("Rules ▸", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                    if (profile.toolProficiencies.isNotEmpty()) {
-                        Text(
-                            text = "Tools: ${profile.toolProficiencies.joinToString(", ")}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            ),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CombatSecondaryStatCell(
+                            iconRes = R.drawable.ic_gi_eye_target,
+                            label = "Passive Perc.",
+                            value = "$passivePerception",
+                            modifier = Modifier.weight(1f),
                         )
-                    }
-                    if (profile.languages.isNotEmpty()) {
-                        Text(
-                            text = "Languages: ${profile.languages.joinToString(", ")}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        CombatSecondaryStatCell(
+                            iconRes = R.drawable.ic_gi_heart_beats,
+                            label = "Hit Dice",
+                            value = "${ccs.campaignLevel}${profile.hitDice.removePrefix("1")}",
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
         }
 
-        if (unlockedClassFeatures.isNotEmpty() || lockedClassFeatures.isNotEmpty()) {
-            DndSectionHeader("${profile.className.uppercase()} ABILITIES (LV ${ccs.campaignLevel})")
-            unlockedClassFeatures.forEach { feature ->
-                val lvNum = Dnd2024RulesEngine.parseFeatureLevel(feature.level.name)
-                val guide = Dnd2024RulesEngine.gameStyleAbilityGuide(feature.name, feature.description)
+        // 2. ORIGIN & LORE IDENTITY
+        if (profile.background.isNotBlank() || profile.originFeat.isNotBlank() || profile.languages.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                DndRpgSectionHeader(title = "ORIGIN & LORE IDENTITY")
                 Surface(
-                    onClick = {
-                        onInspectDetail(
-                            Mod03DetailPayload(
-                                title = feature.name,
-                                badge = "${profile.className} · Lv $lvNum · ${guide.actionTag}",
-                                subtitle = "Active Class Ability",
-                                body = guide.quickSummary,
-                                highlights = guide.highlights,
-                                fullRules = guide.fullRules,
-                            ),
-                        )
-                    },
                     color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                    shape = panelShape,
+                    border = BorderStroke(1.dp, secondaryBorderBrush),
+                    shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(DndDimens.md),
-                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_gi_sparkles),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (profile.background.isNotBlank()) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Text(feature.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.45f else 0.65f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                                    modifier = Modifier.size(38.dp),
                                 ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_gi_scroll_unfurled),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "LV $lvNum · ACTIVE",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.SansSerif),
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        text = "ORIGIN BACKGROUND",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 9.5.sp,
+                                            letterSpacing = 0.8.sp,
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Text(
+                                        text = profile.background,
+                                        style = DndTextStyles.titleBar,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
                             }
                             Text(
-                                text = guide.quickSummary,
+                                text = Dnd2024RulesEngine.backgroundLoreSummary(profile.background),
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontFamily = FontFamily.SansSerif,
                                     lineHeight = 18.sp,
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                             )
+                        }
+
+                        if (profile.originFeat.isNotBlank()) {
+                            val matchedFeat = srdFeats.firstOrNull { feat ->
+                                profile.originFeat.contains(feat.name, ignoreCase = true) ||
+                                    feat.name.contains(profile.originFeat.substringBefore(" ("), ignoreCase = true)
+                            }
+                            Surface(
+                                onClick = {
+                                    onInspectDetail(
+                                        Mod03DetailPayload(
+                                            title = profile.originFeat,
+                                            badge = "Origin Feat (D&D 2024)",
+                                            subtitle = "Granted by ${profile.background.ifBlank { "Origin" }}",
+                                            body = matchedFeat?.description?.ifBlank { null }
+                                                ?: "Level 1 Origin Feat under D&D 2024 rules.",
+                                        ),
+                                    )
+                                },
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.42f else 0.58f),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_gi_diamonds),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = "Origin Feat: ${profile.originFeat}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "Rules ›",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (profile.languages.isNotEmpty() || profile.toolProficiencies.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                profile.languages.forEach { lang ->
+                                    OriginMetaChip(
+                                        iconRes = R.drawable.ic_gi_open_book,
+                                        label = lang,
+                                    )
+                                }
+                                profile.toolProficiencies.forEach { tool ->
+                                    OriginMetaChip(
+                                        iconRes = R.drawable.ic_gi_anvil,
+                                        label = tool,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
+        }
 
-            if (lockedClassFeatures.isNotEmpty()) {
-                OutlinedButton(
-                    onClick = { showUpcomingFeatures = !showUpcomingFeatures },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        if (showUpcomingFeatures) {
-                            "Hide Upcoming Features"
-                        } else {
-                            "View Upcoming Features (${lockedClassFeatures.size} Locked)"
-                        },
-                    )
-                }
-                if (showUpcomingFeatures) {
-                    lockedClassFeatures.take(6).forEach { feature ->
-                        val lvNum = Dnd2024RulesEngine.parseFeatureLevel(feature.level.name)
-                        val guide = Dnd2024RulesEngine.gameStyleAbilityGuide(feature.name, feature.description)
+        // 3. CLASS ABILITIES & PROGRESSION
+        if (unlockedClassFeatures.isNotEmpty() || lockedClassFeatures.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                DndRpgSectionHeader(
+                    title = "${profile.className.uppercase()} ABILITIES",
+                    trailing = {
                         Surface(
-                            onClick = {
-                                onInspectDetail(
-                                    Mod03DetailPayload(
-                                        title = feature.name,
-                                        badge = "Locked · Requires Level $lvNum",
-                                        subtitle = "Unlocks automatically when your DM levels you up to Lv $lvNum",
-                                        body = guide.quickSummary,
-                                        highlights = guide.highlights,
-                                        fullRules = guide.fullRules,
-                                    ),
-                                )
-                            },
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            shape = MaterialTheme.shapes.small,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.55f else 0.75f),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                         ) {
-                            Row(
+                            Text(
+                                text = "LV ${ccs.campaignLevel}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    },
+                )
+                unlockedClassFeatures.forEach { feature ->
+                    val lvNum = Dnd2024RulesEngine.parseFeatureLevel(feature.level.name)
+                    val guide = Dnd2024RulesEngine.gameStyleAbilityGuide(feature.name, feature.description)
+                    val abilityIconRes = resolveClassAbilityIconRes(feature.name)
+                    Surface(
+                        onClick = {
+                            onInspectDetail(
+                                Mod03DetailPayload(
+                                    title = feature.name,
+                                    badge = "${profile.className} · Lv $lvNum · ${guide.actionTag}",
+                                    subtitle = "Active Class Ability",
+                                    body = guide.quickSummary,
+                                    highlights = guide.highlights,
+                                    fullRules = guide.fullRules,
+                                ),
+                            )
+                        },
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = panelShape,
+                        border = BorderStroke(1.dp, secondaryBorderBrush),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = DndDimens.md, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                                    .width(3.dp)
+                                    .height(38.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.82f)),
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(11.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.45f else 0.65f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.48f)),
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(id = abilityIconRes),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = feature.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                    ) {
+                                        Text(
+                                            text = "LV $lvNum",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = FontFamily.SansSerif,
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            ),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                        )
+                                    }
+                                    if (guide.actionTag.isNotBlank()) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                                            shape = CircleShape,
+                                        ) {
+                                            Text(
+                                                text = guide.actionTag,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = FontFamily.SansSerif,
+                                                    fontSize = 9.5.sp,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = guide.quickSummary,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = FontFamily.SansSerif,
+                                        lineHeight = 17.sp,
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = "›",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            )
+                        }
+                    }
+                }
+
+                if (lockedClassFeatures.isNotEmpty()) {
+                    Surface(
+                        onClick = { showUpcomingFeatures = !showUpcomingFeatures },
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_gi_padlock),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = if (showUpcomingFeatures) {
+                                    "Hide Upcoming Features"
+                                } else {
+                                    "Upcoming Class Features"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = CircleShape,
                             ) {
                                 Text(
-                                    text = feature.name,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    text = "${lockedClassFeatures.size} Locked",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 )
-                                Text(
-                                    text = "Lv $lvNum",
-                                    style = DndTextStyles.statCompact,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                            }
+                            Text(
+                                text = if (showUpcomingFeatures) "▴" else "▾",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    if (showUpcomingFeatures) {
+                        lockedClassFeatures.take(6).forEach { feature ->
+                            val lvNum = Dnd2024RulesEngine.parseFeatureLevel(feature.level.name)
+                            val guide = Dnd2024RulesEngine.gameStyleAbilityGuide(feature.name, feature.description)
+                            Surface(
+                                onClick = {
+                                    onInspectDetail(
+                                        Mod03DetailPayload(
+                                            title = feature.name,
+                                            badge = "Locked · Requires Level $lvNum",
+                                            subtitle = "Unlocks automatically when your DM levels you up to Lv $lvNum",
+                                            body = guide.quickSummary,
+                                            highlights = guide.highlights,
+                                            fullRules = guide.fullRules,
+                                        ),
+                                    )
+                                },
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = feature.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = "Lv $lvNum ›",
+                                        style = DndTextStyles.statCompact,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -1383,6 +1643,169 @@ private fun OverviewTabSection(
     }
 }
 
+@Composable
+private fun CombatReadinessStatTile(
+    @DrawableRes iconRes: Int,
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = DndThemeTokens.isDark
+    Surface(
+        color = if (isDark) Color(0xFF14110F) else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = if (isDark) 0.28f else 0.32f)),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = value,
+                style = DndTextStyles.statValue.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 9.5.sp,
+                    letterSpacing = 0.5.sp,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CombatSecondaryStatCell(
+    @DrawableRes iconRes: Int,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = DndThemeTokens.isDark
+    Surface(
+        color = if (isDark) Color(0xFF181512) else MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = value,
+                style = DndTextStyles.statCompact.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OriginMetaChip(
+    @DrawableRes iconRes: Int,
+    label: String,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+        shape = CircleShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(12.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@DrawableRes
+private fun resolveClassAbilityIconRes(featureName: String): Int {
+    val lower = featureName.lowercase()
+    return when {
+        "pact" in lower || "spell" in lower || "cantrip" in lower || "ritual" in lower -> R.drawable.ic_gi_spell_book
+        "eldritch" in lower || "arcane" in lower || "magic" in lower || "metamagic" in lower -> R.drawable.ic_gi_magic_swirl
+        "rage" in lower || "strike" in lower || "attack" in lower || "smite" in lower || "fighting" in lower || "sneak" in lower -> R.drawable.ic_gi_crossed_swords
+        "armor" in lower || "defense" in lower || "shield" in lower || "ward" in lower -> R.drawable.ic_gi_magic_shield
+        "heal" in lower || "lay on hands" in lower || "second wind" in lower || "recovery" in lower -> R.drawable.ic_gi_health_potion
+        "wild" in lower || "nature" in lower || "druid" in lower -> R.drawable.ic_gi_oak_leaf
+        "channel" in lower || "divine" in lower || "oath" in lower -> R.drawable.ic_gi_hand_of_god
+        "ki" in lower || "focus" in lower || "martial" in lower -> R.drawable.ic_gi_fist
+        "bardic" in lower || "inspiration" in lower -> R.drawable.ic_gi_laurel_crown
+        else -> R.drawable.ic_gi_sparkles
+    }
+}
+
+@Composable
+private fun secondaryFantasyBorderBrush(
+    accent: Color = MaterialTheme.colorScheme.primary,
+): Brush {
+    val isDark = DndThemeTokens.isDark
+    return Brush.verticalGradient(
+        if (isDark) {
+            listOf(
+                accent.copy(alpha = 0.42f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                Color(0xFF0A0908).copy(alpha = 0.85f),
+            )
+        } else {
+            listOf(
+                Color(0xFFD6B36A).copy(alpha = 0.72f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
+                Color(0xFF9C7B3C).copy(alpha = 0.48f),
+            )
+        },
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatsTabSection(
@@ -1394,6 +1817,9 @@ private fun StatsTabSection(
     srdFeats: List<SrdFeat>,
     onInspectDetail: (Mod03DetailPayload) -> Unit,
 ) {
+    val isDark = DndThemeTokens.isDark
+    val panelShape = RoundedCornerShape(16.dp)
+    val panelBorder = secondaryFantasyBorderBrush()
     val scores = listOf(
         "STR" to profile.strength,
         "DEX" to profile.dexterity,
@@ -1402,129 +1828,234 @@ private fun StatsTabSection(
         "WIS" to profile.wisdom,
         "CHA" to profile.charisma,
     )
-    Column(verticalArrangement = Arrangement.spacedBy(DndDimens.md)) {
-        DndSectionHeader("ABILITY SCORES & SAVING THROWS")
-        scores.chunked(3).forEach { rowItems ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-            ) {
-                rowItems.forEach { (abbr, score) ->
-                    val isSaveProf = profile.savingThrowProficiencies.any { it.equals(abbr, ignoreCase = true) }
-                    val saveBonus = calculateDnd2024SkillBonus(score, ccs.campaignLevel, isSaveProf)
+    Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        // 1. ABILITY SCORES & SAVING THROWS
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            DndRpgSectionHeader(
+                title = "ABILITY SCORES & SAVES",
+                trailing = {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = MaterialTheme.shapes.small,
-                        border = BorderStroke(
-                            width = if (isSaveProf) 1.5.dp else 1.dp,
-                            color = if (isSaveProf) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(DndDimens.md),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(abbr, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                            Text(formatSignedModifier(abilityModifier(score)), style = DndTextStyles.statValue)
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 4.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    .padding(horizontal = 10.dp, vertical = 2.dp),
+                        Text(
+                            text = "LV ${ccs.campaignLevel} · PROF ${formatSignedModifier(proficiencyBonusForLevel(ccs.campaignLevel))}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                },
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                scores.chunked(3).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rowItems.forEach { (abbr, score) ->
+                            val isSaveProf = profile.savingThrowProficiencies.any { it.equals(abbr, ignoreCase = true) }
+                            val saveBonus = calculateDnd2024SkillBonus(score, ccs.campaignLevel, isSaveProf)
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(
+                                    width = if (isSaveProf) 1.35.dp else 1.dp,
+                                    brush = if (isSaveProf) {
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                            ),
+                                        )
+                                    } else {
+                                        panelBorder
+                                    },
+                                ),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier.weight(1f),
                             ) {
-                                Text("$score", style = DndTextStyles.statCompact, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text = abbr,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.8.sp,
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Text(
+                                        text = formatSignedModifier(abilityModifier(score)),
+                                        style = DndTextStyles.statValue.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Surface(
+                                        color = if (isDark) Color(0xFF14110F) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                                    ) {
+                                        Text(
+                                            text = "$score",
+                                            style = DndTextStyles.statCompact.copy(fontSize = 11.sp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 1.dp),
+                                        )
+                                    }
+                                    Surface(
+                                        color = if (isSaveProf) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.5f else 0.75f)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        shape = CircleShape,
+                                    ) {
+                                        Text(
+                                            text = (if (isSaveProf) "● " else "○ ") + "Save ${formatSignedModifier(saveBonus)}",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 10.sp,
+                                                fontWeight = if (isSaveProf) FontWeight.SemiBold else FontWeight.Normal,
+                                            ),
+                                            color = if (isSaveProf) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                             }
-                            Text(
-                                text = (if (isSaveProf) "● " else "○ ") + "Save ${formatSignedModifier(saveBonus)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSaveProf) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
                         }
                     }
                 }
             }
         }
-        Text(
-            text = "Campaign Level ${ccs.campaignLevel} · Proficiency ${formatSignedModifier(proficiencyBonusForLevel(ccs.campaignLevel))}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
 
-        // 18 SRD Skills Matrix
-        DndSectionHeader("SKILLS (TAP TO INSPECT RULES)")
-        if (srdSkills.isNotEmpty()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(DndDimens.xs)) {
-                    srdSkills.forEach { skill ->
-                        val abilityAbbr = skill.abilityScore.name.uppercase().take(3)
-                        val isProficient = profile.skillProficiencies.any { it.equals(skill.name, ignoreCase = true) }
-                        val totalBonus = calculateDnd2024SkillBonus(
-                            abilityScore = profile.abilityScoreByAbbr(abilityAbbr),
-                            level = ccs.campaignLevel,
-                            isProficient = isProficient,
-                        )
-                        Surface(
-                            onClick = {
-                                onInspectDetail(
-                                    Mod03DetailPayload(
-                                        title = skill.name,
-                                        badge = "$abilityAbbr Skill",
-                                        subtitle = (if (isProficient) "Proficient · " else "Not Proficient · ") + formatSignedModifier(totalBonus),
-                                        body = skill.description.ifBlank { "SRD 5.2.1 ability check skill." },
-                                    ),
-                                )
-                            },
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = DndDimens.md, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+        // 2. 18 SRD SKILLS MATRIX
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            DndRpgSectionHeader(
+                title = "SKILLS",
+                trailing = {
+                    Text(
+                        text = "Tap for rules",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+            if (srdSkills.isNotEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = panelShape,
+                    border = BorderStroke(1.dp, panelBorder),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        srdSkills.forEachIndexed { index, skill ->
+                            val abilityAbbr = skill.abilityScore.name.uppercase().take(3)
+                            val isProficient = profile.skillProficiencies.any { it.equals(skill.name, ignoreCase = true) }
+                            val totalBonus = calculateDnd2024SkillBonus(
+                                abilityScore = profile.abilityScoreByAbbr(abilityAbbr),
+                                level = ccs.campaignLevel,
+                                isProficient = isProficient,
+                            )
+                            Surface(
+                                onClick = {
+                                    onInspectDetail(
+                                        Mod03DetailPayload(
+                                            title = skill.name,
+                                            badge = "$abilityAbbr Skill",
+                                            subtitle = (if (isProficient) "Proficient · " else "Not Proficient · ") + formatSignedModifier(totalBonus),
+                                            body = skill.description.ifBlank { "SRD 5.2.1 ability check skill." },
+                                        ),
+                                    )
+                                },
+                                color = if (isProficient) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.16f else 0.24f)
+                                } else {
+                                    Color.Transparent
+                                },
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
                                         text = if (isProficient) "●" else "○",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (isProficient) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (isProficient) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                     )
                                     Text(
-                                        text = "${skill.name} ($abilityAbbr)",
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        text = skill.name,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = if (isProficient) FontWeight.SemiBold else FontWeight.Normal,
+                                        ),
                                         color = if (isProficient) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        shape = RoundedCornerShape(6.dp),
+                                    ) {
+                                        Text(
+                                            text = abilityAbbr,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = formatSignedModifier(totalBonus),
+                                        style = DndTextStyles.statCompact.copy(
+                                            fontWeight = if (isProficient) FontWeight.Bold else FontWeight.Medium,
+                                        ),
+                                        color = if (isProficient) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.widthIn(min = 28.dp),
+                                    )
+                                    Text(
+                                        text = "›",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                                     )
                                 }
-                                Text(
-                                    text = formatSignedModifier(totalBonus),
-                                    style = DndTextStyles.statCompact,
-                                    color = if (isProficient) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            }
+                            if (index < srdSkills.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp)
+                                        .height(1.dp)
+                                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
                                 )
                             }
                         }
                     }
                 }
+            } else if (profile.skillProficiencies.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    profile.skillProficiencies.forEach { skillName ->
+                        OriginMetaChip(
+                            iconRes = R.drawable.ic_gi_dice_twenty_faces_twenty,
+                            label = skillName,
+                        )
+                    }
+                }
             }
-        } else if (profile.skillProficiencies.isNotEmpty()) {
-            Text(
-                text = "Proficient Skills: ${profile.skillProficiencies.joinToString(", ")}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
         }
 
-        // Level-Gated Species Traits & Origin Feat (unlocks as DM levels up the hero!)
+        // 3. LEVEL-GATED SPECIES TRAITS & ORIGIN FEAT
         val levelGatedTraits = remember(profile.species, profile.subspecies, srdSpecies, srdTraits) {
             Dnd2024RulesEngine.speciesFeaturesWithLevels(
                 speciesName = profile.species,
@@ -1539,45 +2070,99 @@ private fun StatsTabSection(
                     feat.name.contains(profile.originFeat.substringBefore(" ("), ignoreCase = true))
         }
         if (levelGatedTraits.isNotEmpty() || originFeatObj != null) {
-            DndSectionHeader("SPECIES FEATURES (BY LEVEL)")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-            ) {
-                originFeatObj?.let { feat ->
-                    FilterChip(
-                        selected = true,
-                        onClick = {
-                            onInspectDetail(
-                                Mod03DetailPayload(
-                                    title = profile.originFeat.ifBlank { feat.name },
-                                    badge = "Origin Feat · Lv 1",
-                                    subtitle = profile.background.ifBlank { "Level 1 Origin" },
-                                    body = feat.description.ifBlank { "D&D 2024 Origin Feat." },
-                                ),
-                            )
-                        },
-                        label = { Text("Feat: ${profile.originFeat}") },
-                    )
-                }
-                levelGatedTraits.forEach { trait ->
-                    val unlocked = ccs.campaignLevel >= trait.unlockLevel
-                    FilterChip(
-                        selected = unlocked,
-                        onClick = {
-                            onInspectDetail(
-                                Mod03DetailPayload(
-                                    title = trait.name,
-                                    badge = if (unlocked) "${profile.species} · Unlocked (Lv ${trait.unlockLevel})" else "Locked · Requires Lv ${trait.unlockLevel}",
-                                    subtitle = profile.subspecies.ifBlank { profile.species },
-                                    body = trait.description,
-                                ),
-                            )
-                        },
-                        label = {
-                            Text(if (unlocked) trait.name else "${trait.name} (Lv ${trait.unlockLevel})")
-                        },
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                DndRpgSectionHeader(
+                    title = "SPECIES TRAITS & FEATS",
+                    trailing = {
+                        Text(
+                            text = profile.species,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    originFeatObj?.let { feat ->
+                        Surface(
+                            onClick = {
+                                onInspectDetail(
+                                    Mod03DetailPayload(
+                                        title = profile.originFeat.ifBlank { feat.name },
+                                        badge = "Origin Feat · Lv 1",
+                                        subtitle = profile.background.ifBlank { "Level 1 Origin" },
+                                        body = feat.description.ifBlank { "D&D 2024 Origin Feat." },
+                                    ),
+                                )
+                            },
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.45f else 0.7f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_gi_diamonds),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "Feat: ${profile.originFeat}",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                    }
+                    levelGatedTraits.forEach { trait ->
+                        val unlocked = ccs.campaignLevel >= trait.unlockLevel
+                        Surface(
+                            onClick = {
+                                onInspectDetail(
+                                    Mod03DetailPayload(
+                                        title = trait.name,
+                                        badge = if (unlocked) "${profile.species} · Unlocked (Lv ${trait.unlockLevel})" else "Locked · Requires Lv ${trait.unlockLevel}",
+                                        subtitle = profile.subspecies.ifBlank { profile.species },
+                                        body = trait.description,
+                                    ),
+                                )
+                            },
+                            color = if (unlocked) {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (unlocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.42f) else MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = if (unlocked) R.drawable.ic_gi_sparkles else R.drawable.ic_gi_padlock),
+                                    contentDescription = null,
+                                    tint = if (unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = if (unlocked) trait.name else "${trait.name} · Lv ${trait.unlockLevel}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (unlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1595,6 +2180,8 @@ private fun GearTabSection(
     onUseConsumable: (EquipmentEntry) -> Unit,
     onInspectItem: (EquipmentEntry, SrdEquipmentItem?) -> Unit,
 ) {
+    val isDark = DndThemeTokens.isDark
+    val panelBorder = secondaryFantasyBorderBrush()
     val allOwnedGear = remember(profile.equipment, campaignGrantedGear) {
         (profile.equipment + campaignGrantedGear).distinctBy { it.name.lowercase().trim() }
     }
@@ -1627,27 +2214,45 @@ private fun GearTabSection(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
-        DndSectionHeader("INVENTORY (${allOwnedGear.size} ITEMS)")
-
-        if (allOwnedGear.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-            ) {
-                FilterChip(
-                    selected = selectedCategoryName == "ALL",
-                    onClick = { selectedCategoryName = "ALL" },
-                    label = { Text("All (${allOwnedGear.size})") },
-                )
-                RpgItemCategory.entries.forEach { cat ->
-                    val count = categorizedGear.count { it.third == cat }
-                    if (count > 0) {
-                        FilterChip(
-                            selected = selectedCategoryName == cat.name,
-                            onClick = { selectedCategoryName = cat.name },
-                            label = { Text("${cat.shortLabel} ($count)") },
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            DndRpgSectionHeader(
+                title = "INVENTORY",
+                trailing = {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            text = "${allOwnedGear.size} ITEMS",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         )
+                    }
+                },
+            )
+
+            if (allOwnedGear.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                ) {
+                    FilterChip(
+                        selected = selectedCategoryName == "ALL",
+                        onClick = { selectedCategoryName = "ALL" },
+                        label = { Text("All (${allOwnedGear.size})") },
+                    )
+                    RpgItemCategory.entries.forEach { cat ->
+                        val count = categorizedGear.count { it.third == cat }
+                        if (count > 0) {
+                            FilterChip(
+                                selected = selectedCategoryName == cat.name,
+                                onClick = { selectedCategoryName = cat.name },
+                                label = { Text("${cat.shortLabel} ($count)") },
+                            )
+                        }
                     }
                 }
             }
@@ -1656,130 +2261,225 @@ private fun GearTabSection(
         if (allOwnedGear.isEmpty()) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, panelBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(DndDimens.md), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Inventory Empty", style = DndTextStyles.titleBar)
-                    Text(
-                        text = "Equipment is selected during Character Creation or granted by your DM during the campaign.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_gi_knapsack),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("Inventory Empty", style = DndTextStyles.titleBar)
+                        Text(
+                            text = "Equipment is selected during Character Creation or granted by your DM during the campaign.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         } else {
             visibleGrouped.forEach { (category, groupItems) ->
-                Text(
-                    text = category.label.uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                groupItems.forEach { (item, matchedSrd, itemCat) ->
-                    val isEquipped = item.name.lowercase() in equippedSet
-                    val isConsumable = itemCat == RpgItemCategory.CONSUMABLE
-                    val iconRes = rpgIconForItem(item.name, item.category)
-                    val friendlyHint = Dnd2024RulesEngine.friendlyItemExplanation(item.name)
-                    val inlineSpec = buildList {
-                        matchedSrd?.damage?.let { add("${it.damageDice} ${it.damageType.name}") }
-                        matchedSrd?.armorClass?.let { acSpec ->
-                            val suffix = when {
-                                !acSpec.dexBonus -> ""
-                                acSpec.maxBonus != null -> " + DEX (max ${acSpec.maxBonus})"
-                                else -> " + DEX"
-                            }
-                            add("AC ${acSpec.base}$suffix")
-                        }
-                        if (isEmpty() && friendlyHint.isNotBlank()) add(friendlyHint)
-                        else if (isEmpty() && item.notes.isNotBlank()) add(item.notes)
-                    }.joinToString(" · ")
-
-                    Surface(
-                        onClick = { onInspectItem(item, matchedSrd) },
-                        color = if (isEquipped) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.32f) else MaterialTheme.colorScheme.surfaceContainer,
-                        shape = MaterialTheme.shapes.small,
-                        border = BorderStroke(
-                            width = if (isEquipped) 1.5.dp else 1.dp,
-                            color = if (isEquipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        ),
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                            .padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(
+                        Text(
+                            text = category.label.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(1.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                            Color.Transparent,
+                                        ),
+                                    ),
+                                ),
+                        )
+                        Text(
+                            text = "${groupItems.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    groupItems.forEach { (item, matchedSrd, itemCat) ->
+                        val isEquipped = item.name.lowercase() in equippedSet
+                        val isConsumable = itemCat == RpgItemCategory.CONSUMABLE
+                        val iconRes = rpgIconForItem(item.name, item.category)
+                        val friendlyHint = Dnd2024RulesEngine.friendlyItemExplanation(item.name)
+                        val inlineSpec = buildList {
+                            matchedSrd?.damage?.let { add("${it.damageDice} ${it.damageType.name}") }
+                            matchedSrd?.armorClass?.let { acSpec ->
+                                val suffix = when {
+                                    !acSpec.dexBonus -> ""
+                                    acSpec.maxBonus != null -> " + DEX (max ${acSpec.maxBonus})"
+                                    else -> " + DEX"
+                                }
+                                add("AC ${acSpec.base}$suffix")
+                            }
+                            if (isEmpty() && friendlyHint.isNotBlank()) add(friendlyHint)
+                            else if (isEmpty() && item.notes.isNotBlank()) add(item.notes)
+                        }.joinToString(" · ")
+
+                        Surface(
+                            onClick = { onInspectItem(item, matchedSrd) },
+                            color = if (isEquipped) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.24f else 0.34f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(
+                                width = if (isEquipped) 1.35.dp else 1.dp,
+                                brush = if (isEquipped) {
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                        ),
+                                    )
+                                } else {
+                                    panelBorder
+                                },
+                            ),
+                            shadowElevation = 2.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = DndDimens.md, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                            verticalAlignment = Alignment.CenterVertically,
+                                .defaultMinSize(minHeight = DndDimens.minTouchTarget),
                         ) {
-                            Image(
-                                painter = painterResource(id = iconRes),
-                                contentDescription = item.name,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(36.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = if (isDark) Color(0xFF14110F) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isEquipped) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outlineVariant,
+                                    ),
+                                    modifier = Modifier.size(42.dp),
                                 ) {
-                                    Text(
-                                        text = if (isConsumable) item.name else "${item.name} ×${item.quantity}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (isConsumable) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                                            shape = CircleShape,
-                                        ) {
-                                            Text(
-                                                text = "${item.quantity} left",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                            )
-                                        }
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(5.dp)) {
+                                        Image(
+                                            painter = painterResource(id = iconRes),
+                                            contentDescription = item.name,
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
                                     }
                                 }
-                                if (inlineSpec.isNotBlank()) {
-                                    Text(
-                                        text = inlineSpec,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            if (!isArchived) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    if (isConsumable) {
-                                        Surface(
-                                            onClick = { onUseConsumable(item) },
-                                            color = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            shape = MaterialTheme.shapes.small,
-                                        ) {
-                                            Text(
-                                                text = "Use",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                            )
-                                        }
-                                    }
-                                    OutlinedButton(
-                                        onClick = { onToggleEquipItem(item) },
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         Text(
-                                            text = if (isEquipped) "Unequip" else "Equip",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            text = if (isConsumable) item.name else "${item.name} ×${item.quantity}",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false),
                                         )
+                                        if (isConsumable) {
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                                shape = CircleShape,
+                                            ) {
+                                                Text(
+                                                    text = "${item.quantity} left",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (inlineSpec.isNotBlank()) {
+                                        Text(
+                                            text = inlineSpec,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (!isArchived) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (isConsumable) {
+                                            Surface(
+                                                onClick = { onUseConsumable(item) },
+                                                color = MaterialTheme.colorScheme.primary,
+                                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                shape = RoundedCornerShape(10.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Use",
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                                )
+                                            }
+                                        }
+                                        Surface(
+                                            onClick = { onToggleEquipItem(item) },
+                                            color = if (isEquipped) {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.16f)
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (isEquipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                            ),
+                                        ) {
+                                            Text(
+                                                text = if (isEquipped) "Equipped" else "Equip",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = if (isEquipped) FontWeight.Bold else FontWeight.Medium,
+                                                ),
+                                                color = if (isEquipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1844,6 +2544,9 @@ private fun SpellsTabSection(
     srdLevels: List<SrdLevelEntry>,
     onInspectDetail: (Mod03DetailPayload) -> Unit,
 ) {
+    val isDark = DndThemeTokens.isDark
+    val panelShape = RoundedCornerShape(16.dp)
+    val panelBorder = secondaryFantasyBorderBrush()
     val allOwnedSpells = remember(profile.preparedSpells, campaignGrantedSpells) {
         (profile.preparedSpells + campaignGrantedSpells).distinctBy { it.lowercase().trim() }
     }
@@ -1858,57 +2561,124 @@ private fun SpellsTabSection(
     val spellcasting = levelEntry?.spellcasting
     val srdByLower = remember(srdSpells) { srdSpells.associateBy { it.name.lowercase().trim() } }
 
-    Column(verticalArrangement = Arrangement.spacedBy(DndDimens.md)) {
-        DndSectionHeader("SPELLBOOK (${allOwnedSpells.size} SPELLS)")
-
+    Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        // 1. SPELLCASTING POWER & SLOTS
         if (spellAbility.isNotBlank() || spellcasting != null) {
             val abilityScore = profile.abilityScoreByAbbr(spellAbility.ifBlank { "INT" })
             val saveDc = calculateDnd2024SpellSaveDc(abilityScore, ccs.campaignLevel)
             val atkBonus = formatSignedModifier(calculateDnd2024SpellAttackBonus(abilityScore, ccs.campaignLevel))
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(DndDimens.md), verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                DndRpgSectionHeader(
+                    title = "SPELLCASTING",
+                    trailing = {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Text(
+                                text = profile.className.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    },
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = panelShape,
+                    border = BorderStroke(1.dp, panelBorder),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        CompactStat("Casting Stat", spellAbility.ifBlank { "—" })
-                        CompactStat("Spell Save DC", "$saveDc")
-                        CompactStat("Spell Attack", atkBonus)
-                    }
-                    if (spellcasting != null) {
-                        OrnamentalDivider()
-                        val slotPairs = listOf(
-                            1 to spellcasting.level1,
-                            2 to spellcasting.level2,
-                            3 to spellcasting.level3,
-                            4 to spellcasting.level4,
-                            5 to spellcasting.level5,
-                            6 to spellcasting.level6,
-                            7 to spellcasting.level7,
-                            8 to spellcasting.level8,
-                            9 to spellcasting.level9,
-                        ).filter { it.second > 0 }
-                        if (slotPairs.isNotEmpty()) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                slotPairs.forEach { (lv, slots) ->
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        shape = MaterialTheme.shapes.small,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    ) {
-                                        Text(
-                                            text = "Lv $lv: $slots slots",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CombatReadinessStatTile(
+                                iconRes = R.drawable.ic_gi_crystal_wand,
+                                label = "CASTING",
+                                value = spellAbility.ifBlank { "—" },
+                                accent = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            CombatReadinessStatTile(
+                                iconRes = R.drawable.ic_gi_magic_shield,
+                                label = "SAVE DC",
+                                value = "$saveDc",
+                                accent = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            CombatReadinessStatTile(
+                                iconRes = R.drawable.ic_gi_fire_ray,
+                                label = "SPELL ATK",
+                                value = atkBonus,
+                                accent = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (spellcasting != null) {
+                            val slotPairs = listOf(
+                                1 to spellcasting.level1,
+                                2 to spellcasting.level2,
+                                3 to spellcasting.level3,
+                                4 to spellcasting.level4,
+                                5 to spellcasting.level5,
+                                6 to spellcasting.level6,
+                                7 to spellcasting.level7,
+                                8 to spellcasting.level8,
+                                9 to spellcasting.level9,
+                            ).filter { it.second > 0 }
+                            if (slotPairs.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    Color.Transparent,
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                                    Color.Transparent,
+                                                ),
+                                            ),
+                                        ),
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    slotPairs.forEach { (lv, slots) ->
+                                        Surface(
+                                            color = if (isDark) Color(0xFF181512) else MaterialTheme.colorScheme.surfaceContainerLow,
+                                            shape = RoundedCornerShape(10.dp),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(id = R.drawable.ic_gi_diamonds),
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(11.dp),
+                                                )
+                                                Text(
+                                                    text = "Lv $lv · $slots ${if (slots == 1) "slot" else "slots"}",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1918,113 +2688,195 @@ private fun SpellsTabSection(
             }
         }
 
-        if (allOwnedSpells.isEmpty()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(DndDimens.md), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("No Spells Learned Yet", style = DndTextStyles.titleBar)
-                    Text(
-                        text = "Spells are chosen during Character Creation or granted by your DM during the campaign.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        } else {
-            allOwnedSpells.forEach { spellName ->
-                val spell = srdByLower[spellName.lowercase().trim()]
+        // 2. SPELLBOOK LIST
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            DndRpgSectionHeader(
+                title = "SPELLBOOK",
+                trailing = {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            text = "${allOwnedSpells.size} SPELLS",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                },
+            )
+
+            if (allOwnedSpells.isEmpty()) {
                 Surface(
-                    onClick = {
-                        if (spell != null) {
-                            val levelBadge = if (spell.level == 0) "Cantrip" else "Level ${spell.level}"
-                            val tags = listOfNotNull(
-                                spell.castingTime.takeIf { it.isNotBlank() },
-                                spell.range.takeIf { it.isNotBlank() },
-                                spell.components.joinToString(", ").takeIf { it.isNotBlank() },
-                                if (spell.concentration) "Concentration" else null,
-                                if (spell.ritual) "Ritual" else null,
-                            ).joinToString(" · ")
-                            val fullBody = buildString {
-                                if (spell.duration.isNotBlank()) append("Duration: ${spell.duration}\n")
-                                spell.material?.let { append("Materials: $it\n") }
-                                if (isNotEmpty()) append("\n")
-                                append(spell.description)
-                                spell.higherLevel?.let { append("\n\nHigher Levels: $it") }
-                            }
-                            onInspectDetail(
-                                Mod03DetailPayload(
-                                    title = spell.name,
-                                    badge = "$levelBadge · ${spell.school.name}",
-                                    subtitle = tags,
-                                    body = fullBody.ifBlank { "SRD 5.2.1 spell entry." },
-                                ),
-                            )
-                        } else {
-                            onInspectDetail(
-                                Mod03DetailPayload(
-                                    title = spellName,
-                                    badge = "Known Spell",
-                                    subtitle = profile.className,
-                                    body = "Spell yang dimiliki oleh ${profile.name}.",
-                                ),
-                            )
-                        }
-                    },
                     color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shape = panelShape,
+                    border = BorderStroke(1.dp, panelBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = DndDimens.md, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                        modifier = Modifier.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                            modifier = Modifier.size(34.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.size(40.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_gi_spell_book),
-                                    contentDescription = spellName,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(spell?.name ?: spellName, style = MaterialTheme.typography.bodyMedium)
-                            if (spell != null) {
-                                Text(
-                                    text = listOfNotNull(
-                                        spell.school.name.takeIf { it.isNotBlank() },
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("No Spells Learned Yet", style = DndTextStyles.titleBar)
+                            Text(
+                                text = "Spells are chosen during Character Creation or granted by your DM during the campaign.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    allOwnedSpells.forEach { spellName ->
+                        val spell = srdByLower[spellName.lowercase().trim()]
+                        val isCantrip = spell?.level == 0
+                        val spellIconRes = resolveSpellSchoolIconRes(spell?.school?.name.orEmpty())
+                        val accentBarColor = if (isCantrip) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
+                        Surface(
+                            onClick = {
+                                if (spell != null) {
+                                    val levelBadge = if (spell.level == 0) "Cantrip" else "Level ${spell.level}"
+                                    val tags = listOfNotNull(
                                         spell.castingTime.takeIf { it.isNotBlank() },
-                                        if (spell.concentration) "Conc." else null,
-                                    ).joinToString(" · "),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                        spell.range.takeIf { it.isNotBlank() },
+                                        spell.components.joinToString(", ").takeIf { it.isNotBlank() },
+                                        if (spell.concentration) "Concentration" else null,
+                                        if (spell.ritual) "Ritual" else null,
+                                    ).joinToString(" · ")
+                                    val fullBody = buildString {
+                                        if (spell.duration.isNotBlank()) append("Duration: ${spell.duration}\n")
+                                        spell.material?.let { append("Materials: $it\n") }
+                                        if (isNotEmpty()) append("\n")
+                                        append(spell.description)
+                                        spell.higherLevel?.let { append("\n\nHigher Levels: $it") }
+                                    }
+                                    onInspectDetail(
+                                        Mod03DetailPayload(
+                                            title = spell.name,
+                                            badge = "$levelBadge · ${spell.school.name}",
+                                            subtitle = tags,
+                                            body = fullBody.ifBlank { "SRD 5.2.1 spell entry." },
+                                        ),
+                                    )
+                                } else {
+                                    onInspectDetail(
+                                        Mod03DetailPayload(
+                                            title = spellName,
+                                            badge = "Known Spell",
+                                            subtitle = profile.className,
+                                            body = "Spell known by ${profile.name}.",
+                                        ),
+                                    )
+                                }
+                            },
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, panelBorder),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(3.dp)
+                                        .height(34.dp)
+                                        .clip(CircleShape)
+                                        .background(accentBarColor.copy(alpha = 0.85f)),
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = accentBarColor.copy(alpha = if (isDark) 0.16f else 0.14f),
+                                    border = BorderStroke(1.dp, accentBarColor.copy(alpha = 0.45f)),
+                                    modifier = Modifier.size(38.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(id = spellIconRes),
+                                            contentDescription = spellName,
+                                            tint = accentBarColor,
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = spell?.name ?: spellName,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (spell != null) {
+                                        Text(
+                                            text = listOfNotNull(
+                                                spell.school.name.takeIf { it.isNotBlank() },
+                                                spell.castingTime.takeIf { it.isNotBlank() },
+                                                if (spell.concentration) "Conc." else null,
+                                                if (spell.ritual) "Ritual" else null,
+                                            ).joinToString(" · "),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, accentBarColor.copy(alpha = 0.4f)),
+                                ) {
+                                    Text(
+                                        text = when {
+                                            spell == null -> "Spell"
+                                            spell.level == 0 -> "Cantrip"
+                                            else -> "Lv ${spell.level}"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        color = accentBarColor,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
+                                Text(
+                                    text = "›",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                 )
                             }
                         }
-                        Text(
-                            text = when {
-                                spell == null -> "Spell"
-                                spell.level == 0 -> "Cantrip"
-                                else -> "Lv ${spell.level}"
-                            },
-                            style = DndTextStyles.statCompact,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
                     }
                 }
             }
@@ -2032,6 +2884,21 @@ private fun SpellsTabSection(
     }
 }
 
+@DrawableRes
+private fun resolveSpellSchoolIconRes(schoolName: String): Int {
+    return when (schoolName.lowercase().trim()) {
+        "evocation" -> R.drawable.ic_gi_fire_ray
+        "abjuration" -> R.drawable.ic_gi_magic_shield
+        "necromancy" -> R.drawable.ic_gi_death_skull
+        "divination" -> R.drawable.ic_gi_eye_target
+        "conjuration" -> R.drawable.ic_gi_sparkles
+        "illusion", "enchantment" -> R.drawable.ic_gi_magic_swirl
+        "transmutation" -> R.drawable.ic_gi_crystal_wand
+        else -> R.drawable.ic_gi_spell_book
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun PrivateNotesTabSection(
     draft: String,
@@ -2042,74 +2909,734 @@ private fun PrivateNotesTabSection(
 ) {
     val isDark = DndThemeTokens.isDark
     val sealRes = if (isDark) R.drawable.ui_seal_wax_private_dark else R.drawable.ui_seal_wax_private_vellum
+    val panelBorder = secondaryFantasyBorderBrush(accent = MaterialTheme.colorScheme.tertiary)
+    val neutralBorder = secondaryFantasyBorderBrush()
 
-    OrnamentalCard(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        borderColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(DndDimens.md),
-            verticalArrangement = Arrangement.spacedBy(DndDimens.md),
-        ) {
-            // Decision 103 explicit privacy badge with Wax Seal
-            Surface(
-                color = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(DndDimens.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+    val journalDoc = remember(draft) { PrivateJournalCodec.decode(draft) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
+
+    // Composer & History Sheet states
+    var showComposer by remember { mutableStateOf(false) }
+    var editingEntryId by remember { mutableStateOf<String?>(null) }
+    var composerTitle by remember { mutableStateOf("") }
+    var composerBody by remember { mutableStateOf("") }
+    var composerCategory by remember { mutableStateOf(PrivateNoteCategory.GENERAL) }
+    var composerPinned by remember { mutableStateOf(false) }
+
+    var historyEntryId by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteEntry by remember { mutableStateOf<PrivateNoteEntry?>(null) }
+
+    fun commitDocument(nextDoc: com.dndcompanion.core.model.PrivateJournalDocument) {
+        onDraftChanged(PrivateJournalCodec.encode(nextDoc))
+        onSave()
+    }
+
+    fun openNewNoteComposer() {
+        editingEntryId = null
+        composerTitle = ""
+        composerBody = ""
+        composerCategory = PrivateNoteCategory.fromKey(
+            if (selectedFilter != "ALL" && selectedFilter != "PINNED") selectedFilter else null,
+        )
+        composerPinned = false
+        showComposer = true
+    }
+
+    fun openEditNoteComposer(entry: PrivateNoteEntry) {
+        editingEntryId = entry.id
+        composerTitle = entry.title
+        composerBody = entry.body
+        composerCategory = entry.category
+        composerPinned = entry.isPinned
+        showComposer = true
+    }
+
+    val pinnedCount = remember(journalDoc.entries) { journalDoc.entries.count { it.isPinned } }
+    val filteredEntries = remember(journalDoc.entries, searchQuery, selectedFilter) {
+        val q = searchQuery.trim().lowercase()
+        journalDoc.entries
+            .filter { entry ->
+                val matchesFilter = when (selectedFilter) {
+                    "ALL" -> true
+                    "PINNED" -> entry.isPinned
+                    else -> entry.category.name == selectedFilter
+                }
+                val matchesQuery = q.isEmpty() ||
+                    entry.title.lowercase().contains(q) ||
+                    entry.body.lowercase().contains(q) ||
+                    entry.category.label.lowercase().contains(q)
+                matchesFilter && matchesQuery
+            }
+            .sortedWith(compareByDescending<PrivateNoteEntry> { it.isPinned }.thenByDescending { it.updatedAtMs })
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // 1. SECTION HEADER + LIVE SYNC STATUS
+        DndRpgSectionHeader(
+            title = "PRIVATE JOURNAL",
+            trailing = {
+                Surface(
+                    color = when (saveStatus) {
+                        NoteSaveStatus.SAVED -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        NoteSaveStatus.UNSAVED -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                        NoteSaveStatus.SAVING -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        NoteSaveStatus.FAILED -> MaterialTheme.colorScheme.errorContainer
+                    },
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Image(
-                        painter = painterResource(id = sealRes),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(24.dp),
+                    Text(
+                        text = when (saveStatus) {
+                            NoteSaveStatus.SAVED -> "SYNCED"
+                            NoteSaveStatus.UNSAVED -> "UNSAVED"
+                            NoteSaveStatus.SAVING -> "SAVING..."
+                            NoteSaveStatus.FAILED -> "RETRY"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = when (saveStatus) {
+                            NoteSaveStatus.UNSAVED -> MaterialTheme.colorScheme.onPrimaryContainer
+                            NoteSaveStatus.FAILED -> MaterialTheme.colorScheme.onErrorContainer
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            },
+        )
+
+        // 2. DECISION 103 WAX SEAL PRIVACY BANNER
+        Surface(
+            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = if (isDark) 0.45f else 0.72f),
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, panelBorder),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Image(
+                    painter = painterResource(id = sealRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(24.dp),
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = "SEALED PERSONAL JOURNAL",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.7.sp,
+                        ),
+                        color = MaterialTheme.colorScheme.tertiary,
                     )
                     Text(
                         text = "Private — Only visible to you, not even the DM.",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                 }
             }
+        }
 
-            OutlinedTextField(
-                value = draft,
-                onValueChange = onDraftChanged,
-                label = { Text("Personal Campaign Notes") },
-                placeholder = { Text("Write secret observations, NPC clues, or personal reminders...") },
-                minLines = 5,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            if (errorText != null) {
-                StatusFeedbackBanner(
-                    severity = BannerSeverity.ERROR,
-                    message = errorText,
-                    actionLabel = "Retry Save",
-                    onAction = onSave,
-                )
-            }
-
-            BevelPrimaryButton(
-                text = when (saveStatus) {
-                    NoteSaveStatus.SAVED -> "Saved"
-                    NoteSaveStatus.UNSAVED -> "Save Private Notes"
-                    NoteSaveStatus.SAVING -> "Saving..."
-                    NoteSaveStatus.FAILED -> "Retry Save"
-                },
-                onClick = onSave,
-                enabled = saveStatus != NoteSaveStatus.SAVED,
-                loading = saveStatus == NoteSaveStatus.SAVING,
-                modifier = Modifier.fillMaxWidth(),
+        if (errorText != null) {
+            StatusFeedbackBanner(
+                severity = BannerSeverity.ERROR,
+                message = errorText,
+                actionLabel = "Retry Save",
+                onAction = onSave,
             )
         }
+
+        // 3. NEW NOTE CTA + SEARCH BAR
+        BevelPrimaryButton(
+            text = "+ New Journal Entry",
+            onClick = ::openNewNoteComposer,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        if (journalDoc.entries.isNotEmpty()) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search clues, NPCs, quests...") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                trailingIcon = if (searchQuery.isNotBlank()) {
+                    {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear search",
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            // 4. CATEGORY FILTER CHIPS
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilterChip(
+                    selected = selectedFilter == "ALL",
+                    onClick = { selectedFilter = "ALL" },
+                    label = { Text("All (${journalDoc.entries.size})") },
+                )
+                if (pinnedCount > 0) {
+                    FilterChip(
+                        selected = selectedFilter == "PINNED",
+                        onClick = { selectedFilter = "PINNED" },
+                        label = { Text("★ Pinned ($pinnedCount)") },
+                    )
+                }
+                PrivateNoteCategory.entries.forEach { cat ->
+                    val count = journalDoc.entries.count { it.category == cat }
+                    if (count > 0 || selectedFilter == cat.name) {
+                        FilterChip(
+                            selected = selectedFilter == cat.name,
+                            onClick = { selectedFilter = cat.name },
+                            label = { Text("${cat.shortLabel} ($count)") },
+                        )
+                    }
+                }
+            }
+        }
+
+        // 5. JOURNAL ENTRIES LIST OR EMPTY STATE
+        if (filteredEntries.isEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, neutralBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_gi_quill_ink),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = if (journalDoc.entries.isEmpty()) "Your Journal Is Blank" else "No Matching Notes",
+                            style = DndTextStyles.titleBar,
+                        )
+                        Text(
+                            text = if (journalDoc.entries.isEmpty()) {
+                                "Record secret clues, NPC motives, quest leads, or combat tactics with categories and edit history."
+                            } else {
+                                "Try clearing your search or switching category filter."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                filteredEntries.forEach { entry ->
+                    val catIconRes = resolveNoteCategoryIconRes(entry.category)
+                    val accentColor = if (entry.isPinned) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.secondary
+                    }
+                    Surface(
+                        onClick = { openEditNoteComposer(entry) },
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(
+                            width = if (entry.isPinned) 1.35.dp else 1.dp,
+                            brush = if (entry.isPinned) {
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                    ),
+                                )
+                            } else {
+                                neutralBorder
+                            },
+                        ),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = accentColor.copy(alpha = if (isDark) 0.16f else 0.14f),
+                                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(id = catIconRes),
+                                            contentDescription = entry.category.label,
+                                            tint = accentColor,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (entry.isPinned) {
+                                            Text(
+                                                text = "★",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                        Text(
+                                            text = entry.title,
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            shape = CircleShape,
+                                        ) {
+                                            Text(
+                                                text = entry.category.shortLabel,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                                            )
+                                        }
+                                        Text(
+                                            text = formatJournalTimestamp(entry.updatedAtMs),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (entry.body.isNotBlank()) {
+                                Text(
+                                    text = entry.body,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = FontFamily.SansSerif,
+                                        lineHeight = 18.sp,
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                JournalCardActionPill(
+                                    label = if (entry.isPinned) "Unpin" else "Pin",
+                                    highlighted = entry.isPinned,
+                                    onClick = { commitDocument(PrivateJournalCodec.togglePin(journalDoc, entry.id)) },
+                                )
+                                if (entry.history.isNotEmpty()) {
+                                    JournalCardActionPill(
+                                        label = "History (${entry.history.size})",
+                                        highlighted = false,
+                                        onClick = { historyEntryId = entry.id },
+                                    )
+                                }
+                                JournalCardActionPill(
+                                    label = "Edit",
+                                    highlighted = false,
+                                    onClick = { openEditNoteComposer(entry) },
+                                )
+                                Spacer(modifier = Modifier.weight(1f))
+                                Surface(
+                                    onClick = { pendingDeleteEntry = entry },
+                                    color = Color.Transparent,
+                                    shape = RoundedCornerShape(8.dp),
+                                ) {
+                                    Text(
+                                        text = "Delete",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
+
+    // NOTE COMPOSER MODAL SHEET (Create / Edit + Category + Quick Templates)
+    if (showComposer) {
+        ModalBottomSheet(
+            onDismissRequest = { showComposer = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                DndRpgSectionHeader(
+                    title = if (editingEntryId == null) "NEW JOURNAL ENTRY" else "EDIT JOURNAL ENTRY",
+                )
+
+                OutlinedTextField(
+                    value = composerTitle,
+                    onValueChange = { composerTitle = it },
+                    label = { Text("Title (optional)") },
+                    placeholder = { Text("e.g., Tavern Informant, Ancient Door Clue...") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "CATEGORY",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        PrivateNoteCategory.entries.forEach { cat ->
+                            val picked = composerCategory == cat
+                            FilterChip(
+                                selected = picked,
+                                onClick = { composerCategory = cat },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(id = resolveNoteCategoryIconRes(cat)),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                },
+                                label = { Text(cat.shortLabel) },
+                            )
+                        }
+                    }
+                }
+
+                // Quick RPG Note Templates
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "QUICK INSERT",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val templates = listOf(
+                            "+ Session Stamp" to "[${formatJournalTimestamp(System.currentTimeMillis())}] ",
+                            "+ NPC Profile" to "NPC Name:\nLocation:\nMotive / Secret:\n",
+                            "+ Clue Lead" to "Clue:\nWhere Found:\nNext Step:\n",
+                            "+ Combat Note" to "Target / Weakness:\nTactic:\n",
+                        )
+                        templates.forEach { (chipLabel, snippet) ->
+                            Surface(
+                                onClick = {
+                                    composerBody = if (composerBody.isBlank()) {
+                                        snippet
+                                    } else {
+                                        composerBody.trimEnd() + "\n" + snippet
+                                    }
+                                },
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            ) {
+                                Text(
+                                    text = chipLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = composerBody,
+                    onValueChange = { composerBody = it },
+                    label = { Text("Note Details") },
+                    placeholder = { Text("Write secret observations, NPC clues, or reminders...") },
+                    minLines = 5,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                FilterChip(
+                    selected = composerPinned,
+                    onClick = { composerPinned = !composerPinned },
+                    label = { Text(if (composerPinned) "★ Pinned to Top" else "Pin to Top") },
+                )
+
+                BevelPrimaryButton(
+                    text = if (editingEntryId == null) "Save Journal Entry" else "Save Changes",
+                    onClick = {
+                        if (composerTitle.isNotBlank() || composerBody.isNotBlank()) {
+                            val nextDoc = PrivateJournalCodec.upsertEntry(
+                                document = journalDoc,
+                                existingId = editingEntryId,
+                                title = composerTitle,
+                                body = composerBody,
+                                category = composerCategory,
+                                isPinned = composerPinned,
+                            )
+                            commitDocument(nextDoc)
+                            showComposer = false
+                        }
+                    },
+                    enabled = composerTitle.isNotBlank() || composerBody.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    // REVISION HISTORY MODAL SHEET
+    val activeHistoryEntry = historyEntryId?.let { id -> journalDoc.entries.firstOrNull { it.id == id } }
+    if (activeHistoryEntry != null) {
+        ModalBottomSheet(
+            onDismissRequest = { historyEntryId = null },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                DndRpgSectionHeader(
+                    title = "EDIT HISTORY",
+                    trailing = {
+                        Text(
+                            text = "${activeHistoryEntry.history.size} previous",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.35f else 0.55f),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = "CURRENT VERSION · ${formatJournalTimestamp(activeHistoryEntry.updatedAtMs)}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(activeHistoryEntry.title, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = activeHistoryEntry.body,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                activeHistoryEntry.history.forEach { rev: PrivateNoteRevision ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "${PrivateNoteCategory.fromKey(rev.categoryKey).shortLabel} · ${formatJournalTimestamp(rev.savedAtMs)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                JournalCardActionPill(
+                                    label = "Restore",
+                                    highlighted = true,
+                                    onClick = {
+                                        val restored = PrivateJournalCodec.restoreRevision(
+                                            document = journalDoc,
+                                            entryId = activeHistoryEntry.id,
+                                            revision = rev,
+                                        )
+                                        commitDocument(restored)
+                                        historyEntryId = null
+                                    },
+                                )
+                            }
+                            Text(
+                                text = rev.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = rev.body,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // DELETE CONFIRMATION DIALOG
+    pendingDeleteEntry?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteEntry = null },
+            title = { Text("Delete Journal Entry?") },
+            text = { Text("\"${entry.title}\" and its edit history will be permanently removed from your private journal.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        commitDocument(PrivateJournalCodec.deleteEntry(journalDoc, entry.id))
+                        pendingDeleteEntry = null
+                    },
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteEntry = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun JournalCardActionPill(
+    label: String,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        color = if (highlighted) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(
+            1.dp,
+            if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@DrawableRes
+private fun resolveNoteCategoryIconRes(category: PrivateNoteCategory): Int {
+    return when (category) {
+        PrivateNoteCategory.GENERAL -> R.drawable.ic_gi_quill_ink
+        PrivateNoteCategory.CLUE -> R.drawable.ic_gi_eye_target
+        PrivateNoteCategory.NPC -> R.drawable.ic_gi_hooded_figure
+        PrivateNoteCategory.QUEST -> R.drawable.ic_gi_tower_flag
+        PrivateNoteCategory.LOOT -> R.drawable.ic_gi_gold_bar
+        PrivateNoteCategory.COMBAT -> R.drawable.ic_gi_crossed_swords
+        PrivateNoteCategory.SESSION -> R.drawable.ic_gi_open_book
+    }
+}
+
+private fun formatJournalTimestamp(epochMs: Long): String {
+    if (epochMs <= 0L) return ""
+    val fmt = SimpleDateFormat("MMM d · HH:mm", Locale.US)
+    return fmt.format(Date(epochMs))
 }
 
 @Composable

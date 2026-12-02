@@ -215,7 +215,7 @@ fun CharacterDetailScreen(
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             BevelPrimaryButton(
-                                text = "Customize in Hero Studio",
+                                text = "Customize in Hero Sanctuary",
                                 onClick = { onEdit(profile) },
                                 modifier = Modifier.fillMaxWidth(),
                             )

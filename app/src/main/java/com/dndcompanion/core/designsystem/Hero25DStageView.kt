@@ -8,6 +8,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +76,16 @@ fun Hero25DStageView(
                 "if (window.triggerHeroEffect) { window.triggerHeroEffect(${JSONObject.quote(effectEvent.first)}); }",
                 null,
             )
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webViewRef?.let { wv ->
+                wv.onPause()
+                wv.destroy()
+            }
+            webViewRef = null
         }
     }
 
