@@ -1145,6 +1145,139 @@
       }
     }
 
+    // 6. EQUIPPED ARMOR & SHIELD OVERLAY (Live visual reflection of Inventory Equip!)
+    const eqArmor = (state.equippedArmor || '').toLowerCase().trim();
+    if (eqArmor) {
+      const isShield = eqArmor.includes('shield');
+      const isHeavy = eqArmor.includes('plate') || eqArmor.includes('splint') || eqArmor.includes('chain mail') || eqArmor.includes('ring');
+      const isMedium = !isHeavy && (eqArmor.includes('scale') || eqArmor.includes('breastplate') || eqArmor.includes('chain shirt') || eqArmor.includes('half'));
+      const isStudded = eqArmor.includes('studded');
+
+      if (isShield) {
+        // Heraldic Kite Shield strapped on off-hand side
+        const sx = CX - m.armX - 18;
+        const sy = m.waistY - 38;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 46);
+        ctx.quadraticCurveTo(sx + 38, sy - 38, sx + 44, sy - 26);
+        ctx.quadraticCurveTo(sx + 40, sy + 28, sx, sy + 64);
+        ctx.quadraticCurveTo(sx - 40, sy + 28, sx - 44, sy - 26);
+        ctx.quadraticCurveTo(sx - 38, sy - 38, sx, sy - 46);
+        ctx.closePath();
+        ctx.fillStyle = '#2B4C3E';
+        ctx.fill();
+        ctx.stroke();
+        // Brass shield rim + center boss
+        ctx.strokeStyle = '#D8AE52';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        setInk(ctx, 3.6);
+        ctx.fillStyle = '#E5BE66';
+        ctx.beginPath();
+        ctx.arc(sx, sy + 2, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Chest Cuirass Overlay (Heavy Steel / Medium Bronze-Steel / Light Leather)
+        const baseMetal = isHeavy ? '#AEB6C2' : (isMedium ? '#8F96A2' : '#6A442B');
+        const darkMetal = shade(baseMetal, -0.28);
+        const hiMetal = shade(baseMetal, 0.24);
+        const trimMetal = isHeavy ? '#E2B75B' : (isMedium ? '#C9A45B' : '#B88D48');
+
+        const cw = m.chestW + (isHeavy ? 6 : 2);
+        const ww = m.waistW + (isHeavy ? 4 : 1);
+        const topY = m.shoulderY + 8;
+        const botY = m.waistY - 4;
+
+        ctx.beginPath();
+        ctx.moveTo(CX - cw * 0.72, topY);
+        ctx.quadraticCurveTo(CX, topY + 14, CX + cw * 0.72, topY);
+        ctx.lineTo(CX + cw, topY + 26);
+        ctx.lineTo(CX + ww, botY);
+        ctx.quadraticCurveTo(CX, botY + 14, CX - ww, botY);
+        ctx.lineTo(CX - cw, topY + 26);
+        ctx.closePath();
+        ctx.fillStyle = baseMetal;
+        ctx.fill();
+
+        // Cel-shaded depth + metallic specular ridge
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = darkMetal;
+        ctx.fillRect(CX + 4, topY, cw + 14, botY - topY + 24);
+        ctx.fillStyle = hiMetal;
+        ctx.beginPath();
+        ctx.ellipse(CX - cw * 0.34, topY + 34, 16, 26, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isMedium && eqArmor.includes('scale')) {
+          ctx.strokeStyle = darkMetal;
+          ctx.lineWidth = 2.4;
+          for (let ry = topY + 20; ry < botY; ry += 16) {
+            for (let rx = CX - cw + 12; rx < CX + cw - 8; rx += 20) {
+              ctx.beginPath();
+              ctx.arc(rx + ((ry / 16) % 2) * 10, ry, 9, 0, Math.PI);
+              ctx.stroke();
+            }
+          }
+        } else if (isStudded) {
+          ctx.fillStyle = trimMetal;
+          for (let ry = topY + 22; ry < botY - 4; ry += 18) {
+            for (let rx = CX - cw + 18; rx <= CX + cw - 18; rx += 22) {
+              ctx.beginPath();
+              ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (!isHeavy && !isMedium) {
+          // Crossed leather chest straps
+          ctx.strokeStyle = shade(baseMetal, -0.36);
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(CX - cw * 0.65, topY + 6);
+          ctx.lineTo(CX + ww * 0.72, botY - 2);
+          ctx.moveTo(CX + cw * 0.65, topY + 6);
+          ctx.lineTo(CX - ww * 0.72, botY - 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Cuirass outline & central brass crest line
+        setInk(ctx, 4.0);
+        ctx.stroke();
+        ctx.strokeStyle = trimMetal;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(CX, topY + 14);
+        ctx.lineTo(CX, botY + 8);
+        ctx.stroke();
+
+        // Matching Armored Shoulder Pauldrons for Heavy & Medium Armor
+        if (isHeavy || isMedium) {
+          setInk(ctx, 4.0);
+          for (const dir of [-1, 1]) {
+            const px = CX + dir * (m.shoulderW + 1);
+            const py = m.shoulderY + 6;
+            ctx.beginPath();
+            ctx.moveTo(px - dir * 16, py - 16);
+            ctx.bezierCurveTo(px + dir * 28, py - 16, px + dir * 36, py + 16, px + dir * 22, py + 36);
+            ctx.quadraticCurveTo(px, py + 42, px - dir * 18, py + 22);
+            ctx.closePath();
+            ctx.fillStyle = baseMetal;
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = trimMetal;
+            ctx.lineWidth = 3.6;
+            ctx.beginPath();
+            ctx.moveTo(px - dir * 10, py + 20);
+            ctx.quadraticCurveTo(px + dir * 8, py + 32, px + dir * 20, py + 28);
+            ctx.stroke();
+            setInk(ctx, 4.0);
+          }
+        }
+      }
+    }
+
     ctx.restore();
   }
 
@@ -1888,8 +2021,14 @@
 
   // ==================== THREE.JS 2.5D STAGE ====================
   const canvas = document.getElementById('stage-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const dpr = window.devicePixelRatio || 1;
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: dpr <= 1.5,
+    powerPreference: 'default',
+  });
+  renderer.setPixelRatio(Math.min(dpr, 1.35));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
@@ -2414,6 +2553,7 @@
       const changedSignature = hasInitAppearance && (
         next.className !== state.className ||
         next.weaponId !== state.weaponId ||
+        next.equippedArmor !== state.equippedArmor ||
         next.species !== state.species ||
         next.subspecies !== state.subspecies ||
         next.cosmeticAccessory !== state.cosmeticAccessory
@@ -2430,12 +2570,19 @@
     }
   };
 
-  // Animation loop (breathing, 3D rune rotation, crystals, reactive 5-beat VFX, head-anchored zoom)
+  // Animation loop with adaptive 30fps idle throttle & visibility pause for smooth phone battery/FPS
   let t = 0;
   let nextBlink = 2.4;
-  function animate() {
+  let lastRenderMs = 0;
+  function animate(nowMs) {
     requestAnimationFrame(animate);
-    const dt = 0.016;
+    if (document.hidden) return;
+    const isHighMotion = dragging || vfxActive || flourishAge >= 0 ||
+      Math.abs(targetRotY - heroGroup.rotation.y) > 0.01;
+    const minInterval = isHighMotion ? 15 : 33; // 60fps during motion/VFX, 30fps calm idle
+    if (nowMs && (nowMs - lastRenderMs) < minInterval) return;
+    const dt = lastRenderMs ? Math.min(0.05, (nowMs - lastRenderMs) / 1000) : 0.016;
+    lastRenderMs = nowMs || performance.now();
     t += dt;
 
     // Auto-blink every 3-5s

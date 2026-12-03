@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items as lazyRowItems
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -792,19 +793,17 @@ private fun CampaignCardItem(
                 painter = painterResource(id = sceneBanner.drawableRes),
                 contentDescription = sceneBanner.title,
                 contentScale = ContentScale.Crop,
-                alpha = if (isDark) 0.78f else 0.90f,
-                modifier = Modifier
-                    .matchParentSize()
-                    .then(if (hasPlayerHeroWatermark) Modifier.blur(2.5.dp) else Modifier),
+                alpha = if (hasPlayerHeroWatermark) (if (isDark) 0.56f else 0.72f) else (if (isDark) 0.78f else 0.90f),
+                modifier = Modifier.matchParentSize(),
             )
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(
                         Brush.horizontalGradient(
-                            0.0f to surfaceColor.copy(alpha = if (isDark) 0.92f else 0.88f),
-                            0.58f to surfaceColor.copy(alpha = if (isDark) 0.72f else 0.62f),
-                            1.0f to surfaceColor.copy(alpha = if (hasPlayerHeroWatermark) (if (isDark) 0.34f else 0.28f) else (if (isDark) 0.14f else 0.08f)),
+                            0.0f to surfaceColor.copy(alpha = if (isDark) 0.94f else 0.90f),
+                            0.58f to surfaceColor.copy(alpha = if (isDark) 0.76f else 0.66f),
+                            1.0f to surfaceColor.copy(alpha = if (hasPlayerHeroWatermark) (if (isDark) 0.44f else 0.36f) else (if (isDark) 0.14f else 0.08f)),
                         ),
                     ),
             )
@@ -1319,12 +1318,22 @@ private fun HomeHeroRosterStrip(
             },
         )
 
+        val rosterListState = rememberLazyListState()
+        val firstHeroId = characters.firstOrNull()?.id
+        LaunchedEffect(firstHeroId) {
+            if (firstHeroId != null) {
+                rosterListState.scrollToItem(0)
+            }
+        }
+
         LazyRow(
+            state = rosterListState,
             horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
         ) {
             lazyRowItems(
                 items = characters,
                 key = { it.id },
+                contentType = { "hero_roster_tile" },
             ) { hero ->
                 DndSecondaryFantasyPanel(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
