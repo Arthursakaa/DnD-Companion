@@ -376,13 +376,13 @@ fun CampaignHomeScreen(
                                             ) {
                                                 when {
                                                     featured != null -> {
-                                                        Hero2DHalfBodyWatermark(
+                                                        Hero25DStageView(
                                                             species = featured.species,
+                                                            subspecies = featured.subspecies,
                                                             className = featured.className,
                                                             appearance = featured.resolvedAvatarAppearance(),
-                                                            modifier = Modifier
-                                                                .fillMaxSize()
-                                                                .padding(top = 6.dp),
+                                                            isDark = isDark,
+                                                            modifier = Modifier.fillMaxSize(),
                                                         )
                                                     }
                                                     isInitialLoading -> {

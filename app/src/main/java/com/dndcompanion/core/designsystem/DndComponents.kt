@@ -57,7 +57,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.dndcompanion.R
 import com.dndcompanion.core.audio.DndSfx
@@ -1595,7 +1597,7 @@ fun DndRpgTitleRibbon(
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.height(34.dp),
+        modifier = modifier.height(36.dp),
     ) {
         Image(
             painter = painterResource(id = R.drawable.ui_ribbon_badge_rpg),
@@ -1609,10 +1611,13 @@ fun DndRpgTitleRibbon(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.1.sp,
                 fontSize = 10.sp,
+                lineHeight = 12.sp,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
             ),
+            textAlign = TextAlign.Center,
             color = Color(0xFFF5DC9B),
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 3.dp),
         )
     }
 }

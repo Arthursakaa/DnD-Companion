@@ -58,8 +58,8 @@ import com.dndcompanion.core.designsystem.DndSecondaryFantasyPanel
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
+import com.dndcompanion.core.designsystem.Hero25DStageView
 import com.dndcompanion.core.designsystem.Hero2DAvatarPortrait
-import com.dndcompanion.core.designsystem.Hero2DHalfBodyWatermark
 import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
 import com.dndcompanion.core.model.CharacterProfile
@@ -185,13 +185,12 @@ fun CharacterLibraryContent(
                                             )
                                             .background(DndThemeTokens.extendedColors.alcoveBackdrop),
                                     ) {
-                                        Hero2DHalfBodyWatermark(
+                                        Hero25DStageView(
                                             species = leadHero.species,
+                                            subspecies = leadHero.subspecies,
                                             className = leadHero.className,
                                             appearance = leadHero.resolvedAvatarAppearance(),
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .padding(top = 6.dp),
+                                            modifier = Modifier.fillMaxSize(),
                                         )
                                     }
                                     Image(
