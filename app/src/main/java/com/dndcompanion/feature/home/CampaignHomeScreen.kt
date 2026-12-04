@@ -144,6 +144,7 @@ fun CampaignHomeScreen(
     var filter by rememberSaveable { mutableStateOf(CampaignFilter.ALL) }
     var campaigns by remember { mutableStateOf<List<CampaignSummary>>(emptyList()) }
     var characters by remember { mutableStateOf<List<CharacterProfile>>(emptyList()) }
+    var isInitialLoading by remember { mutableStateOf(isBackendConfigured) }
     var statusError by remember { mutableStateOf<String?>(null) }
     var characterError by remember { mutableStateOf<String?>(null) }
     var srdSummary by remember { mutableStateOf("") }
@@ -174,9 +175,11 @@ fun CampaignHomeScreen(
                 onSuccess = {
                     characters = it
                     characterError = null
+                    isInitialLoading = false
                 },
                 onFailure = { err ->
                     characterError = err.message ?: "Failed to load characters."
+                    isInitialLoading = false
                 },
             )
         }
@@ -371,20 +374,44 @@ fun CampaignHomeScreen(
                                                     )
                                                     .background(DndThemeTokens.extendedColors.alcoveBackdrop),
                                             ) {
-                                                Hero25DStageView(
-                                                    species = featured?.species?.ifBlank { "Elf" } ?: "Elf",
-                                                    subspecies = featured?.subspecies.orEmpty(),
-                                                    className = featured?.className?.ifBlank { "Wizard" } ?: "Wizard",
-                                                    appearance = featured?.resolvedAvatarAppearance() ?: AvatarAppearance(
-                                                        gender = "male",
-                                                        hairStyle = "spiky",
-                                                        hairColor = "#3B2820",
-                                                        outfitStyle = "wizard",
-                                                        weaponId = "staff",
-                                                    ),
-                                                    isDark = isDark,
-                                                    modifier = Modifier.fillMaxSize(),
-                                                )
+                                                when {
+                                                    featured != null -> {
+                                                        Hero2DHalfBodyWatermark(
+                                                            species = featured.species,
+                                                            className = featured.className,
+                                                            appearance = featured.resolvedAvatarAppearance(),
+                                                            modifier = Modifier
+                                                                .fillMaxSize()
+                                                                .padding(top = 6.dp),
+                                                        )
+                                                    }
+                                                    isInitialLoading -> {
+                                                        Box(
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            contentAlignment = Alignment.Center,
+                                                        ) {
+                                                            Icon(
+                                                                painter = painterResource(id = R.drawable.ic_gi_sparkles),
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                                                                modifier = Modifier.size(30.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                    else -> {
+                                                        Box(
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            contentAlignment = Alignment.Center,
+                                                        ) {
+                                                            Icon(
+                                                                painter = painterResource(id = R.drawable.ic_gi_hooded_figure),
+                                                                contentDescription = "Create Your Hero",
+                                                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                                                                modifier = Modifier.size(44.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                             Image(
                                                 painter = painterResource(id = R.drawable.ui_frame_arch_portrait_rpg),

@@ -2035,6 +2035,7 @@
   camera.position.set(0, 0.05, 5.4);
 
   const heroGroup = new THREE.Group();
+  heroGroup.visible = false; // Stay hidden until Kotlin supplies the real hero appearance (zero wrong-hero flash!)
   scene.add(heroGroup);
 
   const textures = {};
@@ -2562,6 +2563,7 @@
       hasInitAppearance = true;
       updateThemeColors();
       redrawAllLayers();
+      heroGroup.visible = true;
       if (changedSignature) {
         triggerThematicBurst();
       }
@@ -2732,7 +2734,7 @@
     renderer.render(scene, camera);
   }
 
-  redrawAllLayers();
+  // Defer first sprite draw until updateHeroAppearance supplies the real hero (faster boot, zero flash)
   animate();
 })();
 </script>

@@ -147,4 +147,8 @@ object CampaignSceneBannerCache {
             byCampaignId[campaignId] = it.key
         }
     }
+
+    fun clear() {
+        byCampaignId.clear()
+    }
 }

@@ -33,6 +33,7 @@ import com.dndcompanion.core.data.repository.AuthSessionState
 import com.dndcompanion.core.designsystem.DndTheme
 import com.dndcompanion.core.designsystem.DndThemeMode
 import com.dndcompanion.core.model.CampaignRole
+import com.dndcompanion.core.model.CampaignSceneBannerCache
 import com.dndcompanion.core.model.CampaignSummary
 import com.dndcompanion.core.model.CharacterProfile
 import com.dndcompanion.feature.auth.AuthScreen
@@ -109,6 +110,7 @@ private fun DndCompanionRoot(
         initialValue = AuthSessionState.Loading,
     )
     var previewWithoutBackend by rememberSaveable { mutableStateOf(false) }
+    var authSessionGeneration by rememberSaveable { mutableIntStateOf(0) }
 
     when (val current = authState) {
         AuthSessionState.Loading -> {
@@ -124,16 +126,21 @@ private fun DndCompanionRoot(
                 AuthenticatedAppShell(
                     container = container,
                     displayName = "Tabletop Preview",
-                    email = "",
+                    email = "preview",
+                    authSessionGeneration = authSessionGeneration,
                     isBackendConfigured = false,
                     themeMode = themeMode,
                     onSelectTheme = { mode ->
                         scope.launch { container.themePreferences.setThemeMode(mode) }
                     },
-                    onSignOut = { previewWithoutBackend = false },
+                    onSignOut = {
+                        authSessionGeneration += 1
+                        previewWithoutBackend = false
+                    },
                 )
             } else {
                 val authVm: AuthViewModel = viewModel(
+                    key = "auth_$authSessionGeneration",
                     factory = AuthViewModel.Factory(container.authRepository),
                 )
                 AuthScreen(
@@ -148,13 +155,19 @@ private fun DndCompanionRoot(
                 container = container,
                 displayName = current.displayName,
                 email = current.email,
+                authSessionGeneration = authSessionGeneration,
                 isBackendConfigured = container.authRepository.isBackendConfigured,
                 themeMode = themeMode,
                 onSelectTheme = { mode ->
                     scope.launch { container.themePreferences.setThemeMode(mode) }
                 },
                 onSignOut = {
-                    scope.launch { container.authRepository.signOut() }
+                    scope.launch {
+                        container.themePreferences.clearWizardDraft()
+                        CampaignSceneBannerCache.clear()
+                        authSessionGeneration += 1
+                        container.authRepository.signOut()
+                    }
                 },
             )
         }
@@ -166,14 +179,17 @@ private fun AuthenticatedAppShell(
     container: DndAppContainer,
     displayName: String,
     email: String,
+    authSessionGeneration: Int,
     isBackendConfigured: Boolean,
     themeMode: DndThemeMode,
     onSelectTheme: (DndThemeMode) -> Unit,
     onSignOut: () -> Unit,
 ) {
-    val backStack = remember { mutableStateListOf<AuthenticatedRoute>(AuthenticatedRoute.Home) }
+    val accountScopeKey = "${email.lowercase().trim()}_$authSessionGeneration"
+    val backStack = remember(accountScopeKey) { mutableStateListOf<AuthenticatedRoute>(AuthenticatedRoute.Home) }
     val scope = rememberCoroutineScope()
-    var characterRefreshKey by rememberSaveable { mutableIntStateOf(0) }
+    var characterRefreshKey by rememberSaveable(accountScopeKey) { mutableIntStateOf(0) }
+    var wizardSessionId by rememberSaveable(accountScopeKey) { mutableIntStateOf(0) }
 
     fun popBack() {
         if (backStack.size > 1) {
@@ -204,6 +220,7 @@ private fun AuthenticatedAppShell(
                             }
                         },
                         onCreateCharacter = {
+                            wizardSessionId += 1
                             backStack.add(AuthenticatedRoute.CharacterWizard(editingProfile = null))
                         },
                         onSelectCharacter = { profile ->
@@ -220,7 +237,7 @@ private fun AuthenticatedAppShell(
 
                 is AuthenticatedRoute.CharacterWizard -> NavEntry(route) {
                     val wizardVm: CharacterWizardViewModel = viewModel(
-                        key = "wizard_${route.editingProfile?.id ?: 0L}_${characterRefreshKey}",
+                        key = "wizard_${accountScopeKey}_${route.editingProfile?.id ?: 0L}_${wizardSessionId}",
                         factory = CharacterWizardViewModel.Factory(
                             characterRepository = container.characterRepository,
                             srdCatalogLoader = container.srdCatalogLoader,
@@ -247,6 +264,7 @@ private fun AuthenticatedAppShell(
                         characterRepository = container.characterRepository,
                         onBack = ::popBack,
                         onEdit = { profileToEdit ->
+                            wizardSessionId += 1
                             backStack.add(AuthenticatedRoute.CharacterWizard(editingProfile = profileToEdit))
                         },
                         onMutatedAndClose = {
@@ -258,7 +276,7 @@ private fun AuthenticatedAppShell(
 
                 is AuthenticatedRoute.PlayerCampaign -> NavEntry(route) {
                     val playerVm: PlayerCampaignViewModel = viewModel(
-                        key = "player_campaign_${route.campaign.id}",
+                        key = "player_campaign_${accountScopeKey}_${route.campaign.id}",
                         factory = PlayerCampaignViewModel.Factory(
                             campaign = route.campaign,
                             playerRepository = container.playerCampaignRepository,
@@ -270,6 +288,7 @@ private fun AuthenticatedAppShell(
                         viewModel = playerVm,
                         onExitCampaign = ::popBack,
                         onCreateCharacter = {
+                            wizardSessionId += 1
                             backStack.add(AuthenticatedRoute.CharacterWizard(editingProfile = null))
                         },
                     )
@@ -277,7 +296,7 @@ private fun AuthenticatedAppShell(
 
                 is AuthenticatedRoute.DmCampaign -> NavEntry(route) {
                     val dmVm: DmCampaignViewModel = viewModel(
-                        key = "dm_campaign_${route.campaign.id}",
+                        key = "dm_campaign_${accountScopeKey}_${route.campaign.id}",
                         factory = DmCampaignViewModel.Factory(
                             campaign = route.campaign,
                             dmRepository = container.dmCampaignRepository,

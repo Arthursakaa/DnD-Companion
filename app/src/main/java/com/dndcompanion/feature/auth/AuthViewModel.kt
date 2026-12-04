@@ -51,6 +51,15 @@ class AuthViewModel(
         _uiState.update { it.copy(password = value, errorMessage = null) }
     }
 
+    fun resetForm() {
+        _uiState.update {
+            AuthUiState(
+                mode = AuthMode.SIGN_IN,
+                isBackendConfigured = authRepository.isBackendConfigured,
+            )
+        }
+    }
+
     fun submit() {
         val current = _uiState.value
         val email = current.email.trim()
@@ -82,7 +91,15 @@ class AuthViewModel(
                     } else {
                         null
                     }
-                    _uiState.update { it.copy(isSubmitting = false, infoMessage = info) }
+                    _uiState.update {
+                        it.copy(
+                            displayName = "",
+                            email = "",
+                            password = "",
+                            isSubmitting = false,
+                            infoMessage = info,
+                        )
+                    }
                 },
                 onFailure = { err ->
                     val raw = err.message.orEmpty()
