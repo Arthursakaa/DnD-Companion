@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,6 +90,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import com.dndcompanion.core.audio.DndSfx
+import com.dndcompanion.core.audio.LocalDndSoundManager
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -895,31 +900,84 @@ private fun HeroIdentityTab(
             }
         }
 
+        // 2. VIBRANT RPG GENDER SELECTOR (Blue Male ♂ & Pink Female ♀)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            DndRpgSectionHeader("AVATAR GENDER")
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                val options = listOf("male" to "Male", "female" to "Female")
-                options.forEachIndexed { idx, (key, label) ->
-                    SegmentedButton(
-                        selected = state.appearance.gender == key,
-                        onClick = { viewModel.onGenderSelected(key) },
-                        shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+            val isMale = state.appearance.gender.equals("male", ignoreCase = true)
+            val isDark = DndThemeTokens.isDark
+            val maleAccent = if (isDark) Color(0xFF56A8FF) else Color(0xFF1D6FE2)
+            val femaleAccent = if (isDark) Color(0xFFF472B6) else Color(0xFFD63888)
+            DndRpgSectionHeader(
+                title = "AVATAR GENDER",
+                trailing = {
+                    Surface(
+                        shape = CircleShape,
+                        color = (if (isMale) maleAccent else femaleAccent).copy(alpha = 0.16f),
+                        border = BorderStroke(
+                            1.dp,
+                            (if (isMale) maleAccent else femaleAccent).copy(alpha = 0.50f),
+                        ),
                     ) {
-                        Text(label)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (isMale) Icons.Rounded.Male else Icons.Rounded.Female,
+                                contentDescription = null,
+                                tint = if (isMale) maleAccent else femaleAccent,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = if (isMale) "Male" else "Female",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isMale) maleAccent else femaleAccent,
+                            )
+                        }
                     }
-                }
+                },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+            ) {
+                GenderSelectorCard(
+                    label = "Male",
+                    icon = Icons.Rounded.Male,
+                    accentColor = maleAccent,
+                    selected = isMale,
+                    onClick = { viewModel.onGenderSelected("male") },
+                    modifier = Modifier.weight(1f),
+                )
+                GenderSelectorCard(
+                    label = "Female",
+                    icon = Icons.Rounded.Female,
+                    accentColor = femaleAccent,
+                    selected = !isMale,
+                    onClick = { viewModel.onGenderSelected("female") },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val activeLineageShort = state.subspecies.substringAfter(": ", "").ifBlank { state.subspecies }
             DndRpgSectionHeader(
                 title = "CHOOSE SPECIES",
                 trailing = {
                     if (state.species.isNotBlank()) {
                         Text(
-                            text = state.species,
+                            text = if (activeLineageShort.isNotBlank()) {
+                                "${state.species} · $activeLineageShort"
+                            } else {
+                                state.species
+                            },
                             style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
@@ -936,6 +994,7 @@ private fun HeroIdentityTab(
                         ) {
                             rowItems.forEach { sp ->
                                 val selected = state.species.equals(sp.name, ignoreCase = true)
+                                val lineageCount = sp.subspecies.size
                                 Surface(
                                     onClick = { viewModel.onSpeciesSelected(sp) },
                                     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -968,6 +1027,30 @@ private fun HeroIdentityTab(
                                                     ),
                                                 ),
                                         )
+                                        if (lineageCount > 0) {
+                                            Surface(
+                                                color = Color(0xFF10241E).copy(alpha = 0.88f),
+                                                shape = CircleShape,
+                                                border = BorderStroke(
+                                                    0.8.dp,
+                                                    Color(0xFF56D4A8).copy(alpha = 0.72f),
+                                                ),
+                                                modifier = Modifier
+                                                    .align(Alignment.TopStart)
+                                                    .padding(6.dp),
+                                            ) {
+                                                Text(
+                                                    text = "$lineageCount Lineages",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontSize = 8.5.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                    ),
+                                                    color = Color(0xFF8EF5CF),
+                                                    maxLines = 1,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                )
+                                            }
+                                        }
                                         if (selected) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.primary,
@@ -1009,107 +1092,16 @@ private fun HeroIdentityTab(
                     }
                 }
 
-                // Selected Species Concise Lore & Signature Traits Spotlight
+                // Interactive RPG Species Codex Card (Embedded Lineage Picker + Lore & Style / Traits tabs)
                 state.selectedSpeciesObj?.let { activeSp ->
-                    val (speciesTagline, speciesSummary) = speciesConciseOverview(activeSp.name)
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Image(
-                                    painter = painterResource(id = SrdArtMapper.speciesCardDrawable(activeSp.index)),
-                                    contentDescription = activeSp.name,
-                                    contentScale = ContentScale.Crop,
-                                    alignment = Alignment.TopCenter,
-                                    modifier = Modifier
-                                        .size(width = 46.dp, height = 56.dp)
-                                        .clip(RoundedCornerShape(10.dp)),
-                                )
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Text(
-                                            text = activeSp.name,
-                                            style = DndTextStyles.titleBar,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                            shape = CircleShape,
-                                        ) {
-                                            Text(
-                                                text = "${state.selectedSpeciesSpeed} ft · ${activeSp.size.ifBlank { "Medium" }}",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = speciesTagline,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                            Text(
-                                text = speciesSummary,
-                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            val traitNames = state.selectedSpeciesTraitDetails.map { it.name }.take(4)
-                            if (traitNames.isNotEmpty()) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    traitNames.forEach { tName ->
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                                            shape = CircleShape,
-                                        ) {
-                                            Text(
-                                                text = tName,
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (state.availableSubspecies.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                DndRpgSectionHeader("LINEAGE (${state.species.uppercase()})")
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                    verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                ) {
-                    state.availableSubspecies.forEach { sub ->
-                        FilterChip(
-                            selected = state.subspecies.equals(sub.name, ignoreCase = true),
-                            onClick = { viewModel.onSubspeciesSelected(sub.name) },
-                            label = { Text(sub.name) },
-                        )
-                    }
+                    SpeciesCodexCard(
+                        species = activeSp,
+                        speedFt = state.selectedSpeciesSpeed,
+                        availableSubspecies = state.availableSubspecies,
+                        selectedSubspecies = state.subspecies,
+                        traitDetails = state.selectedSpeciesTraitDetails,
+                        onSelectSubspecies = viewModel::onSubspeciesSelected,
+                    )
                 }
             }
         }
@@ -2239,27 +2231,642 @@ private fun SummaryStatChip(
     }
 }
 
-private fun speciesConciseOverview(speciesName: String): Pair<String, String> = when (speciesName.lowercase().trim()) {
-    "dragonborn" -> "Draconic Breath & Elemental Heritage" to
-        "Proud dragon-blooded warriors with shimmering scales, elemental resistance, and a devastating Breath Weapon tied to their draconic ancestry."
-    "dwarf" -> "Stout Resilience & Stonecraft" to
-        "Tough, resolute folk blessed with extra vitality (Dwarven Toughness), poison resistance, Darkvision, and keen tremorsense on stone."
-    "elf" -> "Fey Grace & Keen Senses" to
-        "Agile, long-lived wanderers touched by the Feywild. Gifted with Darkvision, charm resistance, swift trance rest, and lineage-based magic."
-    "gnome" -> "Inventive Wit & Arcane Cunning" to
-        "Small, endlessly curious tinkerers and illusionists with sharp mental defenses against magic (Gnomish Cunning) and Darkvision."
-    "goliath" -> "Giant-Kin Might & Endurance" to
-        "Towering mountain-born champions descending from giants, wielding supernatural Giant Ancestry boons and immense carrying strength."
-    "halfling" -> "Uncanny Luck & Nimble Courage" to
-        "Cheerful, quick-footed adventurers who reroll critical failures (Luck), resist fear, and slip effortlessly through larger foes."
-    "human" -> "Versatile Ambition & Resourcefulness" to
-        "Adaptable pioneers who excel in any path, gaining Heroic Inspiration after every Long Rest, an extra skill, and a bonus Origin Feat."
-    "orc" -> "Fierce Stamina & Relentless Drive" to
-        "Bold, tireless survivors able to surge forward with Adrenaline Dash, see in the dark, and stay standing at 1 HP via Relentless Endurance."
-    "tiefling" -> "Fiendish Legacy & Innate Spells" to
-        "Charismatic planar-touched heroes bearing horns and tails, armed with Darkvision, elemental resistance, and innate Fiendish Legacy magic."
-    else -> "D&D 2024 Playable Species" to
-        "Distinct fantasy heritage granting unique traits, movement speed, and optional lineage powers."
+@Composable
+private fun GenderSelectorCard(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accentColor: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val soundManager = LocalDndSoundManager.current
+    val surfaceBg = if (selected) {
+        accentColor.copy(alpha = if (DndThemeTokens.isDark) 0.20f else 0.14f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val borderColor = if (selected) {
+        accentColor.copy(alpha = 0.88f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+
+    Surface(
+        onClick = {
+            soundManager?.play(DndSfx.UI_TAB)
+            onClick()
+        },
+        color = surfaceBg,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
+        shadowElevation = if (selected) 3.dp else 0.dp,
+        modifier = modifier.height(60.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = accentColor.copy(alpha = if (selected) 0.28f else 0.14f),
+                border = BorderStroke(1.2.dp, accentColor.copy(alpha = if (selected) 0.90f else 0.45f)),
+                modifier = Modifier.size(38.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = accentColor,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                Text(
+                    text = if (selected) "Selected" else "Tap to switch",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = if (selected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            if (selected) {
+                Surface(
+                    shape = CircleShape,
+                    color = accentColor,
+                    modifier = Modifier.size(20.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpeciesCodexCard(
+    species: com.dndcompanion.core.data.rules.SrdSpecies,
+    speedFt: Int,
+    availableSubspecies: List<com.dndcompanion.core.data.rules.SrdSubspecies>,
+    selectedSubspecies: String,
+    traitDetails: List<com.dndcompanion.core.data.rules.SrdTrait>,
+    onSelectSubspecies: (String) -> Unit,
+) {
+    val soundManager = LocalDndSoundManager.current
+    val codex = remember(species.name) { speciesCodexEntry(species.name) }
+    var codexTab by rememberSaveable(species.index) { mutableIntStateOf(0) }
+    var selectedTraitIndex by rememberSaveable(species.index) { mutableIntStateOf(0) }
+    val emeraldAccent = MaterialTheme.colorScheme.secondary
+
+    // Build combined displayable traits (from SRD JSON + curated fallback hints)
+    val displayTraits = remember(species.index, traitDetails, codex) {
+        if (traitDetails.isNotEmpty()) {
+            traitDetails.map { tr ->
+                val cleanDesc = tr.description.trim().ifBlank {
+                    codex.traitHints[tr.name.lowercase()] ?: "Signature ${species.name} racial ability in D&D 5e (2024)."
+                }
+                tr.name to cleanDesc
+            }
+        } else {
+            codex.traitHints.entries.map { (k, v) ->
+                k.split(" ").joinToString(" ") { p -> p.replaceFirstChar { c -> c.uppercase() } } to v
+            }
+        }
+    }
+    val safeTraitIdx = if (displayTraits.isEmpty()) 0 else selectedTraitIndex.coerceIn(0, displayTraits.lastIndex)
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // 1. Species Portrait + Name + Speed/Size + Tagline
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
+                    modifier = Modifier.size(width = 52.dp, height = 62.dp),
+                ) {
+                    Image(
+                        painter = painterResource(id = SrdArtMapper.speciesCardDrawable(species.index)),
+                        contentDescription = species.name,
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = species.name,
+                            style = DndTextStyles.titleBar,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = CircleShape,
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Text(
+                                text = "$speedFt ft · ${species.size.ifBlank { "Medium" }}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = codex.tagline,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+
+            // 2. EMBEDDED ELEMENTAL RPG LINEAGE PICKER (Crest Cards + Live Boon Preview)
+            if (availableSubspecies.isNotEmpty()) {
+                val activeSub = availableSubspecies.firstOrNull {
+                    selectedSubspecies.equals(it.name, ignoreCase = true)
+                } ?: availableSubspecies.first()
+                val activeMeta = remember(activeSub.name, activeSub.damageType?.name) {
+                    lineageVisualMeta(activeSub.name, activeSub.damageType?.name)
+                }
+
+                Surface(
+                    color = activeMeta.color.copy(alpha = if (DndThemeTokens.isDark) 0.10f else 0.07f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, activeMeta.color.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = activeMeta.iconRes),
+                                    contentDescription = null,
+                                    tint = activeMeta.color,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "CHOOSE LINEAGE (${availableSubspecies.size})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = activeMeta.color,
+                                )
+                            }
+                            if (availableSubspecies.size > 3) {
+                                Text(
+                                    text = "Swipe ›",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+
+                        if (availableSubspecies.size <= 3) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                availableSubspecies.forEach { sub ->
+                                    val isPicked = selectedSubspecies.equals(sub.name, ignoreCase = true)
+                                    val meta = lineageVisualMeta(sub.name, sub.damageType?.name)
+                                    LineageCrestCard(
+                                        title = meta.shortTitle,
+                                        tag = meta.tag,
+                                        iconRes = meta.iconRes,
+                                        accentColor = meta.color,
+                                        selected = isPicked,
+                                        onClick = {
+                                            soundManager?.play(DndSfx.UI_TAB)
+                                            onSelectSubspecies(sub.name)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        } else {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                lazyItems(
+                                    items = availableSubspecies,
+                                    key = { it.index.ifBlank { it.name } },
+                                ) { sub ->
+                                    val isPicked = selectedSubspecies.equals(sub.name, ignoreCase = true)
+                                    val meta = lineageVisualMeta(sub.name, sub.damageType?.name)
+                                    LineageCrestCard(
+                                        title = meta.shortTitle,
+                                        tag = meta.tag,
+                                        iconRes = meta.iconRes,
+                                        accentColor = meta.color,
+                                        selected = isPicked,
+                                        onClick = {
+                                            soundManager?.play(DndSfx.UI_TAB)
+                                            onSelectSubspecies(sub.name)
+                                        },
+                                        modifier = Modifier.width(104.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        // Live Selected Lineage Boon Strip
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(0.8.dp, activeMeta.color.copy(alpha = 0.40f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = activeMeta.color.copy(alpha = 0.18f),
+                                    modifier = Modifier.size(28.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(id = activeMeta.iconRes),
+                                            contentDescription = null,
+                                            tint = activeMeta.color,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${activeMeta.shortTitle} · ${activeMeta.tag}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = activeMeta.color,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = activeMeta.boonSummary,
+                                        style = MaterialTheme.typography.labelSmall.copy(lineHeight = 15.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. CRISP RPG 2-TAB CODEX SWITCHER ("Lore & Style" | "Traits")
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    val tabs = listOf(
+                        Triple(0, "Lore & Style", R.drawable.ic_gi_open_book),
+                        Triple(1, "Traits (${displayTraits.size})", R.drawable.ic_gi_sparkles),
+                    )
+                    tabs.forEach { (idx, tabLabel, tabIcon) ->
+                        val active = codexTab == idx
+                        Surface(
+                            onClick = {
+                                if (!active) soundManager?.play(DndSfx.UI_TAB)
+                                codexTab = idx
+                            },
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            border = if (active) {
+                                BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f))
+                            } else {
+                                null
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(36.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = tabIcon),
+                                    contentDescription = null,
+                                    tint = if (active) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = tabLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (codexTab == 0) {
+                // TAB 0: LORE & PLAYSTYLE
+                Text(
+                    text = codex.lore,
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "AT THE TABLE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = codex.playstyle,
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            codex.bestFor.forEach { tag ->
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.50f),
+                                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                ) {
+                                    Text(
+                                        text = tag,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                // TAB 1: INTERACTIVE TAPPABLE TRAITS
+                if (displayTraits.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        displayTraits.forEachIndexed { idx, (tName, _) ->
+                            val picked = idx == safeTraitIdx
+                            Surface(
+                                onClick = {
+                                    soundManager?.play(DndSfx.UI_TAB)
+                                    selectedTraitIndex = idx
+                                },
+                                color = if (picked) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                                shape = CircleShape,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                            ) {
+                                Text(
+                                    text = tName,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.5.sp,
+                                        fontWeight = if (picked) FontWeight.Bold else FontWeight.Medium,
+                                    ),
+                                    color = if (picked) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    val (activeTraitName, activeTraitDesc) = displayTraits[safeTraitIdx]
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = activeTraitName,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = activeTraitDesc,
+                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class SpeciesCodexEntry(
+    val tagline: String,
+    val lore: String,
+    val playstyle: String,
+    val bestFor: List<String>,
+    val traitHints: Map<String, String>,
+)
+
+private fun speciesCodexEntry(speciesName: String): SpeciesCodexEntry = when (speciesName.lowercase().trim()) {
+    "dragonborn" -> SpeciesCodexEntry(
+        tagline = "Draconic Breath & Elemental Heritage",
+        lore = "Born with the pride and shimmering scales of ancient dragons, Dragonborn carry elemental fire, frost, or lightning in their very veins. Whether sworn to a noble clan or wandering solo, they command respect the moment they step onto the battlefield.",
+        playstyle = "Unleash a cone or line of elemental breath against clustered foes, shrug off your chosen element, and soar on spectral wings at level 5.",
+        bestFor = listOf("Elemental Burst", "Frontline Presence", "Paladin / Fighter / Sorcerer"),
+        traitHints = mapOf(
+            "breath weapon" to "Replace one attack to exhale a 15-ft cone or 30-ft line of elemental energy tied to your draconic ancestry.",
+            "damage resistance" to "Take half damage from the elemental damage type matching your chosen draconic lineage.",
+            "darkvision" to "See clearly in dim light and darkness up to 60 feet.",
+            "draconic flight" to "Starting at level 5, sprout spectral dragon wings for 10 minutes to gain a flying speed.",
+        ),
+    )
+    "dwarf" -> SpeciesCodexEntry(
+        tagline = "Unbreakable Grit & Stonecraft",
+        lore = "Forged in deep mountain citadels and ancient halls of granite, Dwarves are renowned for fierce loyalty, master smithing, and stubborn endurance. When the line threatens to break, a Dwarf plants their boots and refuses to yield.",
+        playstyle = "Outlast heavy blows with bonus HP every level, resist poison, and sense hidden creatures or passages through solid stone.",
+        bestFor = listOf("High Durability", "Dungeon Delving", "Cleric / Fighter / Barbarian"),
+        traitHints = mapOf(
+            "darkvision" to "See in darkness out to 120 feet — twice as far as most underground travelers.",
+            "dwarven resilience" to "Resistance to Poison damage and Advantage on saving throws against being Poisoned.",
+            "dwarven toughness" to "Your maximum HP increases by 1 at level 1 and by +1 every time you level up.",
+            "stonecunning" to "Gain 60-ft Tremorsense on stone surfaces as a Bonus Action to detect hidden foes or movement.",
+        ),
+    )
+    "elf" -> SpeciesCodexEntry(
+        tagline = "Fey Grace & Timeless Magic",
+        lore = "Touched by the ageless beauty of the Feywild, Elves move with effortless poise and perceive details others miss. Each Elven lineage channels a different facet of their heritage — from High Elf arcane study to Wood Elf swiftness and Drow shadowcraft.",
+        playstyle = "Stay sharp with keen senses, resist magical charms, finish a Long Rest in just 4 hours of Trance, and cast lineage spells.",
+        bestFor = listOf("Mobility & Stealth", "Innate Cantrips", "Ranger / Wizard / Rogue"),
+        traitHints = mapOf(
+            "darkvision" to "See in dim light and darkness up to 60 feet (120 feet for Drow).",
+            "elven lineage" to "Gain lineage-specific cantrips, leveled spells, and speed or vision upgrades as you level.",
+            "fey ancestry" to "Advantage on saving throws to avoid or end the Charmed condition.",
+            "keen senses" to "Gain proficiency in Insight, Perception, or Survival.",
+            "trance" to "Meditate deeply for 4 hours instead of sleeping 8 hours to complete a Long Rest.",
+        ),
+    )
+    "gnome" -> SpeciesCodexEntry(
+        tagline = "Inventive Wit & Arcane Cunning",
+        lore = "Endlessly curious and bursting with clever ideas, Gnomes delight in clockwork contraptions, woodland secrets, and playful illusions. Their quick minds and stubborn optimism make them surprisingly tough to outsmart or bewitch.",
+        playstyle = "Shrug off mental spells with Advantage on INT, WIS, and CHA saves, while using lineage tricks to talk to beasts or craft tiny devices.",
+        bestFor = listOf("Magic Defense", "Clever Utility", "Wizard / Bard / Artificer"),
+        traitHints = mapOf(
+            "darkvision" to "See in dim light and darkness up to 60 feet.",
+            "gnomish cunning" to "Advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.",
+            "gnomish lineage" to "Choose Forest Gnome for Minor Illusion & Speak with Animals, or Rock Gnome for Mending, Prestidigitation & clockwork toys.",
+        ),
+    )
+    "goliath" -> SpeciesCodexEntry(
+        tagline = "Giant-Kin Might & Mountain Endurance",
+        lore = "Towering above most folk, Goliaths descend from the primordial giants of storm, frost, fire, and stone. Raised on windswept peaks where every step is a test of strength, they treat great challenges as a chance to prove their legend.",
+        playstyle = "Trigger supernatural Giant Ancestry powers in combat — teleport like mist, chill attackers, or shrug off damage — and haul massive loads.",
+        bestFor = listOf("High-Impact Boons", "35 ft Speed", "Barbarian / Fighter / Paladin"),
+        traitHints = mapOf(
+            "giant ancestry" to "Invoke your chosen giant lineage (Cloud, Fire, Frost, Hill, Stone, or Storm) to teleport, deal bonus elemental damage, or reduce incoming hits.",
+            "large form" to "At level 5, grow to Large size for 10 minutes, gaining Advantage on Strength checks and +10 ft speed.",
+            "powerful build" to "Advantage on checks to end the Grappled condition and doubled carrying capacity.",
+        ),
+    )
+    "halfling" -> SpeciesCodexEntry(
+        tagline = "Uncanny Luck & Nimble Courage",
+        lore = "Warm-hearted lovers of hearth, good food, and quiet roads, Halflings nonetheless step up when the world needs heroes most. What they lack in height they make up for in steady nerves and an almost miraculous streak of good fortune.",
+        playstyle = "Turn natural 1 disasters into second chances with Luck, stand firm against fear, and weave right through larger enemies' spaces.",
+        bestFor = listOf("Reroll Nat 1s", "Agile Positioning", "Rogue / Bard / Monk"),
+        traitHints = mapOf(
+            "brave" to "Advantage on saving throws to avoid or end the Frightened condition.",
+            "halfling nimbleness" to "Move freely through the space of any creature larger than you.",
+            "luck" to "Whenever you roll a 1 on a d20 Attack, Ability Check, or Saving Throw, reroll the die.",
+            "naturally stealthy" to "Attempt to Hide even when obscured only by a creature larger than you.",
+        ),
+    )
+    "human" -> SpeciesCodexEntry(
+        tagline = "Bold Ambition & Boundless Versatility",
+        lore = "Driven by curiosity, grit, and the urge to leave a mark on history, Humans adapt faster than any other people in the multiverse. From humble village scouts to legendary archmages, no single destiny defines a Human adventurer.",
+        playstyle = "Customize your build early with a bonus Origin Feat, an extra Skill proficiency, and fresh Heroic Inspiration after every Long Rest.",
+        bestFor = listOf("Bonus Origin Feat", "Any Class Build", "All-Rounder"),
+        traitHints = mapOf(
+            "resourceful" to "Gain Heroic Inspiration after every Long Rest so you can reroll a crucial d20.",
+            "skillful" to "Gain proficiency in one additional Skill of your choice.",
+            "versatile" to "Pick an extra Origin Feat right at level 1 to specialize your hero early.",
+        ),
+    )
+    "orc" -> SpeciesCodexEntry(
+        tagline = "Relentless Drive & Battlefield Stamina",
+        lore = "Forged by harsh frontiers and fierce camaraderie, Orcs face danger head-on with unmatched stamina and determination. When exhaustion or mortal wounds would fell another warrior, an Orc finds one more surge of strength.",
+        playstyle = "Sprint into the fray with Bonus Action Adrenaline Dash (+Temp HP) and refuse to fall by dropping to 1 HP instead of 0 once per Long Rest.",
+        bestFor = listOf("Aggressive Rush", "Clutch Survival", "Barbarian / Fighter / Monk"),
+        traitHints = mapOf(
+            "adrenaline rush" to "Take the Dash action as a Bonus Action and gain Temporary HP equal to your Proficiency Bonus.",
+            "darkvision" to "See in dim light and darkness up to 120 feet.",
+            "relentless endurance" to "Once per Long Rest, when reduced to 0 HP without being killed outright, stay standing at 1 HP.",
+        ),
+    )
+    "tiefling" -> SpeciesCodexEntry(
+        tagline = "Fiendish Legacy & Innate Planar Magic",
+        lore = "Marked with horns, tails, and eyes that gleam with otherworldly fire, Tieflings carry an ancient link to the Lower Planes — yet choose their own path. Their striking presence and innate planar magic make them unforgettable heroes.",
+        playstyle = "Resist your legacy's elemental damage and unlock free innate cantrips and leveled spells from Abyssal, Chthonic, or Infernal lineages.",
+        bestFor = listOf("Innate Spells", "Elemental Resistance", "Warlock / Sorcerer / Bard"),
+        traitHints = mapOf(
+            "darkvision" to "See in dim light and darkness up to 60 feet.",
+            "fiendish legacy" to "Gain damage resistance, a cantrip, and leveled spells tied to your Abyssal, Chthonic, or Infernal heritage.",
+            "otherworldly presence" to "Know the Thaumaturgy cantrip to create dramatic booming voices, flickering flames, or trembling doors.",
+        ),
+    )
+    else -> SpeciesCodexEntry(
+        tagline = "D&D 2024 Playable Species",
+        lore = "A distinct fantasy heritage with its own traditions, movement speed, and signature abilities at the tabletop.",
+        playstyle = "Combine your species traits and lineage powers with your chosen class to shape your hero's identity.",
+        bestFor = listOf("Custom Heritage", "D&D 5e (2024)"),
+        traitHints = emptyMap(),
+    )
 }
 
 private fun classConciseOverview(className: String): Pair<String, String> = when (className.lowercase().trim()) {
@@ -2289,4 +2896,291 @@ private fun classConciseOverview(className: String): Pair<String, String> = when
         "Command the broadest arcane spellbook in D&D, adapting to any encounter with rituals and tactical control."
     else -> "D&D 2024 Adventuring Class" to
         "Defines your hero's combat role, Hit Die, starting proficiencies, and level progression."
+}
+
+
+@Composable
+private fun LineageCrestCard(
+    title: String,
+    tag: String,
+    @DrawableRes iconRes: Int,
+    accentColor: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bgColor = if (selected) {
+        accentColor.copy(alpha = if (DndThemeTokens.isDark) 0.24f else 0.16f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)
+    }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = bgColor,
+        border = BorderStroke(
+            width = if (selected) 1.8.dp else 1.dp,
+            color = if (selected) accentColor else MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = modifier.height(82.dp),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (selected) {
+                Surface(
+                    shape = CircleShape,
+                    color = accentColor,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(5.dp)
+                        .size(16.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(10.dp),
+                        )
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = accentColor.copy(alpha = if (selected) 0.28f else 0.14f),
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = if (selected) 0.85f else 0.40f)),
+                    modifier = Modifier.size(30.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = tag,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                    color = if (selected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+private data class LineageVisualMeta(
+    val shortTitle: String,
+    val tag: String,
+    @DrawableRes val iconRes: Int,
+    val color: Color,
+    val boonSummary: String,
+)
+
+private fun lineageVisualMeta(rawName: String, damageType: String?): LineageVisualMeta {
+    val short = rawName.substringAfter(": ", "").ifBlank { rawName }
+    val key = short.lowercase().trim()
+    val dmg = damageType?.trim().orEmpty()
+
+    return when {
+        // Dragonborn Ancestries
+        key.contains("black") -> LineageVisualMeta(
+            shortTitle = "Black",
+            tag = dmg.ifBlank { "Acid" },
+            iconRes = R.drawable.ic_gi_poison_bottle,
+            color = Color(0xFF7FD957),
+            boonSummary = "Acid Breath Weapon & Acid Damage Resistance.",
+        )
+        key.contains("copper") -> LineageVisualMeta(
+            shortTitle = "Copper",
+            tag = dmg.ifBlank { "Acid" },
+            iconRes = R.drawable.ic_gi_poison_bottle,
+            color = Color(0xFFD98B4E),
+            boonSummary = "Acid Breath Weapon & Acid Damage Resistance.",
+        )
+        key.contains("blue") -> LineageVisualMeta(
+            shortTitle = "Blue",
+            tag = dmg.ifBlank { "Lightning" },
+            iconRes = R.drawable.ic_gi_lightning_trio,
+            color = Color(0xFF4DA3FF),
+            boonSummary = "Lightning Breath Weapon & Lightning Damage Resistance.",
+        )
+        key.contains("bronze") -> LineageVisualMeta(
+            shortTitle = "Bronze",
+            tag = dmg.ifBlank { "Lightning" },
+            iconRes = R.drawable.ic_gi_lightning_trio,
+            color = Color(0xFF66B8E8),
+            boonSummary = "Lightning Breath Weapon & Lightning Damage Resistance.",
+        )
+        key.contains("brass") -> LineageVisualMeta(
+            shortTitle = "Brass",
+            tag = dmg.ifBlank { "Fire" },
+            iconRes = R.drawable.ic_gi_fire_ray,
+            color = Color(0xFFE8A44A),
+            boonSummary = "Fire Breath Weapon & Fire Damage Resistance.",
+        )
+        key.contains("gold") -> LineageVisualMeta(
+            shortTitle = "Gold",
+            tag = dmg.ifBlank { "Fire" },
+            iconRes = R.drawable.ic_gi_fire_ray,
+            color = Color(0xFFF0C24B),
+            boonSummary = "Fire Breath Weapon & Fire Damage Resistance.",
+        )
+        key.contains("red") -> LineageVisualMeta(
+            shortTitle = "Red",
+            tag = dmg.ifBlank { "Fire" },
+            iconRes = R.drawable.ic_gi_fire_ray,
+            color = Color(0xFFE85A4F),
+            boonSummary = "Fire Breath Weapon & Fire Damage Resistance.",
+        )
+        key.contains("green") -> LineageVisualMeta(
+            shortTitle = "Green",
+            tag = dmg.ifBlank { "Poison" },
+            iconRes = R.drawable.ic_gi_poison_bottle,
+            color = Color(0xFF4CD97B),
+            boonSummary = "Poison Breath Weapon & Poison Damage Resistance.",
+        )
+        key.contains("silver") -> LineageVisualMeta(
+            shortTitle = "Silver",
+            tag = dmg.ifBlank { "Cold" },
+            iconRes = R.drawable.ic_gi_sparkles,
+            color = Color(0xFF8CD6FF),
+            boonSummary = "Cold Breath Weapon & Cold Damage Resistance.",
+        )
+        key.contains("white") -> LineageVisualMeta(
+            shortTitle = "White",
+            tag = dmg.ifBlank { "Cold" },
+            iconRes = R.drawable.ic_gi_sparkles,
+            color = Color(0xFFA8E2FF),
+            boonSummary = "Cold Breath Weapon & Cold Damage Resistance.",
+        )
+        // Elf Lineages
+        key.contains("high") -> LineageVisualMeta(
+            shortTitle = "High Elf",
+            tag = "Arcane",
+            iconRes = R.drawable.ic_gi_sparkles,
+            color = Color(0xFFE8C25A),
+            boonSummary = "Prestidigitation cantrip (swappable on Long Rest), Detect Magic (Lv 3), & Misty Step (Lv 5).",
+        )
+        key.contains("wood") -> LineageVisualMeta(
+            shortTitle = "Wood Elf",
+            tag = "35 ft Speed",
+            iconRes = R.drawable.ic_gi_oak_leaf,
+            color = Color(0xFF56C972),
+            boonSummary = "35 ft walking speed, Druidcraft cantrip, Longstrider (Lv 3), & Pass without Trace (Lv 5).",
+        )
+        key.contains("drow") -> LineageVisualMeta(
+            shortTitle = "Drow",
+            tag = "120 ft Vision",
+            iconRes = R.drawable.ic_gi_magic_swirl,
+            color = Color(0xFFA67BFF),
+            boonSummary = "120 ft Darkvision, Dancing Lights cantrip, Faerie Fire (Lv 3), & Darkness (Lv 5).",
+        )
+        // Goliath Giant Ancestries
+        key.contains("cloud") -> LineageVisualMeta(
+            shortTitle = "Cloud",
+            tag = "Teleport",
+            iconRes = R.drawable.ic_gi_magic_swirl,
+            color = Color(0xFF8CD6FF),
+            boonSummary = "Bonus Action: magically teleport up to 30 feet to an unoccupied space you can see.",
+        )
+        key.contains("fire") -> LineageVisualMeta(
+            shortTitle = "Fire",
+            tag = "+1d10 Fire",
+            iconRes = R.drawable.ic_gi_fire_ray,
+            color = Color(0xFFFF6B3D),
+            boonSummary = "Deal an extra 1d10 Fire damage when you hit a target with an attack roll.",
+        )
+        key.contains("frost") -> LineageVisualMeta(
+            shortTitle = "Frost",
+            tag = "+1d6 Cold",
+            iconRes = R.drawable.ic_gi_sparkles,
+            color = Color(0xFF66CCFF),
+            boonSummary = "Deal +1d6 Cold damage on a hit and reduce the target's speed by 10 feet.",
+        )
+        key.contains("hill") -> LineageVisualMeta(
+            shortTitle = "Hill",
+            tag = "Knock Prone",
+            iconRes = R.drawable.ic_gi_fist,
+            color = Color(0xFFD9A05B),
+            boonSummary = "When you hit a Large or smaller creature, knock it Prone without a saving throw.",
+        )
+        key.contains("stone") -> LineageVisualMeta(
+            shortTitle = "Stone",
+            tag = "Reduce Hit",
+            iconRes = R.drawable.ic_gi_shield,
+            color = Color(0xFFA8B4C2),
+            boonSummary = "Reaction: roll 1d12 + CON modifier to reduce incoming damage you take.",
+        )
+        key.contains("storm") -> LineageVisualMeta(
+            shortTitle = "Storm",
+            tag = "1d8 Thunder",
+            iconRes = R.drawable.ic_gi_lightning_trio,
+            color = Color(0xFF7B9EFF),
+            boonSummary = "Reaction: retaliate for 1d8 Thunder damage when a creature within 60 ft damages you.",
+        )
+        // Tiefling Fiendish Legacies
+        key.contains("abyssal") -> LineageVisualMeta(
+            shortTitle = "Abyssal",
+            tag = "Poison",
+            iconRes = R.drawable.ic_gi_poison_bottle,
+            color = Color(0xFF56C972),
+            boonSummary = "Poison Resistance, Poison Spray cantrip, Ray of Sickness (Lv 3), & Hold Person (Lv 5).",
+        )
+        key.contains("chthonic") -> LineageVisualMeta(
+            shortTitle = "Chthonic",
+            tag = "Necrotic",
+            iconRes = R.drawable.ic_gi_magic_swirl,
+            color = Color(0xFFA67BFF),
+            boonSummary = "Necrotic Resistance, Chill Touch cantrip, False Life (Lv 3), & Ray of Enfeeblement (Lv 5).",
+        )
+        key.contains("infernal") -> LineageVisualMeta(
+            shortTitle = "Infernal",
+            tag = "Fire",
+            iconRes = R.drawable.ic_gi_fire_ray,
+            color = Color(0xFFE85A4F),
+            boonSummary = "Fire Resistance, Fire Bolt cantrip, Hellish Rebuke (Lv 3), & Darkness (Lv 5).",
+        )
+        // Gnome Lineages
+        key.contains("forest") -> LineageVisualMeta(
+            shortTitle = "Forest",
+            tag = "Illusion",
+            iconRes = R.drawable.ic_gi_oak_leaf,
+            color = Color(0xFF56C972),
+            boonSummary = "Know Minor Illusion cantrip and always have Speak with Animals prepared.",
+        )
+        key.contains("rock") -> LineageVisualMeta(
+            shortTitle = "Rock",
+            tag = "Tinker",
+            iconRes = R.drawable.ic_gi_anvil,
+            color = Color(0xFFE8B84B),
+            boonSummary = "Know Mending & Prestidigitation cantrips and craft tiny clockwork devices.",
+        )
+        else -> LineageVisualMeta(
+            shortTitle = short,
+            tag = dmg.ifBlank { "Lineage" },
+            iconRes = R.drawable.ic_gi_sparkles,
+            color = Color(0xFF56D4A8),
+            boonSummary = "Grants specialized heritage powers and spells tied to your chosen lineage.",
+        )
+    }
 }

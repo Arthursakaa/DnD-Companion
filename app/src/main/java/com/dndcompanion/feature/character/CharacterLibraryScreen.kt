@@ -27,8 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -45,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dndcompanion.R
@@ -53,6 +56,7 @@ import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndPrimaryFantasyPanel
+import com.dndcompanion.core.designsystem.DndRpgSectionHeader
 import com.dndcompanion.core.designsystem.DndRpgTitleRibbon
 import com.dndcompanion.core.designsystem.DndSecondaryFantasyPanel
 import com.dndcompanion.core.designsystem.DndSectionHeader
@@ -218,6 +222,12 @@ fun CharacterLibraryContent(
                                     val app = leadHero.resolvedAvatarAppearance()
                                     val linShort = leadHero.subspecies.substringAfter(": ", "").ifBlank { leadHero.subspecies }
                                     val spDisplay = if (linShort.isNotBlank()) "${leadHero.species} ($linShort)" else leadHero.species
+                                    val formattedWeapon = app.weaponId
+                                        .takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) }
+                                        ?.split("_")
+                                        ?.joinToString(" ") { part ->
+                                            part.replaceFirstChar { c -> c.uppercase() }
+                                        }
                                     Text(
                                         text = "$spDisplay · ${leadHero.className} · Lv ${leadHero.baseLevel}",
                                         style = MaterialTheme.typography.bodySmall,
@@ -226,9 +236,16 @@ fun CharacterLibraryContent(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = "HP ${leadHero.baseMaxHp} · AC ${leadHero.baseAc} · ${app.weaponId.replace("_", " ")}",
+                                        text = buildString {
+                                            append("HP ${leadHero.baseMaxHp} · AC ${leadHero.baseAc}")
+                                            if (!formattedWeapon.isNullOrBlank()) {
+                                                append(" · $formattedWeapon")
+                                            }
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     BevelPrimaryButton(
@@ -243,7 +260,7 @@ fun CharacterLibraryContent(
                 }
 
                 BevelPrimaryButton(
-                    text = "+ Create Hero in Studio",
+                    text = "+ Create New Hero",
                     onClick = onCreateCharacter,
                     enabled = isBackendConfigured,
                     modifier = Modifier.fillMaxWidth(),
@@ -253,9 +270,30 @@ fun CharacterLibraryContent(
                     onValueChange = { searchQuery = it },
                     placeholder = { Text("Search by name, species, or class...") },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Clear search",
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (characters.isNotEmpty()) {
+                    DndRpgSectionHeader(
+                        title = if (searchQuery.isBlank()) {
+                            "ALL HEROES (${filteredCharacters.size})"
+                        } else {
+                            "MATCHING HEROES (${filteredCharacters.size})"
+                        },
+                    )
+                }
             }
         }
 
@@ -308,37 +346,7 @@ fun CharacterLibraryContent(
             contentType = "callout",
             span = { GridItemSpan(maxLineSpan) },
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(DndDimens.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_gi_padlock),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Column {
-                        Text(
-                            text = "Owner-Only Global Profiles",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = "DMs cannot alter base Profiles. Campaign HP & conditions stay isolated per room.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            HeroOwnershipVaultCard(modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -472,6 +480,165 @@ private fun CharacterProfileCard(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun HeroOwnershipVaultCard(
+    modifier: Modifier = Modifier,
+) {
+    val isDark = DndThemeTokens.isDark
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+    val emeraldAccent = MaterialTheme.colorScheme.secondary
+
+    Surface(
+        color = surfaceColor,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.2.dp, emeraldAccent.copy(alpha = 0.45f)),
+        modifier = modifier,
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(
+                    id = if (isDark) R.drawable.ui_banner_sanctuary_dark else R.drawable.ui_banner_sanctuary_vellum,
+                ),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = if (isDark) 0.14f else 0.24f,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                surfaceColor.copy(alpha = if (isDark) 0.86f else 0.78f),
+                                surfaceColor.copy(alpha = if (isDark) 0.94f else 0.90f),
+                            ),
+                        ),
+                    ),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(DndDimens.md),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = emeraldAccent.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, emeraldAccent.copy(alpha = 0.45f)),
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_gi_magic_shield),
+                                contentDescription = null,
+                                tint = emeraldAccent,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "Your Heroes Stay Yours",
+                            style = DndTextStyles.titleBar,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Bring any hero into multiple campaigns — your HP, conditions, and private notes stay separate at every table.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Image(
+                    painter = painterResource(id = R.drawable.ui_divider_auth_emerald),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(16.dp),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                ) {
+                    VaultTrustPill(
+                        iconRes = R.drawable.ic_gi_padlock,
+                        title = "Owner-Controlled",
+                        subtitle = "Only you edit base sheet",
+                        accentColor = emeraldAccent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    VaultTrustPill(
+                        iconRes = R.drawable.ic_gi_shield,
+                        title = "Separate Per Table",
+                        subtitle = "Isolated HP & notes",
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VaultTrustPill(
+    iconRes: Int,
+    title: String,
+    subtitle: String,
+    accentColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.30f)),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(16.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

@@ -139,7 +139,7 @@ class CampaignRepository(
 
     suspend fun createCampaign(name: String, maxPlayers: Int): Result<CreateCampaignResult> {
         val client = provider.client
-            ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
+            ?: return Result.failure(IllegalStateException("Supabase is not configured."))
         return runCatching {
             client.postgrest.rpc(
                 function = "create_campaign_with_dm",
@@ -153,7 +153,7 @@ class CampaignRepository(
 
     suspend fun joinCampaignByCode(inviteCode: String): Result<JoinCampaignResult> {
         val client = provider.client
-            ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
+            ?: return Result.failure(IllegalStateException("Supabase is not configured."))
         return runCatching {
             client.postgrest.rpc(
                 function = "join_campaign_by_invite_code",

@@ -842,7 +842,7 @@ private fun DndRpgNavigationRail(
     Row(
         modifier = Modifier
             .fillMaxHeight()
-            .width(88.dp)
+            .width(104.dp)
             .background(railBg),
     ) {
         Column(
@@ -851,7 +851,7 @@ private fun DndRpgNavigationRail(
                 .fillMaxHeight()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 14.dp),
+                .padding(horizontal = 6.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -983,13 +983,15 @@ private fun DndRpgNavItemTile(
             }
             Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = destination.label.uppercase(),
+                text = destination.label,
                 style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    letterSpacing = 0.6.sp,
+                    letterSpacing = 0.2.sp,
                 ),
                 color = contentColor,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
             if (selected) {

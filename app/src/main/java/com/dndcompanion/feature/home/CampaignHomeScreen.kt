@@ -8,11 +8,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,11 +32,15 @@ import androidx.compose.foundation.lazy.items as lazyRowItems
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -46,7 +52,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,10 +69,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.dndcompanion.R
 import com.dndcompanion.core.data.repository.CampaignRepository
 import com.dndcompanion.core.data.repository.CharacterRepository
@@ -147,7 +158,9 @@ fun CampaignHomeScreen(
     var isInitialLoading by remember { mutableStateOf(isBackendConfigured) }
     var statusError by remember { mutableStateOf<String?>(null) }
     var characterError by remember { mutableStateOf<String?>(null) }
-    var srdSummary by remember { mutableStateOf("") }
+    var srdSpeciesCount by remember { mutableIntStateOf(0) }
+    var srdClassesCount by remember { mutableIntStateOf(0) }
+    var srdConditionsCount by remember { mutableIntStateOf(0) }
 
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var showJoinDialog by rememberSaveable { mutableStateOf(false) }
@@ -188,10 +201,9 @@ fun CampaignHomeScreen(
     LaunchedEffect(isBackendConfigured, characterRefreshKey) {
         refreshCampaigns()
         refreshCharacters()
-        val species = srdCatalogLoader.loadSpecies().size
-        val classes = srdCatalogLoader.loadClasses().size
-        val conditions = srdCatalogLoader.loadConditions().size
-        srdSummary = "SRD 5.2.1 Offline Catalog Ready: $species Species · $classes Classes · $conditions Conditions"
+        srdSpeciesCount = srdCatalogLoader.loadSpecies().size
+        srdClassesCount = srdCatalogLoader.loadClasses().size
+        srdConditionsCount = srdCatalogLoader.loadConditions().size
     }
 
     val homeDestinations = remember(campaigns.size, characters.size) {
@@ -244,11 +256,21 @@ fun CampaignHomeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
-                            if (isHomeDark) {
-                                Color(0xFF0E0D0C).copy(alpha = 0.24f)
-                            } else {
-                                Color(0xFFF6EFE2).copy(alpha = 0.14f)
-                            },
+                            Brush.verticalGradient(
+                                colors = if (isHomeDark) {
+                                    listOf(
+                                        Color(0xFF0E0D0C).copy(alpha = 0.42f),
+                                        Color(0xFF0E0D0C).copy(alpha = 0.30f),
+                                        Color(0xFF0E0D0C).copy(alpha = 0.38f),
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0xFFF6EFE2).copy(alpha = 0.22f),
+                                        Color(0xFFF6EFE2).copy(alpha = 0.14f),
+                                        Color(0xFFF6EFE2).copy(alpha = 0.20f),
+                                    )
+                                },
+                            ),
                         ),
                 )
             if (selectedTabIndex == 0) {
@@ -449,23 +471,48 @@ fun CampaignHomeScreen(
                                             )
                                             Row(
                                                 horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                                                verticalAlignment = Alignment.CenterVertically,
                                                 modifier = Modifier
                                                     .padding(top = 4.dp)
+                                                    .fillMaxWidth()
                                                     .widthIn(max = 380.dp),
                                             ) {
-                                                BevelPrimaryButton(
-                                                    text = if (featured != null) "+ Create Hero" else "Open Sanctuary",
-                                                    onClick = onCreateCharacter,
-                                                    modifier = Modifier.weight(1f),
-                                                )
                                                 if (featured != null) {
-                                                    OutlinedButton(
+                                                    BevelPrimaryButton(
+                                                        text = "Inspect Hero",
                                                         onClick = { onSelectCharacter(featured) },
+                                                        modifier = Modifier.weight(1.25f),
+                                                    )
+                                                    OutlinedButton(
+                                                        onClick = onCreateCharacter,
                                                         shape = MaterialTheme.shapes.small,
-                                                        modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                                                        border = BorderStroke(
+                                                            1.dp,
+                                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                                                        ),
+                                                        contentPadding = PaddingValues(horizontal = 10.dp),
+                                                        modifier = Modifier
+                                                            .weight(0.85f)
+                                                            .height(DndDimens.minTouchTarget),
                                                     ) {
-                                                        Text("Inspect")
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.Add,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(16.dp),
+                                                        )
+                                                        Spacer(modifier = Modifier.width(3.dp))
+                                                        Text(
+                                                            text = "New",
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
                                                     }
+                                                } else {
+                                                    BevelPrimaryButton(
+                                                        text = "Open Hero Sanctuary",
+                                                        onClick = onCreateCharacter,
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    )
                                                 }
                                             }
                                         }
@@ -659,16 +706,20 @@ fun CampaignHomeScreen(
                         )
                     }
 
-                    // 5. ADVENTURER'S QUICK-START & RULES PULSE (Fills void with helpful RPG onboarding)
+                    // 5. ADVENTURER'S QUICK-START & RULES PULSE
                     item(
                         key = "home_quick_start",
                         contentType = "guide",
                         span = { GridItemSpan(maxLineSpan) },
                     ) {
-                        Box(modifier = Modifier.padding(top = 10.dp)) {
+                        Box(modifier = Modifier.padding(top = 12.dp)) {
                             TabletopQuickStartCard(
-                                srdSummary = srdSummary,
-                                onOpenStudio = onCreateCharacter,
+                                speciesCount = srdSpeciesCount,
+                                classesCount = srdClassesCount,
+                                conditionsCount = srdConditionsCount,
+                                onOpenSanctuary = onCreateCharacter,
+                                onJoinTable = { if (isBackendConfigured) showJoinDialog = true },
+                                onHostTable = { if (isBackendConfigured) showCreateDialog = true },
                             )
                         }
                     }
@@ -689,82 +740,91 @@ fun CampaignHomeScreen(
     }
 
     if (showCreateDialog) {
-        var name by rememberSaveable { mutableStateOf("") }
-        var capacityText by rememberSaveable { mutableStateOf("6") }
-        AlertDialog(
-            onDismissRequest = { showCreateDialog = false },
-            title = { Text("Create Campaign Room") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text("Campaign Name") },
-                        singleLine = true,
-                    )
-                    OutlinedTextField(
-                        value = capacityText,
-                        onValueChange = { capacityText = it.filter(Char::isDigit) },
-                        label = { Text("Max Players (1–20)") },
-                        singleLine = true,
+        HostTableDialog(
+            onDismiss = { showCreateDialog = false },
+            onCreateCampaign = { name, maxPlayers, onDone ->
+                scope.launch {
+                    campaignRepository.createCampaign(name, maxPlayers).fold(
+                        onSuccess = { created ->
+                            campaignRepository.fetchMyCampaigns().fold(
+                                onSuccess = { list ->
+                                    campaigns = list
+                                    statusError = null
+                                    val target = list.firstOrNull { it.id == created.campaignId }
+                                        ?: CampaignSummary(
+                                            id = created.campaignId,
+                                            name = name.trim(),
+                                            status = "active",
+                                            maxPlayers = maxPlayers,
+                                            inviteCode = created.inviteCode,
+                                            inviteEnabled = true,
+                                            role = CampaignRole.DM,
+                                        )
+                                    onDone(null)
+                                    showCreateDialog = false
+                                    onOpenCampaign(target)
+                                },
+                                onFailure = {
+                                    val fallback = CampaignSummary(
+                                        id = created.campaignId,
+                                        name = name.trim(),
+                                        status = "active",
+                                        maxPlayers = maxPlayers,
+                                        inviteCode = created.inviteCode,
+                                        inviteEnabled = true,
+                                        role = CampaignRole.DM,
+                                    )
+                                    onDone(null)
+                                    showCreateDialog = false
+                                    onOpenCampaign(fallback)
+                                },
+                            )
+                        },
+                        onFailure = { err ->
+                            onDone(err.message?.ifBlank { "Unable to create campaign. Please try again." } ?: "Unable to create campaign.")
+                        },
                     )
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val cap = capacityText.toIntOrNull()?.coerceIn(1, 20) ?: 6
-                        if (name.isNotBlank()) {
-                            showCreateDialog = false
-                            scope.launch {
-                                campaignRepository.createCampaign(name, cap).fold(
-                                    onSuccess = { refreshCampaigns() },
-                                    onFailure = { statusError = it.message },
-                                )
-                            }
-                        }
-                    },
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null)
-                    Text("Create")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") }
             },
         )
     }
 
     if (showJoinDialog) {
-        var code by rememberSaveable { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showJoinDialog = false },
-            title = { Text("Join Campaign Room") },
-            text = {
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it.uppercase() },
-                    label = { Text("Invite Code (e.g. ABCD-1234)") },
-                    singleLine = true,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (code.isNotBlank()) {
-                            showJoinDialog = false
-                            scope.launch {
-                                campaignRepository.joinCampaignByCode(code).fold(
-                                    onSuccess = { refreshCampaigns() },
-                                    onFailure = { statusError = it.message },
-                                )
+        JoinTableDialog(
+            onDismiss = { showJoinDialog = false },
+            onJoinCampaign = { code, onDone ->
+                scope.launch {
+                    campaignRepository.joinCampaignByCode(code).fold(
+                        onSuccess = { joined ->
+                            campaignRepository.fetchMyCampaigns().fold(
+                                onSuccess = { list ->
+                                    campaigns = list
+                                    statusError = null
+                                    onDone(null)
+                                    showJoinDialog = false
+                                    list.firstOrNull { it.id == joined.campaignId }?.let(onOpenCampaign)
+                                },
+                                onFailure = { err ->
+                                    onDone(err.message ?: "Joined, but failed to refresh campaigns.")
+                                },
+                            )
+                        },
+                        onFailure = { err ->
+                            val raw = err.message.orEmpty()
+                            val friendly = when {
+                                raw.contains("not found", ignoreCase = true) ||
+                                    raw.contains("invalid", ignoreCase = true) ->
+                                    "Invite code not found. Double-check the code with your DM."
+                                raw.contains("full", ignoreCase = true) ->
+                                    "This campaign table is already full."
+                                raw.contains("disabled", ignoreCase = true) ->
+                                    "Invites are currently paused for this campaign."
+                                else -> raw.ifBlank { "Could not join campaign. Please try again." }
                             }
-                        }
-                    },
-                ) { Text("Join") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showJoinDialog = false }) { Text("Cancel") }
+                            onDone(friendly)
+                        },
+                    )
+                }
             },
         )
     }
@@ -1464,62 +1524,146 @@ private fun HomeHeroRosterStrip(
 
 @Composable
 private fun TabletopQuickStartCard(
-    srdSummary: String,
-    onOpenStudio: () -> Unit,
+    speciesCount: Int,
+    classesCount: Int,
+    conditionsCount: Int,
+    onOpenSanctuary: () -> Unit,
+    onJoinTable: () -> Unit,
+    onHostTable: () -> Unit,
 ) {
-    DndGameFrameCard(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        accentColor = MaterialTheme.colorScheme.primary,
-        cornerRadius = 16.dp,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(DndDimens.md),
-            verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DndSectionHeader("HOW TO PLAY AT THE TABLE")
-                TextButton(onClick = onOpenStudio) {
-                    Text("Open Sanctuary →")
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-            ) {
-                QuickStepTile(
-                    step = "1",
-                    iconRes = R.drawable.ic_gi_hood,
-                    title = "Create Hero",
-                    caption = "Customize 2.5D look & gear",
-                    modifier = Modifier.weight(1f),
-                )
-                QuickStepTile(
-                    step = "2",
-                    iconRes = R.drawable.ic_gi_tower_flag,
-                    title = "Join Table",
-                    caption = "Host as DM or enter code",
-                    modifier = Modifier.weight(1f),
-                )
-                QuickStepTile(
-                    step = "3",
-                    iconRes = R.drawable.ic_gi_crossed_swords,
-                    title = "Sync Live",
-                    caption = "Track HP, rolls & turns",
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            if (srdSummary.isNotBlank()) {
-                OrnamentalDivider()
+    val isDark = DndThemeTokens.isDark
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DndRpgSectionHeader(
+            title = "AT THE TABLE",
+            trailing = {
                 Text(
-                    text = srdSummary,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary,
+                    text = "Open Sanctuary ›",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onOpenSanctuary)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
+            },
+        )
+
+        Surface(
+            color = surfaceColor,
+            shape = MaterialTheme.shapes.large,
+            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Image(
+                    painter = painterResource(
+                        id = if (isDark) R.drawable.ui_banner_home_tavern else R.drawable.ui_banner_home_tavern_vellum,
+                    ),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = if (isDark) 0.16f else 0.22f,
+                    modifier = Modifier.matchParentSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    surfaceColor.copy(alpha = if (isDark) 0.86f else 0.80f),
+                                    surfaceColor.copy(alpha = if (isDark) 0.94f else 0.90f),
+                                ),
+                            ),
+                        ),
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(DndDimens.md),
+                    verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                    ) {
+                        QuickStepTile(
+                            step = "1",
+                            iconRes = R.drawable.ic_gi_hood,
+                            title = "Build Hero",
+                            caption = "Pick species, class & look",
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            onClick = onOpenSanctuary,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                        QuickStepTile(
+                            step = "2",
+                            iconRes = R.drawable.ic_gi_tower_flag,
+                            title = "Join Table",
+                            caption = "Host as DM or enter code",
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            onClick = onJoinTable,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                        QuickStepTile(
+                            step = "3",
+                            iconRes = R.drawable.ic_gi_crossed_swords,
+                            title = "Play Live",
+                            caption = "Sync HP, rolls & turns",
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            onClick = onHostTable,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
+
+                    if (speciesCount > 0 || classesCount > 0 || conditionsCount > 0) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ui_divider_auth_emerald),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(18.dp),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RulesCatalogChip(
+                                iconRes = R.drawable.ic_gi_hood,
+                                label = "$speciesCount Species",
+                                modifier = Modifier.weight(1f),
+                            )
+                            RulesCatalogChip(
+                                iconRes = R.drawable.ic_gi_spell_book,
+                                label = "$classesCount Classes",
+                                modifier = Modifier.weight(1f),
+                            )
+                            RulesCatalogChip(
+                                iconRes = R.drawable.ic_gi_magic_swirl,
+                                label = "$conditionsCount Conditions",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Text(
+                            text = "D&D 5e (2024) Offline Rules Ready",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1531,40 +1675,64 @@ private fun QuickStepTile(
     @DrawableRes iconRes: Int,
     title: String,
     caption: String,
+    accentColor: Color,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f),
-        shape = MaterialTheme.shapes.small,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.32f)),
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = step,
-                    style = DndTextStyles.statCompact,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
-                )
+            Box(contentAlignment = Alignment.Center) {
+                Surface(
+                    shape = CircleShape,
+                    color = accentColor.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.40f)),
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = accentColor,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(15.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = step,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                }
             }
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
             Text(
@@ -1572,8 +1740,473 @@ private fun QuickStepTile(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+@Composable
+private fun RulesCatalogChip(
+    @DrawableRes iconRes: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.42f)),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(12.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun HostTableDialog(
+    onDismiss: () -> Unit,
+    onCreateCampaign: (name: String, maxPlayers: Int, onDone: (error: String?) -> Unit) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    var name by rememberSaveable { mutableStateOf("") }
+    var maxPlayers by rememberSaveable { mutableIntStateOf(6) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var submitError by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by remember { mutableStateOf(false) }
+
+    fun attemptSubmit() {
+        if (isSubmitting) return
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) {
+            nameError = "Enter a name for your campaign table."
+            return
+        }
+        if (trimmed.length < 2) {
+            nameError = "Campaign name must be at least 2 characters."
+            return
+        }
+        focusManager.clearFocus()
+        nameError = null
+        submitError = null
+        isSubmitting = true
+        onCreateCampaign(trimmed, maxPlayers) { err ->
+            isSubmitting = false
+            if (err != null) {
+                submitError = err
+            }
+        }
+    }
+
+    Dialog(onDismissRequest = { if (!isSubmitting) onDismiss() }) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.extraLarge,
+            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 460.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(DndDimens.lg),
+                verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_gi_crown),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Host a Campaign Table",
+                            style = DndTextStyles.titleBar,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "You'll enter as DM with a reusable invite code.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        enabled = !isSubmitting,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                        )
+                    }
+                }
+
+                submitError?.let { err ->
+                    StatusFeedbackBanner(
+                        severity = BannerSeverity.ERROR,
+                        message = err,
+                    )
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        nameError = null
+                        submitError = null
+                    },
+                    label = { Text("Campaign Name") },
+                    placeholder = { Text("e.g. Shadows over Phandalin") },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_gi_tower_flag),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    isError = nameError != null,
+                    supportingText = nameError?.let { msg -> { Text(msg) } },
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { attemptSubmit() },
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                // Interactive Party Capacity Stepper + Presets
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Max Players",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Surface(
+                                onClick = { if (!isSubmitting && maxPlayers > 1) maxPlayers -= 1 },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.size(34.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Remove,
+                                        contentDescription = "Decrease max players",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "$maxPlayers",
+                                style = DndTextStyles.statCompact,
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.width(34.dp),
+                            )
+                            Surface(
+                                onClick = { if (!isSubmitting && maxPlayers < 20) maxPlayers += 1 },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.size(34.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = "Increase max players",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(4, 6, 8).forEach { preset ->
+                            val picked = maxPlayers == preset
+                            Surface(
+                                onClick = { if (!isSubmitting) maxPlayers = preset },
+                                shape = CircleShape,
+                                color = if (picked) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(
+                                    text = "$preset Players",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (picked) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 7.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        enabled = !isSubmitting,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .weight(0.75f)
+                            .height(DndDimens.minTouchTarget),
+                    ) {
+                        Text("Cancel")
+                    }
+                    BevelPrimaryButton(
+                        text = "Create & Enter",
+                        onClick = ::attemptSubmit,
+                        loading = isSubmitting,
+                        modifier = Modifier.weight(1.25f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JoinTableDialog(
+    onDismiss: () -> Unit,
+    onJoinCampaign: (code: String, onDone: (error: String?) -> Unit) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val clipboard = LocalClipboardManager.current
+    var code by rememberSaveable { mutableStateOf("") }
+    var codeError by remember { mutableStateOf<String?>(null) }
+    var submitError by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by remember { mutableStateOf(false) }
+
+    fun attemptJoin() {
+        if (isSubmitting) return
+        val cleaned = code.trim().uppercase()
+        if (cleaned.isEmpty()) {
+            codeError = "Enter the invite code from your DM."
+            return
+        }
+        if (cleaned.length < 4) {
+            codeError = "Invite code looks too short."
+            return
+        }
+        focusManager.clearFocus()
+        codeError = null
+        submitError = null
+        isSubmitting = true
+        onJoinCampaign(cleaned) { err ->
+            isSubmitting = false
+            if (err != null) {
+                submitError = err
+            }
+        }
+    }
+
+    Dialog(onDismissRequest = { if (!isSubmitting) onDismiss() }) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.extraLarge,
+            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.60f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 460.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(DndDimens.lg),
+                verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.50f)),
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_gi_key),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Join via Invite Code",
+                            style = DndTextStyles.titleBar,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Enter your DM's room code. Pick your hero inside.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        enabled = !isSubmitting,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                        )
+                    }
+                }
+
+                submitError?.let { err ->
+                    StatusFeedbackBanner(
+                        severity = BannerSeverity.ERROR,
+                        message = err,
+                    )
+                }
+
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { raw ->
+                        code = raw.uppercase().filter { it.isLetterOrDigit() || it == '-' }.take(16)
+                        codeError = null
+                        submitError = null
+                    },
+                    label = { Text("Invite Code") },
+                    placeholder = { Text("e.g. ABCD-1234") },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_gi_key),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    trailingIcon = {
+                        IconButton(
+                            enabled = !isSubmitting,
+                            onClick = {
+                                val pasted = clipboard.getText()?.text
+                                    ?.trim()
+                                    ?.uppercase()
+                                    ?.filter { it.isLetterOrDigit() || it == '-' }
+                                    ?.take(16)
+                                    .orEmpty()
+                                if (pasted.isNotEmpty()) {
+                                    code = pasted
+                                    codeError = null
+                                    submitError = null
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentPaste,
+                                contentDescription = "Paste invite code",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    },
+                    isError = codeError != null,
+                    supportingText = codeError?.let { msg -> { Text(msg) } },
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { attemptJoin() },
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        enabled = !isSubmitting,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .weight(0.75f)
+                            .height(DndDimens.minTouchTarget),
+                    ) {
+                        Text("Cancel")
+                    }
+                    BevelPrimaryButton(
+                        text = "Join & Enter",
+                        onClick = ::attemptJoin,
+                        loading = isSubmitting,
+                        modifier = Modifier.weight(1.25f),
+                    )
+                }
+            }
         }
     }
 }
