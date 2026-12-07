@@ -50,7 +50,7 @@ class AuthRepository(
 
     suspend fun signIn(email: String, password: String): Result<Unit> {
         val client = provider.client
-            ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi di local.properties."))
+            ?: return Result.failure(IllegalStateException("Supabase is not configured in local.properties."))
         return runCatching {
             client.auth.signInWith(Email) {
                 this.email = email.trim()
@@ -61,7 +61,7 @@ class AuthRepository(
 
     suspend fun signUp(displayName: String, email: String, password: String): Result<Unit> {
         val client = provider.client
-            ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi di local.properties."))
+            ?: return Result.failure(IllegalStateException("Supabase is not configured in local.properties."))
         return runCatching {
             client.auth.signUpWith(Email) {
                 this.email = email.trim()

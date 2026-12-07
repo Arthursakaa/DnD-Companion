@@ -54,8 +54,13 @@
   const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
   camera.position.set(0, 0, 4.4);
 
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const dpr = window.devicePixelRatio || 1;
+  const renderer = new THREE.WebGLRenderer({
+    alpha: true,
+    antialias: dpr <= 1.5,
+    powerPreference: 'low-power',
+  });
+  renderer.setPixelRatio(Math.min(dpr, 1.25));
   renderer.setSize(w, h);
   root.appendChild(renderer.domElement);
 
@@ -136,7 +141,7 @@
 
   // Orbiting Arcane Halo Ring
   const halo = new THREE.Mesh(
-    new THREE.TorusGeometry(1.52, 0.022, 10, 64),
+    new THREE.TorusGeometry(1.52, 0.022, 8, 36),
     new THREE.MeshBasicMaterial({ color: 0xD8A852, transparent: true, opacity: 0.5 })
   );
   halo.rotation.x = Math.PI / 2.4;
@@ -144,7 +149,7 @@
   scene.add(d20Group);
 
   // Floating Arcane Embers
-  const pCount = 28;
+  const pCount = 16;
   const pPos = new Float32Array(pCount * 3);
   for (let i = 0; i < pCount; i++) {
     pPos[i * 3] = (Math.random() - 0.5) * 4.2;
@@ -211,15 +216,32 @@
     renderer.setSize(nw, nh);
   });
 
+  let isPaused = false;
+  window.setPaused = function (paused) {
+    isPaused = !!paused;
+  };
+
   const t0 = performance.now();
-  function animate() {
+  let lastFrameMs = 0;
+  function animate(nowMs) {
     requestAnimationFrame(animate);
-    const t = (performance.now() - t0) * 0.001;
+    if (isPaused || document.hidden) return;
+
+    const now = nowMs || performance.now();
+    const isHighMotion = rollActive || trauma > 0.01;
+    // 60fps during active roll/shake, 20fps calm idle to keep Android UI & GPU cool
+    const minInterval = isHighMotion ? 16 : 50;
+    if (lastFrameMs && (now - lastFrameMs) < minInterval) return;
+    const dt = lastFrameMs ? Math.min(0.06, (now - lastFrameMs) / 1000) : 0.016;
+    const step = dt / 0.016;
+    lastFrameMs = now;
+    const t = (now - t0) * 0.001;
 
     if (rollActive) {
-      rollTimer -= 0.016;
-      spinVelX *= 0.945;
-      spinVelY *= 0.945;
+      rollTimer -= dt;
+      const damp = Math.pow(0.945, step);
+      spinVelX *= damp;
+      spinVelY *= damp;
       if (rollTimer <= 0) {
         rollActive = false;
         trauma = 0.75;
@@ -229,17 +251,18 @@
         }
       }
     } else {
-      spinVelX += (0.006 - spinVelX) * 0.08;
-      spinVelY += (0.012 - spinVelY) * 0.08;
+      const ease = Math.min(1, 0.08 * step);
+      spinVelX += (0.006 - spinVelX) * ease;
+      spinVelY += (0.012 - spinVelY) * ease;
     }
 
-    d20Group.rotation.x += spinVelX;
-    d20Group.rotation.y += spinVelY;
+    d20Group.rotation.x += spinVelX * step;
+    d20Group.rotation.y += spinVelY * step;
     d20Group.position.y = Math.sin(t * 2.0) * 0.08;
     halo.rotation.z = t * 0.55;
     halo.rotation.y = Math.sin(t * 0.8) * 0.25;
 
-    trauma = Math.max(0, trauma - 0.04);
+    trauma = Math.max(0, trauma - 0.04 * step);
     const sh = trauma * trauma * 0.18;
     camera.position.x = sh * Math.sin(t * 52);
     camera.position.y = sh * Math.cos(t * 47);

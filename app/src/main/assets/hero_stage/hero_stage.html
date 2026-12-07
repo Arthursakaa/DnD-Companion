@@ -2026,9 +2026,9 @@
     canvas,
     alpha: true,
     antialias: dpr <= 1.5,
-    powerPreference: 'default',
+    powerPreference: 'low-power',
   });
-  renderer.setPixelRatio(Math.min(dpr, 1.35));
+  renderer.setPixelRatio(Math.min(dpr, 1.25));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
@@ -2560,6 +2560,7 @@
         next.cosmeticAccessory !== state.cosmeticAccessory
       );
       state = Object.assign({}, state, next);
+      cachedMetrics = computeMetrics();
       hasInitAppearance = true;
       updateThemeColors();
       redrawAllLayers();
@@ -2572,29 +2573,34 @@
     }
   };
 
-  // Animation loop with adaptive 30fps idle throttle & visibility pause for smooth phone battery/FPS
+  // Animation loop with adaptive 20fps idle throttle, lifecycle pause, & cached metrics
+  let cachedMetrics = computeMetrics();
+  let isPaused = false;
+  window.setPaused = function(paused) {
+    isPaused = !!paused;
+  };
   let t = 0;
   let nextBlink = 2.4;
   let lastRenderMs = 0;
   function animate(nowMs) {
     requestAnimationFrame(animate);
-    if (document.hidden) return;
+    if (isPaused || document.hidden) return;
     const isHighMotion = dragging || vfxActive || flourishAge >= 0 ||
       Math.abs(targetRotY - heroGroup.rotation.y) > 0.01;
-    const minInterval = isHighMotion ? 15 : 33; // 60fps during motion/VFX, 30fps calm idle
+    const minInterval = isHighMotion ? 16 : 50; // 60fps during motion/VFX, 20fps calm idle
     if (nowMs && (nowMs - lastRenderMs) < minInterval) return;
-    const dt = lastRenderMs ? Math.min(0.05, (nowMs - lastRenderMs) / 1000) : 0.016;
+    const dt = lastRenderMs ? Math.min(0.06, (nowMs - lastRenderMs) / 1000) : 0.016;
     lastRenderMs = nowMs || performance.now();
     t += dt;
 
     // Auto-blink every 3-5s
     if (t > nextBlink && blinkState === 0) {
       blinkState = 1;
-      drawFaceLayer(computeMetrics());
+      drawFaceLayer(cachedMetrics);
       textures.face.needsUpdate = true;
       setTimeout(() => {
         blinkState = 0;
-        drawFaceLayer(computeMetrics());
+        drawFaceLayer(cachedMetrics);
         textures.face.needsUpdate = true;
       }, 125);
       nextBlink = t + 3.2 + Math.random() * 2.4;
@@ -2610,7 +2616,7 @@
     }
 
     // Dynamic Head-Anchored Camera Zoom (full / face / weapon framing across all species heights)
-    const mCam = computeMetrics();
+    const mCam = cachedMetrics;
     const headWorldY = (0.5 - mCam.headY / CH) * planeH;
     const desiredZ = state.zoomMode === 'face' ? 2.55 : (state.zoomMode === 'weapon' ? 3.65 : 5.15);
     const desiredY = state.zoomMode === 'face'

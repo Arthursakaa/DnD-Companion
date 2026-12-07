@@ -33,7 +33,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -89,6 +92,29 @@ fun ThreeD20RollerView(
         }
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        webViewRef?.evaluateJavascript("if (window.setPaused) { window.setPaused(true); }", null)
+        webViewRef?.onPause()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        webViewRef?.onResume()
+        webViewRef?.evaluateJavascript("if (window.setPaused) { window.setPaused(false); }", null)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webViewRef?.let { wv ->
+                wv.evaluateJavascript("if (window.setPaused) { window.setPaused(true); }", null)
+                wv.onPause()
+                wv.stopLoading()
+                wv.destroy()
+            }
+            webViewRef = null
+            isLoaded = false
+        }
+    }
+
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -108,7 +134,7 @@ fun ThreeD20RollerView(
                     allowFileAccess = true
                     @Suppress("DEPRECATION")
                     allowFileAccessFromFileURLs = true
-                    cacheMode = WebSettings.LOAD_NO_CACHE
+                    cacheMode = WebSettings.LOAD_DEFAULT
                 }
 
                 webViewClient = object : WebViewClient() {

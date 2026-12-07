@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.dndcompanion.core.model.AvatarAppearance
 import org.json.JSONObject
 
@@ -79,13 +81,26 @@ fun Hero25DStageView(
         }
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        webViewRef?.evaluateJavascript("if (window.setPaused) { window.setPaused(true); }", null)
+        webViewRef?.onPause()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        webViewRef?.onResume()
+        webViewRef?.evaluateJavascript("if (window.setPaused) { window.setPaused(false); }", null)
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             webViewRef?.let { wv ->
+                wv.evaluateJavascript("if (window.setPaused) { window.setPaused(true); }", null)
                 wv.onPause()
+                wv.stopLoading()
                 wv.destroy()
             }
             webViewRef = null
+            isLoaded = false
         }
     }
 
@@ -111,7 +126,7 @@ fun Hero25DStageView(
                     allowFileAccessFromFileURLs = true
                     @Suppress("DEPRECATION")
                     allowUniversalAccessFromFileURLs = false
-                    cacheMode = WebSettings.LOAD_NO_CACHE
+                    cacheMode = WebSettings.LOAD_DEFAULT
                     useWideViewPort = true
                     loadWithOverviewMode = true
                 }

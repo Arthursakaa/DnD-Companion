@@ -1049,25 +1049,34 @@ fun DndLivePulseBadge(
     isWarning: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "live_pulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 950),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "pulse_alpha",
-    )
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.85f,
-        targetValue = 1.25f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 950),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "pulse_scale",
-    )
+    val pulseAlpha: Float
+    val pulseScale: Float
+    if (isLive) {
+        val infiniteTransition = rememberInfiniteTransition(label = "live_pulse")
+        val animatedAlpha by infiniteTransition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 950),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "pulse_alpha",
+        )
+        val animatedScale by infiniteTransition.animateFloat(
+            initialValue = 0.85f,
+            targetValue = 1.25f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 950),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "pulse_scale",
+        )
+        pulseAlpha = animatedAlpha
+        pulseScale = animatedScale
+    } else {
+        pulseAlpha = 1.0f
+        pulseScale = 1.0f
+    }
 
     val dotColor = when {
         isWarning -> MaterialTheme.colorScheme.tertiary
