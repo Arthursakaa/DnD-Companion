@@ -8,6 +8,7 @@ import com.dndcompanion.core.data.repository.CharacterRepository
 import com.dndcompanion.core.data.rules.AcCalculationResult
 import com.dndcompanion.core.data.rules.Dnd2024BackgroundCatalog
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
+import com.dndcompanion.core.data.rules.Dnd2024SpellCatalog
 import com.dndcompanion.core.data.rules.SrdBackground
 import com.dndcompanion.core.data.rules.SrdCatalogLoader
 import com.dndcompanion.core.data.rules.SrdClass
@@ -78,6 +79,9 @@ data class CharacterWizardUiState(
     val equipment: List<EquipmentEntry> = emptyList(),
     val usePureGoldPackage: Boolean = false,
     val coinPouch: CoinPouch = CoinPouch.fromGold(8),
+    val sandboxFreeGear: Boolean = false,
+    val purchasedItemRefundsCp: Map<String, List<Long>> = emptyMap(),
+    val shopNotice: String? = null,
     val userModifiedCoins: Boolean = false,
     val userModifiedGear: Boolean = false,
     val newItemName: String = "",
@@ -837,10 +841,34 @@ class CharacterWizardViewModel(
 
     fun resetStartingEquipmentKit() {
         _uiState.update { state ->
+            val restoredPouch = if (!state.userModifiedCoins && state.editingId <= 0L) {
+                CoinPouch.fromGold(
+                    Dnd2024BackgroundCatalog.startingGoldFor(state.background, state.usePureGoldPackage),
+                )
+            } else {
+                state.coinPouch
+            }
             state.copy(
-                equipment = Dnd2024RulesEngine.startingEquipmentFor(state.className, state.background),
+                equipment = Dnd2024RulesEngine.startingEquipmentFor(
+                    className = state.className,
+                    backgroundName = state.background,
+                    includeBackgroundGear = !state.usePureGoldPackage,
+                ),
+                coinPouch = restoredPouch,
+                purchasedItemRefundsCp = emptyMap(),
+                shopNotice = "Starter kit & starting gold restored.",
                 userModifiedGear = false,
                 hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onToggleSandboxFreeGear(free: Boolean) {
+        _uiState.update {
+            it.copy(
+                sandboxFreeGear = free,
+                shopNotice = if (free) "Free Sandbox mode active — items won't deduct gold."
+                else "Shop mode active — adding gear deducts from Starting Gold.",
             )
         }
     }
@@ -864,8 +892,22 @@ class CharacterWizardViewModel(
             }
             item.mastery?.let { m -> add("Mastery: ${m.name}") }
         }.joinToString(" · ")
+        val costCp = Dnd2024SpellCatalog.costToCp(item.cost)
+        val costLabel = Dnd2024SpellCatalog.formatSrdCostLabel(item.cost)
 
         _uiState.update { state ->
+            val nextPouch = if (!state.sandboxFreeGear && costCp > 0L) {
+                val spent = state.coinPouch.spendSmart(costCp = costCp.toInt())
+                if (spent == null) {
+                    return@update state.copy(
+                        shopNotice = "Not enough gold for ${item.name} ($costLabel). Have ${state.coinPouch.formattedTotalGp()}.",
+                    )
+                }
+                spent
+            } else {
+                state.coinPouch
+            }
+
             val updated = state.equipment.toMutableList()
             val idx = updated.indexOfFirst { it.name.equals(item.name, ignoreCase = true) }
             if (idx >= 0) {
@@ -874,8 +916,71 @@ class CharacterWizardViewModel(
             } else {
                 updated.add(EquipmentEntry(name = item.name, quantity = 1, category = cat, notes = note))
             }
+
+            val key = item.name.lowercase().trim()
+            val nextRefunds = if (!state.sandboxFreeGear && costCp > 0L) {
+                val prevList = state.purchasedItemRefundsCp[key].orEmpty()
+                state.purchasedItemRefundsCp + (key to (prevList + costCp))
+            } else {
+                state.purchasedItemRefundsCp
+            }
+
+            val notice = if (!state.sandboxFreeGear && costCp > 0L) {
+                "Bought ${item.name} (-$costLabel)"
+            } else {
+                "Added ${item.name} to bag"
+            }
+
             state.copy(
                 equipment = updated,
+                coinPouch = nextPouch,
+                purchasedItemRefundsCp = nextRefunds,
+                shopNotice = notice,
+                userModifiedGear = true,
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun decrementSrdEquipmentItem(itemName: String) {
+        _uiState.update { state ->
+            val idx = state.equipment.indexOfFirst { it.name.equals(itemName, ignoreCase = true) }
+            if (idx < 0) return@update state
+            val cur = state.equipment[idx]
+            val updated = state.equipment.toMutableList()
+            if (cur.quantity > 1) {
+                updated[idx] = cur.copy(quantity = cur.quantity - 1)
+            } else {
+                updated.removeAt(idx)
+            }
+
+            val key = itemName.lowercase().trim()
+            val stack = state.purchasedItemRefundsCp[key].orEmpty()
+            val (refundCp, nextRefunds) = if (stack.isNotEmpty()) {
+                val lastCost = stack.last()
+                val remaining = stack.dropLast(1)
+                lastCost to if (remaining.isEmpty()) state.purchasedItemRefundsCp - key else state.purchasedItemRefundsCp + (key to remaining)
+            } else {
+                0L to state.purchasedItemRefundsCp
+            }
+
+            val nextPouch = if (refundCp > 0L) {
+                state.coinPouch.add(addCp = refundCp.toInt()).consolidate(convertToPlatinum = false)
+            } else {
+                state.coinPouch
+            }
+            val notice = if (refundCp > 0L) {
+                val gpVal = CoinPouch(cp = refundCp.toInt()).formattedTotalGp()
+                "Removed ${cur.name} (Refunded +$gpVal)"
+            } else {
+                "Removed ${cur.name}"
+            }
+
+            state.copy(
+                equipment = updated,
+                coinPouch = nextPouch,
+                purchasedItemRefundsCp = nextRefunds,
+                shopNotice = notice,
                 userModifiedGear = true,
                 hasUnsavedChanges = true,
             )
@@ -904,8 +1009,26 @@ class CharacterWizardViewModel(
     fun removeEquipmentItem(index: Int) {
         _uiState.update { state ->
             if (index !in state.equipment.indices) return@update state
+            val removed = state.equipment[index]
+            val key = removed.name.lowercase().trim()
+            val stack = state.purchasedItemRefundsCp[key].orEmpty()
+            val refundTotalCp = stack.sum()
+            val nextPouch = if (refundTotalCp > 0L) {
+                state.coinPouch.add(addCp = refundTotalCp.toInt()).consolidate(convertToPlatinum = false)
+            } else {
+                state.coinPouch
+            }
+            val notice = if (refundTotalCp > 0L) {
+                val gpVal = CoinPouch(cp = refundTotalCp.toInt()).formattedTotalGp()
+                "Removed ${removed.name} (Refunded +$gpVal)"
+            } else {
+                null
+            }
             state.copy(
                 equipment = state.equipment.filterIndexed { i, _ -> i != index },
+                coinPouch = nextPouch,
+                purchasedItemRefundsCp = state.purchasedItemRefundsCp - key,
+                shopNotice = notice,
                 userModifiedGear = true,
                 hasUnsavedChanges = true,
             )

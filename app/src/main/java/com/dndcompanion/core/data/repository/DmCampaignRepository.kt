@@ -397,7 +397,39 @@ class DmCampaignRepository(
         CampaignSceneBannerCache.set(campaignId, sceneKey)
         val client = provider.client
             ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
-        val nextTitle = CampaignSceneBannerCatalog.applySceneTag(currentTitle, sceneKey)
+        val existingShop = com.dndcompanion.core.model.CampaignMerchantCatalog.extractShopState(currentTitle)
+        var nextTitle = CampaignSceneBannerCatalog.applySceneTag(currentTitle, sceneKey)
+        if (existingShop != null) {
+            nextTitle = com.dndcompanion.core.model.CampaignMerchantCatalog.applyShopTag(
+                nextTitle,
+                existingShop.shopId,
+                existingShop.pricePercent,
+                existingShop.openNonce,
+            )
+        }
+        return runCatching {
+            client.postgrest.from("sessions")
+                .update({
+                    set("title", nextTitle)
+                }) {
+                    filter { eq("id", sessionId) }
+                }
+        }
+    }
+
+    suspend fun updateSessionMerchantShop(
+        sessionId: Long,
+        currentTitle: String?,
+        shopId: String?,
+        pricePercent: Int = 100,
+    ): Result<Unit> {
+        val client = provider.client
+            ?: return Result.failure(IllegalStateException("Supabase is not configured."))
+        val nextTitle = if (shopId.isNullOrBlank()) {
+            com.dndcompanion.core.model.CampaignMerchantCatalog.stripShopTag(currentTitle)
+        } else {
+            com.dndcompanion.core.model.CampaignMerchantCatalog.applyShopTag(currentTitle, shopId, pricePercent)
+        }
         return runCatching {
             client.postgrest.from("sessions")
                 .update({

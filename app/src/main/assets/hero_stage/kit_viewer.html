@@ -294,6 +294,57 @@
       lute.rotation.z = -0.28;
       kitGroup.add(lute);
       animatedItems.push({ obj: lute, baseY: 0.48, amp: 0.05, speed: 2.0 });
+    } else if (p === 'weapon_sword') {
+      const sw = new THREE.Group();
+      sw.position.set(0, 0.56, 0);
+      addPart(sw, new THREE.BoxGeometry(0.14, 1.35, 0.045), M.steel, 0, 0.35, 0);
+      addPart(sw, new THREE.ConeGeometry(0.10, 0.28, 4), M.steel, 0, 1.15, 0, 0, Math.PI / 4);
+      addPart(sw, new THREE.BoxGeometry(0.56, 0.09, 0.09), M.brass, 0, -0.32, 0);
+      addPart(sw, new THREE.CylinderGeometry(0.05, 0.055, 0.34, 10), M.darkLeath, 0, -0.52, 0);
+      addPart(sw, new THREE.SphereGeometry(0.09, 12, 10), M.brass, 0, -0.72, 0);
+      sw.rotation.z = -0.38;
+      kitGroup.add(sw);
+      animatedItems.push({ obj: sw, baseY: 0.56, amp: 0.06, speed: 2.1 });
+    } else if (p === 'weapon_axe') {
+      const ax = new THREE.Group();
+      ax.position.set(0, 0.56, 0);
+      addPart(ax, new THREE.CylinderGeometry(0.05, 0.06, 1.55, 12), M.wood, 0, 0.05, 0);
+      addPart(ax, new THREE.BoxGeometry(0.52, 0.44, 0.07), M.steel, 0.24, 0.52, 0);
+      addPart(ax, new THREE.BoxGeometry(0.52, 0.44, 0.07), M.steel, -0.24, 0.52, 0);
+      addPart(ax, new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), M.brass, 0, 0.52, 0);
+      ax.rotation.z = -0.28;
+      kitGroup.add(ax);
+      animatedItems.push({ obj: ax, baseY: 0.56, amp: 0.06, speed: 2.0 });
+    } else if (p === 'weapon_bow') {
+      const bw = new THREE.Group();
+      bw.position.set(0, 0.62, 0);
+      addPart(bw, new THREE.TorusGeometry(0.72, 0.045, 10, 28, Math.PI * 1.15), M.wood, -0.15, 0, 0, 0, 0, -Math.PI * 0.58);
+      addPart(bw, new THREE.CylinderGeometry(0.012, 0.012, 1.38, 6), M.linen, -0.05, 0, 0);
+      addPart(bw, new THREE.CylinderGeometry(0.025, 0.025, 1.15, 8), M.brass, 0.22, 0.02, 0.04, 0, 0, Math.PI / 2);
+      kitGroup.add(bw);
+      animatedItems.push({ obj: bw, baseY: 0.62, amp: 0.05, speed: 2.2 });
+    } else if (p === 'armor_shield') {
+      const sh = new THREE.Group();
+      sh.position.set(0, 0.62, 0);
+      addPart(sh, new THREE.BoxGeometry(0.86, 1.04, 0.09), M.brass, 0, 0.02, 0);
+      addPart(sh, new THREE.BoxGeometry(0.74, 0.92, 0.11), M.darkIron, 0, 0.02, 0);
+      addPart(sh, new THREE.SphereGeometry(0.18, 16, 14), M.brass, 0, 0.04, 0.07);
+      addPart(sh, new THREE.BoxGeometry(0.10, 0.86, 0.12), M.brass, 0, 0.02, 0.01);
+      addPart(sh, new THREE.BoxGeometry(0.68, 0.10, 0.12), M.brass, 0, 0.04, 0.01);
+      kitGroup.add(sh);
+      animatedItems.push({ obj: sh, baseY: 0.62, amp: 0.05, speed: 1.9 });
+    } else if (p === 'armor_plate') {
+      const ar = new THREE.Group();
+      ar.position.set(0, 0.54, 0);
+      addPart(ar, new THREE.CylinderGeometry(0.42, 0.34, 0.82, 14), M.steel, 0, 0.05, 0);
+      addPart(ar, new THREE.SphereGeometry(0.22, 14, 12), M.brass, -0.44, 0.34, 0);
+      addPart(ar, new THREE.SphereGeometry(0.22, 14, 12), M.brass, 0.44, 0.34, 0);
+      addPart(ar, new THREE.BoxGeometry(0.86, 0.12, 0.72), M.darkLeath, 0, -0.32, 0);
+      kitGroup.add(ar);
+      animatedItems.push({ obj: ar, baseY: 0.54, amp: 0.05, speed: 1.9 });
+    } else if (p === 'potion') {
+      const pot = buildPotionBottle(kitGroup, M.crimson, 0, 0.08, 0, 1.65);
+      animatedItems.push({ obj: pot, baseY: 0.08, amp: 0.07, speed: 2.3 });
     } else {
       // Default: Explorer's / Dungeoneer's Adventuring Pack (Backpack + Bedroll + Coiled Rope + Lit Torch + Waterskin)
       addPart(kitGroup, new THREE.BoxGeometry(0.76, 0.82, 0.48), M.leather, -0.18, 0.42, -0.16, 0, 0.18);

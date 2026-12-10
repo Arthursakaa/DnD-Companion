@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+<script src="./three.min.js"></script>
+</head>
+<body>
+<canvas id="spell-canvas"></canvas>
+<script>
+(function() {
+  const canvas = document.getElementById('spell-canvas');
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'low-power',
+  });
+  renderer.setPixelRatio(dpr);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+  camera.position.set(0, 0.45, 4.2);
+  camera.lookAt(0, 0.05, 0);
+
+  const amb = new THREE.AmbientLight(0xd8d0ee, 0.8);
+  scene.add(amb);
+  const key = new THREE.DirectionalLight(0xfff0d4, 1.3);
+  key.position.set(2.5, 4.0, 3.5);
+  scene.add(key);
+  const coreLight = new THREE.PointLight(0xff8844, 2.4, 8);
+  coreLight.position.set(0, 0.1, 0.6);
+  scene.add(coreLight);
+
+  const SCHOOLS = {
+    evocation:     { primary: 0xff6b35, secondary: 0xffd25a, ring: 0xff944d, shape: 'fire' },
+    abjuration:    { primary: 0x56c8ff, secondary: 0xe5b85c, ring: 0x8ce2ff, shape: 'ward' },
+    divination:    { primary: 0xf5cf6b, secondary: 0x8ce2ff, ring: 0xffe89e, shape: 'eye' },
+    conjuration:   { primary: 0xa67bff, secondary: 0x56d4a8, ring: 0xc5a8ff, shape: 'portal' },
+    enchantment:   { primary: 0xf078b8, secondary: 0xf5cf6b, ring: 0xffa8d8, shape: 'charm' },
+    illusion:      { primary: 0x9b6bff, secondary: 0x56d4ff, ring: 0xc49eff, shape: 'mirage' },
+    necromancy:    { primary: 0x4cd97b, secondary: 0x7b4dff, ring: 0x7ff5a8, shape: 'necro' },
+    transmutation: { primary: 0xe5b85c, secondary: 0x4cd97b, ring: 0xf5d68a, shape: 'alchemy' },
+  };
+
+  // Procedural Arcane Rune Circle Texture
+  function makeRuneTexture(hexColor) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    const col = '#' + hexColor.toString(16).padStart(6, '0');
+    g.strokeStyle = col;
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(128, 128, 92, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12;
+      g.beginPath();
+      g.moveTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92);
+      g.lineTo(128 + Math.cos(a) * 112, 128 + Math.sin(a) * 112);
+      g.stroke();
+    }
+    // Inner hexagram
+    g.beginPath();
+    for (let i = 0; i <= 3; i++) {
+      const a = (i * Math.PI * 2) / 3;
+      const x = 128 + Math.cos(a) * 86, y = 128 + Math.sin(a) * 86;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+    g.beginPath();
+    for (let i = 0; i <= 3; i++) {
+      const a = (i * Math.PI * 2) / 3 + Math.PI;
+      const x = 128 + Math.cos(a) * 86, y = 128 + Math.sin(a) * 86;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+    return new THREE.CanvasTexture(c);
+  }
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  let spellGroup = new THREE.Group();
+  root.add(spellGroup);
+  let ringA = null, ringB = null, coreMesh = null, sigilPlane = null;
+  let shards = [];
+
+  // Particle Sparks
+  const sparkCount = 42;
+  const sparkGeo = new THREE.BufferGeometry();
+  const sparkPos = new Float32Array(sparkCount * 3);
+  const sparkVel = [];
+  for (let i = 0; i < sparkCount; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.5 + Math.random() * 1.1;
+    sparkPos[i * 3] = Math.cos(a) * r;
+    sparkPos[i * 3 + 1] = (Math.random() - 0.5) * 1.6;
+    sparkPos[i * 3 + 2] = Math.sin(a) * r;
+    sparkVel.push({ a, r, y: sparkPos[i * 3 + 1], sp: 0.6 + Math.random() * 1.1 });
+  }
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+  const sparkMat = new THREE.PointsMaterial({ color: 0xffd25a, size: 0.08, transparent: true, opacity: 0.85 });
+  const sparks = new THREE.Points(sparkGeo, sparkMat);
+  root.add(sparks);
+
+  let burstEnergy = 0;
+
+  function buildSpellScene(schoolKey) {
+    root.remove(spellGroup);
+    spellGroup = new THREE.Group();
+    shards = [];
+    root.add(spellGroup);
+
+    const cfg = SCHOOLS[(schoolKey || 'evocation').toLowerCase()] || SCHOOLS.evocation;
+    coreLight.color.setHex(cfg.primary);
+    sparkMat.color.setHex(cfg.secondary);
+
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: cfg.primary,
+      emissive: cfg.primary,
+      emissiveIntensity: 0.85,
+      metalness: 0.25,
+      roughness: 0.15,
+    });
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: cfg.ring,
+      emissive: cfg.ring,
+      emissiveIntensity: 0.45,
+      metalness: 0.78,
+      roughness: 0.22,
+    });
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: cfg.secondary,
+      emissive: cfg.secondary,
+      emissiveIntensity: 0.55,
+      metalness: 0.45,
+      roughness: 0.2,
+    });
+
+    // Core geometry per school
+    const coreGeo = cfg.shape === 'ward' ? new THREE.OctahedronGeometry(0.56, 0)
+      : cfg.shape === 'eye' ? new THREE.DodecahedronGeometry(0.50, 0)
+      : cfg.shape === 'portal' ? new THREE.TorusKnotGeometry(0.38, 0.11, 48, 10)
+      : cfg.shape === 'mirage' ? new THREE.IcosahedronGeometry(0.52, 0)
+      : new THREE.SphereGeometry(0.48, 22, 18);
+
+    coreMesh = new THREE.Mesh(coreGeo, coreMat);
+    spellGroup.add(coreMesh);
+
+    // Dual Orbiting Arcane Rings
+    ringA = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.032, 10, 48), ringMat);
+    ringA.rotation.x = 1.05;
+    spellGroup.add(ringA);
+
+    ringB = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.022, 10, 48), accentMat);
+    ringB.rotation.x = -0.85;
+    ringB.rotation.y = 0.65;
+    spellGroup.add(ringB);
+
+    // Floating Arcane Rune Sigil Disc underneath
+    const sigilTex = makeRuneTexture(cfg.ring);
+    sigilPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 2.3),
+      new THREE.MeshBasicMaterial({ map: sigilTex, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false })
+    );
+    sigilPlane.rotation.x = -Math.PI / 2;
+    sigilPlane.position.y = -0.92;
+    spellGroup.add(sigilPlane);
+
+    // Orbiting School Crystals / Shards
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI * 2) / 6;
+      const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), i % 2 === 0 ? accentMat : ringMat);
+      sh.position.set(Math.cos(a) * 1.02, Math.sin(a * 2) * 0.25, Math.sin(a) * 1.02);
+      spellGroup.add(sh);
+      shards.push({ mesh: sh, angle: a, radius: 1.02 });
+    }
+  }
+
+  let dragging = false, lastX = 0, rotY = 0, targetRotY = 0, downTime = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    downTime = performance.now();
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    lastX = e.clientX;
+    targetRotY += dx * 0.015;
+  });
+  canvas.addEventListener('pointerup', () => {
+    if (dragging && (performance.now() - downTime) < 220) {
+      burstEnergy = 1.0; // Tap to Cast Burst!
+    }
+    dragging = false;
+  });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+  function resize() {
+    const w = Math.max(1, canvas.clientWidth);
+    const h = Math.max(1, canvas.clientHeight);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.setSpellSchool = function(school) {
+    buildSpellScene(school);
+    burstEnergy = 0.85;
+  };
+  window.triggerCastBurst = function() {
+    burstEnergy = 1.0;
+  };
+
+  let isPaused = false;
+  window.setPaused = function(p) { isPaused = !!p; };
+
+  buildSpellScene('evocation');
+
+  let t = 0, lastMs = 0;
+  function animate(nowMs) {
+    requestAnimationFrame(animate);
+    if (isPaused || document.hidden) return;
+    const minInterval = (dragging || burstEnergy > 0.02) ? 16 : 40;
+    if (nowMs && (nowMs - lastMs) < minInterval) return;
+    const dt = lastMs ? Math.min(0.05, (nowMs - lastMs) / 1000) : 0.016;
+    lastMs = nowMs || performance.now();
+    t += dt;
+
+    if (!dragging) targetRotY += dt * 0.45;
+    rotY += (targetRotY - rotY) * 0.14;
+    root.rotation.y = rotY;
+
+    burstEnergy = Math.max(0, burstEnergy - dt * 1.9);
+    const pulse = 1.0 + Math.sin(t * 2.8) * 0.05 + burstEnergy * 0.28;
+
+    if (coreMesh) {
+      coreMesh.scale.setScalar(pulse);
+      coreMesh.rotation.y = t * 0.85;
+      coreMesh.rotation.x = t * 0.42;
+    }
+    if (ringA) {
+      ringA.rotation.z = t * (0.9 + burstEnergy * 3.0);
+      ringA.scale.setScalar(1.0 + burstEnergy * 0.18);
+    }
+    if (ringB) {
+      ringB.rotation.z = -t * (0.7 + burstEnergy * 2.4);
+      ringB.scale.setScalar(1.0 + burstEnergy * 0.22);
+    }
+    if (sigilPlane) {
+      sigilPlane.rotation.z = t * 0.55;
+      sigilPlane.scale.setScalar(1.0 + burstEnergy * 0.15);
+    }
+    for (const s of shards) {
+      const a = s.angle + t * (1.1 + burstEnergy * 2.2);
+      const r = s.radius + burstEnergy * 0.32;
+      s.mesh.position.set(Math.cos(a) * r, Math.sin(a * 2 + t) * 0.28, Math.sin(a) * r);
+      s.mesh.rotation.y = t * 2.0;
+    }
+    const posArr = sparkGeo.attributes.position.array;
+    for (let i = 0; i < sparkCount; i++) {
+      const v = sparkVel[i];
+      v.y += dt * (0.35 + burstEnergy * 1.4) * v.sp;
+      if (v.y > 1.2) v.y = -1.0;
+      const a = v.a + t * 0.5;
+      const r = v.r + burstEnergy * 0.25;
+      posArr[i * 3] = Math.cos(a) * r;
+      posArr[i * 3 + 1] = v.y;
+      posArr[i * 3 + 2] = Math.sin(a) * r;
+    }
+    sparkGeo.attributes.position.needsUpdate = true;
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+<script src="./three.min.js"></script>
+</head>
+<body>
+<canvas id="shop-canvas"></canvas>
+<script>
+(function() {
+  const canvas = document.getElementById('shop-canvas');
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'low-power',
+  });
+  renderer.setPixelRatio(dpr);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+  camera.position.set(0, 1.85, 5.2);
+  camera.lookAt(0, 0.55, 0);
+
+  const amb = new THREE.AmbientLight(0xd8ccb8, 0.78);
+  scene.add(amb);
+  const key = new THREE.DirectionalLight(0xffe4b0, 1.35);
+  key.position.set(3.2, 5.5, 4.0);
+  scene.add(key);
+  const shopGlow = new THREE.PointLight(0xff9444, 2.2, 9);
+  shopGlow.position.set(0, 1.25, 0.8);
+  scene.add(shopGlow);
+
+  const M = {
+    wood:      new THREE.MeshStandardMaterial({ color: 0x6e4427, roughness: 0.78, metalness: 0.05 }),
+    darkWood:  new THREE.MeshStandardMaterial({ color: 0x422817, roughness: 0.82, metalness: 0.05 }),
+    brass:     new THREE.MeshStandardMaterial({ color: 0xe5b85c, roughness: 0.28, metalness: 0.78 }),
+    steel:     new THREE.MeshStandardMaterial({ color: 0xbac6d4, roughness: 0.26, metalness: 0.84 }),
+    iron:      new THREE.MeshStandardMaterial({ color: 0x353b46, roughness: 0.45, metalness: 0.72 }),
+    stone:     new THREE.MeshStandardMaterial({ color: 0x2c2f3b, roughness: 0.85, metalness: 0.10 }),
+    crimson:   new THREE.MeshStandardMaterial({ color: 0x9e2a2b, roughness: 0.82, metalness: 0.05 }),
+    emerald:   new THREE.MeshStandardMaterial({ color: 0x2a7a52, roughness: 0.78, metalness: 0.05 }),
+    royal:     new THREE.MeshStandardMaterial({ color: 0x3f2b6e, roughness: 0.78, metalness: 0.08 }),
+    goldCloth: new THREE.MeshStandardMaterial({ color: 0xc9963b, roughness: 0.80, metalness: 0.10 }),
+    parchment: new THREE.MeshStandardMaterial({ color: 0xefe0c0, roughness: 0.85, metalness: 0.02 }),
+    ember:     new THREE.MeshStandardMaterial({ color: 0xff6b2b, emissive: 0xff4500, emissiveIntensity: 0.9, roughness: 0.3 }),
+    potionG:   new THREE.MeshStandardMaterial({ color: 0x3ce885, emissive: 0x168a48, emissiveIntensity: 0.8, roughness: 0.18 }),
+    potionR:   new THREE.MeshStandardMaterial({ color: 0xf04848, emissive: 0x8a1414, emissiveIntensity: 0.8, roughness: 0.18 }),
+    crystal:   new THREE.MeshStandardMaterial({ color: 0x9b72ff, emissive: 0x5c2be0, emissiveIntensity: 0.85, roughness: 0.15, metalness: 0.25 }),
+    lantern:   new THREE.MeshBasicMaterial({ color: 0xffd870 }),
+  };
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  // Cobblestone Bazaar Floor Disc
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.28, 0.20, 32), M.stone);
+  floor.position.y = -0.10;
+  root.add(floor);
+  const trimRing = new THREE.Mesh(new THREE.TorusGeometry(2.18, 0.045, 10, 48), M.brass);
+  trimRing.rotation.x = Math.PI / 2;
+  trimRing.position.y = 0.01;
+  root.add(trimRing);
+
+  let stallGroup = new THREE.Group();
+  root.add(stallGroup);
+  let animated = [];
+
+  // Gold Coin Purchase Burst Particles
+  const burstCount = 36;
+  const burstGeo = new THREE.BufferGeometry();
+  const burstPos = new Float32Array(burstCount * 3);
+  const burstVel = [];
+  for (let i = 0; i < burstCount; i++) {
+    burstPos[i * 3] = 0; burstPos[i * 3 + 1] = -10; burstPos[i * 3 + 2] = 0;
+    burstVel.push({ vx: 0, vy: 0, vz: 0 });
+  }
+  burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
+  const burstMat = new THREE.PointsMaterial({ color: 0xf6d56b, size: 0.12, transparent: true, opacity: 0 });
+  const burstPoints = new THREE.Points(burstGeo, burstMat);
+  root.add(burstPoints);
+  let burstAge = -1;
+
+  function addPart(parent, geo, mat, x, y, z, rx, ry, rz) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    if (rx) m.rotation.x = rx;
+    if (ry) m.rotation.y = ry;
+    if (rz) m.rotation.z = rz;
+    parent.add(m);
+    return m;
+  }
+
+  function buildStallFrame(parent, awningMat) {
+    // Timber Counter
+    addPart(parent, new THREE.BoxGeometry(2.4, 0.72, 0.85), M.wood, 0, 0.36, 0.15);
+    addPart(parent, new THREE.BoxGeometry(2.55, 0.10, 0.98), M.darkWood, 0, 0.75, 0.15);
+    // Corner Pillars
+    addPart(parent, new THREE.CylinderGeometry(0.06, 0.07, 1.85, 8), M.darkWood, -1.12, 0.92, 0.48);
+    addPart(parent, new THREE.CylinderGeometry(0.06, 0.07, 1.85, 8), M.darkWood,  1.12, 0.92, 0.48);
+    addPart(parent, new THREE.CylinderGeometry(0.06, 0.07, 2.05, 8), M.darkWood, -1.12, 1.02, -0.42);
+    addPart(parent, new THREE.CylinderGeometry(0.06, 0.07, 2.05, 8), M.darkWood,  1.12, 1.02, -0.42);
+    // Sloped Striped Awning Roof
+    for (let i = 0; i < 5; i++) {
+      const stripMat = i % 2 === 0 ? awningMat : M.parchment;
+      addPart(parent, new THREE.BoxGeometry(0.52, 0.08, 1.32), stripMat, -1.04 + i * 0.52, 1.92, 0.04, 0.20);
+    }
+    // Hanging Warm Lantern
+    const lan = new THREE.Group();
+    lan.position.set(0.95, 1.56, 0.45);
+    addPart(lan, new THREE.CylinderGeometry(0.09, 0.07, 0.18, 8), M.lantern, 0, 0, 0);
+    addPart(lan, new THREE.ConeGeometry(0.12, 0.10, 8), M.iron, 0, 0.12, 0);
+    parent.add(lan);
+    animated.push({ obj: lan, type: 'sway', base: 0, speed: 2.2 });
+  }
+
+  function buildShop(shopId) {
+    root.remove(stallGroup);
+    stallGroup = new THREE.Group();
+    animated = [];
+    root.add(stallGroup);
+
+    const id = (shopId || 'market').toLowerCase();
+
+    if (id === 'blacksmith') {
+      shopGlow.color.setHex(0xff6b2b);
+      buildStallFrame(stallGroup, M.crimson);
+      // Heavy Forge Anvil on Counter
+      addPart(stallGroup, new THREE.BoxGeometry(0.62, 0.24, 0.30), M.iron, -0.45, 0.95, 0.18);
+      addPart(stallGroup, new THREE.ConeGeometry(0.14, 0.32, 8), M.iron, -0.05, 0.99, 0.18, 0, 0, -Math.PI / 2);
+      // Glowing Forge Brazier behind counter
+      addPart(stallGroup, new THREE.CylinderGeometry(0.38, 0.28, 0.46, 12), M.iron, 0.55, 0.23, -0.52);
+      const fire = addPart(stallGroup, new THREE.DodecahedronGeometry(0.28, 0), M.ember, 0.55, 0.58, -0.52);
+      animated.push({ obj: fire, type: 'pulse', base: 1.0, speed: 5.5 });
+      // Displayed Sword & Shield on Counter
+      addPart(stallGroup, new THREE.BoxGeometry(0.10, 0.92, 0.04), M.steel, 0.48, 1.18, 0.16, 0, 0, -0.22);
+      addPart(stallGroup, new THREE.BoxGeometry(0.36, 0.07, 0.07), M.brass, 0.38, 0.88, 0.16, 0, 0, -0.22);
+      // Shield leaning against counter front
+      addPart(stallGroup, new THREE.BoxGeometry(0.56, 0.66, 0.08), M.brass, -0.75, 0.36, 0.64, -0.18, 0.25);
+      addPart(stallGroup, new THREE.BoxGeometry(0.46, 0.56, 0.10), M.iron, -0.75, 0.36, 0.64, -0.18, 0.25);
+    } else if (id === 'alchemist') {
+      shopGlow.color.setHex(0x4cd97b);
+      buildStallFrame(stallGroup, M.emerald);
+      // Bubbling Emerald Cauldron
+      addPart(stallGroup, new THREE.SphereGeometry(0.38, 16, 12), M.iron, -0.38, 0.96, 0.14);
+      const brew = addPart(stallGroup, new THREE.CylinderGeometry(0.30, 0.30, 0.08, 16), M.potionG, -0.38, 1.16, 0.14);
+      animated.push({ obj: brew, type: 'pulse', base: 1.0, speed: 3.4 });
+      // Glowing Potion Bottles Row
+      const p1 = addPart(stallGroup, new THREE.SphereGeometry(0.16, 14, 12), M.potionR, 0.28, 0.94, 0.22);
+      addPart(stallGroup, new THREE.CylinderGeometry(0.05, 0.07, 0.14, 10), M.steel, 0.28, 1.10, 0.22);
+      const p2 = addPart(stallGroup, new THREE.SphereGeometry(0.14, 14, 12), M.potionG, 0.64, 0.92, 0.12);
+      addPart(stallGroup, new THREE.CylinderGeometry(0.04, 0.06, 0.12, 10), M.brass, 0.64, 1.06, 0.12);
+      const p3 = addPart(stallGroup, new THREE.SphereGeometry(0.12, 12, 10), M.crystal, 0.45, 0.90, -0.08);
+      animated.push({ obj: p1, type: 'bob', base: 0.94, speed: 2.4 });
+      animated.push({ obj: p2, type: 'bob', base: 0.92, speed: 2.9 });
+      animated.push({ obj: p3, type: 'bob', base: 0.90, speed: 2.1 });
+    } else if (id === 'arcane') {
+      shopGlow.color.setHex(0xa67bff);
+      buildStallFrame(stallGroup, M.royal);
+      // Levitating Amethyst Crystal Focus
+      const crys = addPart(stallGroup, new THREE.OctahedronGeometry(0.34, 0), M.crystal, 0, 1.28, 0.12);
+      const ring = addPart(stallGroup, new THREE.TorusGeometry(0.48, 0.028, 10, 32), M.brass, 0, 1.28, 0.12, 1.1);
+      animated.push({ obj: crys, type: 'spinBob', base: 1.28, speed: 2.2 });
+      animated.push({ obj: ring, type: 'spin', base: 0, speed: 1.6 });
+      // Stacked Illuminated Tomes
+      addPart(stallGroup, new THREE.BoxGeometry(0.46, 0.12, 0.34), M.crimson, -0.68, 0.86, 0.16, 0, 0.22);
+      addPart(stallGroup, new THREE.BoxGeometry(0.42, 0.11, 0.32), M.royal, -0.65, 0.98, 0.16, 0, -0.14);
+      addPart(stallGroup, new THREE.BoxGeometry(0.44, 0.12, 0.34), M.goldCloth, 0.68, 0.86, 0.18, 0, -0.25);
+    } else {
+      // General Outfitter & Lantern Road Bazaar
+      shopGlow.color.setHex(0xebc254);
+      buildStallFrame(stallGroup, M.goldCloth);
+      // Wooden Supply Crates & Barrels
+      addPart(stallGroup, new THREE.BoxGeometry(0.55, 0.48, 0.48), M.wood, -0.82, 0.24, 0.78, 0, 0.25);
+      addPart(stallGroup, new THREE.CylinderGeometry(0.26, 0.24, 0.56, 14), M.darkWood, 0.88, 0.28, 0.72);
+      addPart(stallGroup, new THREE.TorusGeometry(0.25, 0.025, 8, 16), M.iron, 0.88, 0.42, 0.72, Math.PI / 2);
+      // Adventurer's Pack, Coiled Rope & Gold Scales on Counter
+      addPart(stallGroup, new THREE.BoxGeometry(0.48, 0.52, 0.32), M.darkWood, -0.52, 1.04, 0.14, 0, 0.18);
+      addPart(stallGroup, new THREE.TorusGeometry(0.22, 0.06, 8, 18), M.parchment, 0.06, 0.86, 0.24, Math.PI / 2);
+      addPart(stallGroup, new THREE.CylinderGeometry(0.04, 0.06, 0.42, 10), M.brass, 0.62, 1.00, 0.15);
+      addPart(stallGroup, new THREE.BoxGeometry(0.44, 0.04, 0.04), M.brass, 0.62, 1.18, 0.15);
+    }
+  }
+
+  let dragging = false, lastX = 0, rotY = -0.25, targetRotY = -0.25;
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true; lastX = e.clientX;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    targetRotY += (e.clientX - lastX) * 0.013;
+    lastX = e.clientX;
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+  function resize() {
+    const w = Math.max(1, canvas.clientWidth);
+    const h = Math.max(1, canvas.clientHeight);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.setMerchantShop = function(shopId) {
+    buildShop(shopId);
+  };
+  window.triggerPurchaseBurst = function() {
+    burstAge = 0;
+    const arr = burstGeo.attributes.position.array;
+    for (let i = 0; i < burstCount; i++) {
+      arr[i * 3] = (Math.random() - 0.5) * 0.6;
+      arr[i * 3 + 1] = 0.85;
+      arr[i * 3 + 2] = 0.2;
+      const a = Math.random() * Math.PI * 2;
+      const spd = 0.9 + Math.random() * 1.6;
+      burstVel[i] = { vx: Math.cos(a) * spd, vy: 1.8 + Math.random() * 1.6, vz: Math.sin(a) * spd };
+    }
+    burstGeo.attributes.position.needsUpdate = true;
+    burstMat.opacity = 1.0;
+  };
+
+  let isPaused = false;
+  window.setPaused = function(p) { isPaused = !!p; };
+
+  buildShop('blacksmith');
+
+  let t = 0, lastMs = 0;
+  function animate(nowMs) {
+    requestAnimationFrame(animate);
+    if (isPaused || document.hidden) return;
+    const activeAnim = dragging || burstAge >= 0;
+    const minInterval = activeAnim ? 16 : 42;
+    if (nowMs && (nowMs - lastMs) < minInterval) return;
+    const dt = lastMs ? Math.min(0.05, (nowMs - lastMs) / 1000) : 0.016;
+    lastMs = nowMs || performance.now();
+    t += dt;
+
+    if (!dragging) targetRotY += dt * 0.26;
+    rotY += (targetRotY - rotY) * 0.12;
+    root.rotation.y = rotY;
+
+    for (const a of animated) {
+      if (a.type === 'sway') a.obj.rotation.z = Math.sin(t * a.speed) * 0.12;
+      else if (a.type === 'pulse') a.obj.scale.setScalar(a.base + Math.sin(t * a.speed) * 0.09);
+      else if (a.type === 'bob') a.obj.position.y = a.base + Math.sin(t * a.speed) * 0.04;
+      else if (a.type === 'spin') a.obj.rotation.z = t * a.speed;
+      else if (a.type === 'spinBob') {
+        a.obj.position.y = a.base + Math.sin(t * a.speed) * 0.06;
+        a.obj.rotation.y = t * 1.2;
+      }
+    }
+
+    if (burstAge >= 0) {
+      burstAge += dt;
+      const arr = burstGeo.attributes.position.array;
+      for (let i = 0; i < burstCount; i++) {
+        burstVel[i].vy -= dt * 4.5;
+        arr[i * 3] += burstVel[i].vx * dt;
+        arr[i * 3 + 1] += burstVel[i].vy * dt;
+        arr[i * 3 + 2] += burstVel[i].vz * dt;
+      }
+      burstGeo.attributes.position.needsUpdate = true;
+      burstMat.opacity = Math.max(0, 1.0 - burstAge * 1.15);
+      if (burstAge > 0.95) {
+        burstAge = -1;
+        burstMat.opacity = 0;
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

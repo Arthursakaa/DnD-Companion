@@ -16,6 +16,8 @@ import com.dndcompanion.core.data.rules.SrdCatalogLoader
 import com.dndcompanion.core.data.rules.SrdEquipmentItem
 import com.dndcompanion.core.data.rules.SrdNamedEntry
 import com.dndcompanion.core.data.rules.SrdSpell
+import com.dndcompanion.core.model.ActiveMerchantShopState
+import com.dndcompanion.core.model.CampaignMerchantCatalog
 import com.dndcompanion.core.model.CampaignSceneBannerCache
 import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CampaignStatus
@@ -55,6 +57,9 @@ data class DmCampaignUiState(
 ) {
     val activeSession: SessionInfo?
         get() = sessions.firstOrNull { it.status == "active" }
+
+    val activeMerchantShop: ActiveMerchantShopState?
+        get() = activeSession?.let { CampaignMerchantCatalog.extractShopState(it.title) }
 
     val isArchived: Boolean
         get() = campaign.campaignStatus == CampaignStatus.ARCHIVED
@@ -228,6 +233,68 @@ class DmCampaignViewModel(
                         it.copy(
                             isSubmitting = false,
                             errorMessage = err.message ?: "Failed to reject coin request.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun openMerchantShop(
+        shopId: String,
+        pricePercent: Int,
+        onDone: () -> Unit = {},
+    ) {
+        val current = _uiState.value
+        if (current.isArchived) return
+        val active = current.activeSession
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            val result = if (active != null) {
+                dmRepository.updateSessionMerchantShop(active.id, active.title, shopId, pricePercent)
+            } else {
+                val nextNum = (current.sessions.maxOfOrNull { it.sessionNumber } ?: 0) + 1
+                val baseTitle = current.campaign.sceneBannerKey?.let {
+                    CampaignSceneBannerCatalog.applySceneTag("Session $nextNum", it)
+                } ?: "Session $nextNum"
+                val taggedTitle = CampaignMerchantCatalog.applyShopTag(baseTitle, shopId, pricePercent)
+                dmRepository.startSession(current.campaign.id, nextNum, taggedTitle).map { }
+            }
+            result.fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    refreshAll()
+                    onDone()
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = err.message ?: "Failed to open merchant shop.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun closeMerchantShop(onDone: () -> Unit = {}) {
+        val current = _uiState.value
+        val active = current.activeSession ?: return
+        if (current.isArchived) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            dmRepository.updateSessionMerchantShop(active.id, active.title, shopId = null).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    refreshAll()
+                    onDone()
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = err.message ?: "Failed to close merchant shop.",
                         )
                     }
                 },

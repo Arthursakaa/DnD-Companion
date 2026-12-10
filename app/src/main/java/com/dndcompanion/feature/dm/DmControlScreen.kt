@@ -94,6 +94,8 @@ fun DmControlTabContent(
     onEditCoins: (PartyMemberRosterItem) -> Unit = {},
     onApproveCoinRequest: (PartyMemberRosterItem, String) -> Unit = { _, _ -> },
     onRejectCoinRequest: (PartyMemberRosterItem, String) -> Unit = { _, _ -> },
+    onOpenMerchantShop: () -> Unit = {},
+    onCloseMerchantShop: () -> Unit = {},
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -432,6 +434,103 @@ fun DmControlTabContent(
                             color = MaterialTheme.colorScheme.secondary,
                         )
                         Text("Encounter", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
+        // 3.4 DM Live Merchant Shop Control Card
+        item(key = "dm_merchant_shop_card", contentType = "merchant_shop", span = { GridItemSpan(maxLineSpan) }) {
+            val activeShop = state.activeMerchantShop
+            val shopAccent = activeShop?.let { Color(it.preset.accentHex) } ?: MaterialTheme.colorScheme.primary
+            Surface(
+                onClick = if (!state.isArchived) onOpenMerchantShop else ({}),
+                color = if (activeShop != null) shopAccent.copy(alpha = if (DndThemeTokens.isDark) 0.16f else 0.12f)
+                else MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(
+                    width = if (activeShop != null) 1.4.dp else 1.dp,
+                    color = if (activeShop != null) shopAccent.copy(alpha = 0.70f) else MaterialTheme.colorScheme.outlineVariant,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(11.dp),
+                            color = shopAccent.copy(alpha = 0.20f),
+                            border = BorderStroke(1.dp, shopAccent.copy(alpha = 0.55f)),
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = activeShop?.preset?.iconRes ?: R.drawable.ic_rpg_pack),
+                                    contentDescription = null,
+                                    tint = shopAccent,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = if (activeShop != null) "SHOP OPEN · ${activeShop.preset.title}" else "Merchant Shop (Pop-Up)",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = if (activeShop != null) {
+                                    "${activeShop.priceTierLabel} · Live on Players' screens"
+                                } else {
+                                    "Open a 3D Blacksmith, Alchemist, Market, or Arcane Shop"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (activeShop != null) shopAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (activeShop != null && !state.isArchived) {
+                            Surface(
+                                onClick = onCloseMerchantShop,
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Text(
+                                    text = "Close",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                )
+                            }
+                        }
+                        if (!state.isArchived) {
+                            Surface(
+                                onClick = onOpenMerchantShop,
+                                color = shopAccent,
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Text(
+                                    text = if (activeShop != null) "Switch" else "Open",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color(0xFF1A1510),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -93,6 +93,7 @@ import com.dndcompanion.core.designsystem.DndRpgNavigationScaffold
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
+import com.dndcompanion.core.designsystem.DmOpenMerchantShopDialog
 import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.OrnamentalDivider
 import com.dndcompanion.core.designsystem.TexturedBackground
@@ -118,6 +119,7 @@ fun DmCampaignShell(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showSessionsSheet by rememberSaveable { mutableStateOf(false) }
     var showDmDiceSheet by rememberSaveable { mutableStateOf(false) }
+    var showMerchantShopDialog by rememberSaveable { mutableStateOf(false) }
 
     var hpTargetHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
     var fxTargetHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
@@ -257,6 +259,8 @@ fun DmCampaignShell(
                     onEditCoins = { coinTargetHero = it },
                     onApproveCoinRequest = viewModel::approveCoinRequest,
                     onRejectCoinRequest = viewModel::rejectCoinRequest,
+                    onOpenMerchantShop = { showMerchantShopDialog = true },
+                    onCloseMerchantShop = { viewModel.closeMerchantShop() },
                     onRetry = viewModel::refreshAll,
                 )
 
@@ -458,6 +462,24 @@ fun DmCampaignShell(
                     coinTargetHero = null
                 }
             },
+        )
+    }
+
+    if (showMerchantShopDialog) {
+        DmOpenMerchantShopDialog(
+            activeShop = state.activeMerchantShop,
+            isSubmitting = state.isSubmitting,
+            onOpenShop = { shopId, pct ->
+                viewModel.openMerchantShop(shopId, pct) {
+                    showMerchantShopDialog = false
+                }
+            },
+            onCloseActiveShop = {
+                viewModel.closeMerchantShop {
+                    showMerchantShopDialog = false
+                }
+            },
+            onDismiss = { showMerchantShopDialog = false },
         )
     }
 

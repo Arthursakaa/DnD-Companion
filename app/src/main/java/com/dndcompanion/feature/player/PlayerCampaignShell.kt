@@ -63,6 +63,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +82,7 @@ import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndLivePulseBadge
 import com.dndcompanion.core.designsystem.DndMultiDiceBottomSheet
+import com.dndcompanion.core.designsystem.PlayerMerchantShopPopup
 import com.dndcompanion.core.designsystem.DndNavDestination
 import com.dndcompanion.core.designsystem.DndRpgNavigationScaffold
 import com.dndcompanion.core.designsystem.DndSectionHeader
@@ -121,6 +124,18 @@ fun PlayerCampaignShell(
     var showTraditionalSheet by rememberSaveable { mutableStateOf(false) }
     var showHeroPickerOverlay by rememberSaveable { mutableStateOf(false) }
     var showPlayerDiceSheet by rememberSaveable { mutableStateOf(false) }
+    var showMerchantShopPopup by rememberSaveable { mutableStateOf(false) }
+    var lastOpenedShopNonce by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(state.activeMerchantShop) {
+        val activeShop = state.activeMerchantShop
+        if (activeShop == null) {
+            showMerchantShopPopup = false
+        } else if (activeShop.openNonce != lastOpenedShopNonce) {
+            lastOpenedShopNonce = activeShop.openNonce
+            showMerchantShopPopup = true
+        }
+    }
 
     if (state.isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -211,6 +226,22 @@ fun PlayerCampaignShell(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            state.activeMerchantShop?.let { liveShop ->
+                                val shopAccent = Color(liveShop.preset.accentHex)
+                                Surface(
+                                    onClick = { showMerchantShopPopup = true },
+                                    shape = CircleShape,
+                                    color = shopAccent.copy(alpha = 0.24f),
+                                    border = BorderStroke(1.2.dp, shopAccent),
+                                ) {
+                                    Text(
+                                        text = "Shop",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = shopAccent,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
                             Surface(
                                 onClick = { showPlayerDiceSheet = true },
                                 shape = CircleShape,
@@ -270,6 +301,26 @@ fun PlayerCampaignShell(
                 )
             }
             }
+        }
+    }
+
+    if (showMerchantShopPopup) {
+        val liveShop = state.activeMerchantShop
+        val ccs = state.activeState
+        val heroProfile = state.linkedProfile
+        if (liveShop != null && ccs != null && heroProfile != null && !state.isArchived) {
+            PlayerMerchantShopPopup(
+                shopState = liveShop,
+                heroName = heroProfile.name,
+                coinPouch = ccs.coinPouch,
+                srdEquipment = state.srdEquipment,
+                sellableInventory = ccs.visibleInventory.filterNot { it.category.equals("Spell", ignoreCase = true) },
+                isSubmitting = state.isSubmittingAction,
+                shopFeedback = state.merchantShopFeedback,
+                onBuyItem = viewModel::buyFromMerchantShop,
+                onSellItem = viewModel::sellToMerchantShop,
+                onMinimize = { showMerchantShopPopup = false },
+            )
         }
     }
 

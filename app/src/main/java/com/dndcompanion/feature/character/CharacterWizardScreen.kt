@@ -107,21 +107,27 @@ import com.dndcompanion.core.data.rules.BackgroundCodexEntry
 import com.dndcompanion.core.data.rules.Dnd2024BackgroundCatalog
 import com.dndcompanion.core.data.rules.Dnd2024ClassCatalog
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
+import com.dndcompanion.core.data.rules.Dnd2024SpellCatalog
 import com.dndcompanion.core.data.rules.RpgItemCategory
 import com.dndcompanion.core.data.rules.SrdArtMapper
+import com.dndcompanion.core.data.rules.SrdEquipmentItem
+import com.dndcompanion.core.data.rules.SrdSpell
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndCoinAdjustDialog
 import com.dndcompanion.core.designsystem.DndCoinIcon
+import com.dndcompanion.core.designsystem.DndCoinInlinePill
 import com.dndcompanion.core.designsystem.DndCoinPouchCard
 import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndEquipmentInspectorDialog
 import com.dndcompanion.core.designsystem.DndGameFrameCard
 import com.dndcompanion.core.designsystem.DndRpgBackMedallion
 import com.dndcompanion.core.designsystem.DndRpgSectionHeader
 import com.dndcompanion.core.designsystem.DndRpgTabSpec
 import com.dndcompanion.core.designsystem.DndRpgTabStrip
 import com.dndcompanion.core.designsystem.DndSectionHeader
+import com.dndcompanion.core.designsystem.DndSpellInspectorDialog
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
 import com.dndcompanion.core.designsystem.Hero25DStageView
@@ -1123,7 +1129,7 @@ private fun HeroLookTab(
     viewModel: CharacterWizardViewModel,
 ) {
     var lookSection by rememberSaveable { mutableIntStateOf(0) }
-    val lookSections = listOf("Face & Skin", "Hair", "Style & Gear")
+    val scrollState = rememberScrollState()
     val isDark = DndThemeTokens.isDark
     val panelBorder = Brush.verticalGradient(
         if (isDark) {
@@ -1139,10 +1145,41 @@ private fun HeroLookTab(
         },
     )
 
+    // Smart camera synergy: Face/Hair zooms to close-up portrait, Style & Gear zooms to full hero!
+    LaunchedEffect(lookSection) {
+        viewModel.setZoomMode(if (lookSection == 2) "full" else "face")
+        scrollState.scrollTo(0)
+    }
+
+    val liveEyeColor = remember(state.appearance.eyeColor) {
+        parseHexColorSafe(state.appearance.eyeColor, Color(0xFF2B7A5B))
+    }
+    val liveHairColor = remember(state.appearance.hairColor) {
+        parseHexColorSafe(state.appearance.hairColor, Color(0xFF3B2820))
+    }
+    val liveCloakColor = remember(state.appearance.cloakColor) {
+        CLOAK_COLORS.firstOrNull { it.hex.equals(state.appearance.cloakColor, ignoreCase = true) }?.color
+    }
+    val activeExpressionLabel = remember(state.appearance.expression) {
+        EXPRESSIONS.firstOrNull { it.first.equals(state.appearance.expression, ignoreCase = true) }?.second ?: "Determined"
+    }
+    val activeHairLabel = remember(state.appearance.hairStyle, state.appearance.gender) {
+        (HAIR_STYLES_MALE_ORDER + HAIR_STYLES_FEMALE_ORDER)
+            .firstOrNull { it.id.equals(state.appearance.hairStyle, ignoreCase = true) }?.label ?: "Spiky"
+    }
+    val activeOutfitLabel = remember(state.appearance.outfitStyle, state.className) {
+        val target = state.appearance.outfitStyle.ifBlank { state.className.lowercase() }
+        OUTFIT_STYLES.firstOrNull { it.first.equals(target, ignoreCase = true) }?.second?.substringBefore(" ")
+            ?: state.className.ifBlank { "Fighter" }
+    }
+
+    val lookSections = listOf("Face & Skin", "Hair", "Style & Gear")
+    val soundManager = LocalDndSoundManager.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(DndDimens.md),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -1151,7 +1188,10 @@ private fun HeroLookTab(
             lookSections.forEachIndexed { idx, label ->
                 SegmentedButton(
                     selected = lookSection == idx,
-                    onClick = { lookSection = idx },
+                    onClick = {
+                        soundManager?.play(DndSfx.UI_TAB)
+                        lookSection = idx
+                    },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = lookSections.size),
                 ) {
                     Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1161,7 +1201,7 @@ private fun HeroLookTab(
 
         when (lookSection) {
             0 -> {
-                // FACE & SKIN
+                // FACE & SKIN — Visual Expression Cards + Glossy Eye Iris Swatches + Skin Tone
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     shape = RoundedCornerShape(16.dp),
@@ -1170,28 +1210,46 @@ private fun HeroLookTab(
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        DndRpgSectionHeader("EXPRESSION & EYES")
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                            verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                        DndRpgSectionHeader(
+                            title = "EXPRESSION & MOOD",
+                            trailing = {
+                                Text(
+                                    text = activeExpressionLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             EXPRESSIONS.forEach { (id, label) ->
-                                FilterChip(
+                                ExpressionVisualCard(
+                                    id = id,
+                                    label = label,
+                                    eyeColor = liveEyeColor,
                                     selected = state.appearance.expression.equals(id, ignoreCase = true),
                                     onClick = { viewModel.onExpressionSelected(id) },
-                                    label = { Text(label) },
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
                         }
-                        Text("Eye Color", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        StudioColorSwatchRow(
-                            swatches = EYE_COLORS,
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                        DndRpgSectionHeader("EYE COLOR")
+                        EyeIrisSwatchRow(
+                            swatches = EYE_COLORS.map { it.hex to (it.label to it.color) },
                             selectedHex = state.appearance.eyeColor,
                             onSelect = viewModel::onEyeColorSelected,
                         )
-                        Text("Complexion / Skin Tone", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                        DndRpgSectionHeader("COMPLEXION / SKIN TONE")
                         StudioColorSwatchRow(
                             swatches = SKIN_TONES,
                             selectedHex = state.appearance.skinTone,
@@ -1202,7 +1260,7 @@ private fun HeroLookTab(
             }
 
             1 -> {
-                // HAIR STYLE & COLOR
+                // HAIR STYLE & COLOR — Live-Tinted 12 Hair Silhouette Cards + 8 Color Swatches
                 val curatedHairStyles = if (state.appearance.gender.equals("female", ignoreCase = true)) {
                     HAIR_STYLES_FEMALE_ORDER
                 } else {
@@ -1218,29 +1276,49 @@ private fun HeroLookTab(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        DndRpgSectionHeader("HAIR STYLE & COLOR")
+                        DndRpgSectionHeader(
+                            title = "HAIR STYLE (12)",
+                            trailing = {
+                                Text(
+                                    text = activeHairLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                        )
                         Text(
                             text = if (state.appearance.gender.equals("female", ignoreCase = true)) {
-                                "Curated for Female heroes first — all styles can be mixed freely"
+                                "Curated for Female heroes first — silhouettes preview your active hair color live."
                             } else {
-                                "Curated for Male heroes first — all styles can be mixed freely"
+                                "Curated for Male heroes first — silhouettes preview your active hair color live."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                            verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                        ) {
-                            curatedHairStyles.forEach { opt ->
-                                FilterChip(
-                                    selected = state.appearance.hairStyle == opt.id,
-                                    onClick = { viewModel.onHairStyleSelected(opt.id) },
-                                    label = { Text(opt.label) },
-                                )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            curatedHairStyles.chunked(3).forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    rowItems.forEach { opt ->
+                                        HairStyleVisualCard(
+                                            styleId = opt.id,
+                                            label = opt.label,
+                                            hairColor = liveHairColor,
+                                            selected = state.appearance.hairStyle == opt.id,
+                                            onClick = { viewModel.onHairStyleSelected(opt.id) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                                }
                             }
                         }
-                        Text("Hair Color", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                        DndRpgSectionHeader("HAIR COLOR")
                         StudioColorSwatchRow(
                             swatches = HAIR_COLORS,
                             selectedHex = state.appearance.hairColor,
@@ -1251,7 +1329,7 @@ private fun HeroLookTab(
             }
 
             else -> {
-                // STYLE & GEAR (Accessories + Cloak + Outfit)
+                // STYLE & GEAR — Visual Cosmetic Accessories + Cloak + Illustrated Class Outfits
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     shape = RoundedCornerShape(16.dp),
@@ -1260,24 +1338,31 @@ private fun HeroLookTab(
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        DndRpgSectionHeader("COSMETIC ACCESSORIES")
+                        DndRpgSectionHeader("COSMETIC ACCESSORIES (8)")
                         Text(
-                            text = "Cosmetic flair displayed on your hero — does not alter combat stats.",
+                            text = "Visual flair displayed on your hero — purely cosmetic, never alters combat stats.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                            verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                        ) {
-                            COSMETIC_ACCESSORIES.forEach { (id, label) ->
-                                FilterChip(
-                                    selected = state.appearance.cosmeticAccessory.equals(id, ignoreCase = true),
-                                    onClick = { viewModel.onCosmeticAccessorySelected(id) },
-                                    label = { Text(label) },
-                                )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            COSMETIC_ACCESSORIES.chunked(2).forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    rowItems.forEach { (id, label) ->
+                                        AccessoryVisualCard(
+                                            id = id,
+                                            label = label,
+                                            selected = state.appearance.cosmeticAccessory.equals(id, ignoreCase = true),
+                                            onClick = { viewModel.onCosmeticAccessorySelected(id) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                                }
                             }
                         }
                     }
@@ -1293,28 +1378,47 @@ private fun HeroLookTab(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        DndRpgSectionHeader("CLOAK & CLASS OUTFIT")
-                        Text("Back Cloak / Cape", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        DndRpgSectionHeader("BACK CLOAK / CAPE")
                         StudioColorSwatchRow(
                             swatches = CLOAK_COLORS,
                             selectedHex = state.appearance.cloakColor,
                             onSelect = viewModel::onCloakColorSelected,
                         )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                        DndRpgSectionHeader(
+                            title = "CLASS OUTFIT STYLE (12)",
+                            trailing = {
+                                Text(
+                                    text = activeOutfitLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                        )
                         Text(
-                            text = "Outfit Style (auto-matches Class, or preview any style)",
+                            text = "Auto-matches your Class by default — tap any class armor or robes to mix styles.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                            verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                        ) {
-                            OUTFIT_STYLES.forEach { (id, label) ->
-                                FilterChip(
-                                    selected = state.appearance.outfitStyle.equals(id, ignoreCase = true),
-                                    onClick = { viewModel.onOutfitStyleSelected(id) },
-                                    label = { Text(label) },
-                                )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OUTFIT_STYLES.chunked(3).forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    rowItems.forEach { (id, label) ->
+                                        OutfitVisualCard(
+                                            styleId = id,
+                                            label = label.substringBefore(" "),
+                                            selected = state.appearance.outfitStyle.equals(id, ignoreCase = true),
+                                            onClick = { viewModel.onOutfitStyleSelected(id) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                                }
                             }
                         }
                     }
@@ -2562,20 +2666,16 @@ private fun HeroWeaponGearTab(
     state: CharacterWizardUiState,
     viewModel: CharacterWizardViewModel,
 ) {
+    val soundManager = LocalDndSoundManager.current
+    val scrollState = rememberScrollState()
+    var subTab by rememberSaveable { mutableIntStateOf(0) } // 0 = Loadout, 1 = Add Gear, 2 = Spells
     var selectedArmoryCat by rememberSaveable { mutableStateOf("ALL") }
-    val searchResults = remember(state.equipmentSearch, selectedArmoryCat, state.srdEquipment) {
-        if (state.equipmentSearch.isBlank() && selectedArmoryCat == "ALL") {
-            emptyList()
-        } else {
-            state.srdEquipment.filter { item ->
-                val catMatches = selectedArmoryCat == "ALL" ||
-                    Dnd2024RulesEngine.categorizeEquipment(item.name, "", item).name == selectedArmoryCat
-                val textMatches = state.equipmentSearch.isBlank() ||
-                    item.name.contains(state.equipmentSearch, ignoreCase = true)
-                catMatches && textMatches
-            }.take(10)
-        }
-    }
+    var selectedPriceFilter by rememberSaveable { mutableStateOf("ALL") } // ALL | AFFORDABLE | UNDER_10 | UNDER_30 | OVER_30
+    var armoryLimit by rememberSaveable(selectedArmoryCat, state.equipmentSearch, selectedPriceFilter) { mutableIntStateOf(16) }
+    var showGearCoinDialog by rememberSaveable { mutableStateOf(false) }
+    var inspectedSrdItem by remember { mutableStateOf<SrdEquipmentItem?>(null) }
+    var inspectedBagEntry by remember { mutableStateOf<com.dndcompanion.core.model.EquipmentEntry?>(null) }
+    var inspectedSpell by remember { mutableStateOf<SrdSpell?>(null) }
 
     val eligibleStartingSpells = remember(state.srdSpells, state.className, state.selectedOriginFeatName) {
         val originCaster = when {
@@ -2587,378 +2687,1077 @@ private fun HeroWeaponGearTab(
         val targetClasses = setOfNotNull(state.className.takeIf { it.isNotBlank() }, originCaster)
         state.srdSpells.filter { sp ->
             sp.level <= 1 && sp.classes.any { c -> targetClasses.any { t -> c.name.equals(t, ignoreCase = true) } }
-        }.sortedWith(compareBy({ it.level }, { it.name })).take(20)
+        }.sortedWith(compareBy({ it.level }, { it.name }))
+    }
+    val hasSpellsTab = eligibleStartingSpells.isNotEmpty()
+    if (!hasSpellsTab && subTab == 2) subTab = 0
+
+    val (recCantrips, recLevel1) = remember(state.className, state.selectedOriginFeatName) {
+        Dnd2024SpellCatalog.recommendedStartingCounts(state.className, state.selectedOriginFeatName)
+    }
+    val totalRecSpells = (recCantrips + recLevel1).coerceAtLeast(1)
+
+    val allFilteredArmory = remember(state.equipmentSearch, selectedArmoryCat, selectedPriceFilter, state.srdEquipment, state.coinPouch.totalCp) {
+        state.srdEquipment.filter { item ->
+            val catMatches = selectedArmoryCat == "ALL" ||
+                Dnd2024RulesEngine.categorizeEquipment(item.name, "", item).name == selectedArmoryCat
+            val textMatches = state.equipmentSearch.isBlank() ||
+                item.name.contains(state.equipmentSearch, ignoreCase = true)
+            val costCp = Dnd2024SpellCatalog.costToCp(item.cost)
+            val priceMatches = when (selectedPriceFilter) {
+                "AFFORDABLE" -> costCp <= state.coinPouch.totalCp
+                "UNDER_10" -> costCp <= 1000L
+                "UNDER_30" -> costCp <= 3000L
+                "OVER_30" -> costCp > 3000L
+                else -> true
+            }
+            catMatches && textMatches && priceMatches
+        }.sortedWith(
+            compareBy<SrdEquipmentItem> {
+                val cp = Dnd2024SpellCatalog.costToCp(it.cost)
+                when {
+                    cp <= state.coinPouch.totalCp -> 0
+                    cp <= 3000L -> 1
+                    else -> 2
+                }
+            }.thenBy { Dnd2024SpellCatalog.costToCp(it.cost) }.thenBy { it.name },
+        )
+    }
+    val visibleArmory = remember(allFilteredArmory, armoryLimit) {
+        allFilteredArmory.take(armoryLimit)
+    }
+
+    val ownedQtyByLowerName = remember(state.equipment) {
+        state.equipment.associate { it.name.lowercase().trim() to it.quantity }
+    }
+    val srdByLowerName = remember(state.srdEquipment) {
+        state.srdEquipment.associateBy { it.name.lowercase().trim() }
+    }
+
+    LaunchedEffect(subTab) {
+        scrollState.scrollTo(0)
+    }
+
+    // Modals: Coin Pouch / 3D Item / 3D Spell Orb
+    if (showGearCoinDialog) {
+        DndCoinAdjustDialog(
+            heroName = state.name.ifBlank { "New Hero" },
+            currentPouch = state.coinPouch,
+            isDmMode = false,
+            onDismiss = { showGearCoinDialog = false },
+            onConfirm = { updated ->
+                viewModel.onCoinPouchChanged(updated)
+                showGearCoinDialog = false
+            },
+        )
+    }
+
+    inspectedSrdItem?.let { item ->
+        val costCp = Dnd2024SpellCatalog.costToCp(item.cost)
+        val costLabel = Dnd2024SpellCatalog.formatSrdCostLabel(item.cost)
+        val canAfford = state.sandboxFreeGear || costCp <= state.coinPouch.totalCp
+        val qty = ownedQtyByLowerName[item.name.lowercase().trim()] ?: 0
+        val cat = item.equipmentCategories.firstOrNull()?.name ?: "Gear"
+        val specs = buildList {
+            item.damage?.let { add("Damage: ${it.damageDice} ${it.damageType.name}") }
+            item.mastery?.let { add("Mastery: ${it.name}") }
+            item.armorClass?.let { ac ->
+                add(if (ac.dexBonus) "Armor Class: ${ac.base} + DEX" else "Armor Class: ${ac.base}")
+            }
+            if (item.properties.isNotEmpty()) add("Traits: ${item.properties.joinToString(", ") { it.name }}")
+        }.joinToString(" · ")
+        val friendlyDesc = Dnd2024RulesEngine.friendlyItemExplanation(item.name)
+            .ifBlank { item.description.trim() }
+            .ifBlank { "Standard D&D 5e (2024) $cat item." }
+
+        DndEquipmentInspectorDialog(
+            name = item.name,
+            category = cat,
+            costLabel = costLabel,
+            weightLabel = item.weight?.let { "Weight: $it lb" } ?: "",
+            specs = specs,
+            description = friendlyDesc,
+            viewerPreset = Dnd2024SpellCatalog.viewerPresetForEquipment(item.name, cat),
+            qtyInBag = qty,
+            canBuyOrAdd = canAfford,
+            buyButtonLabel = if (state.sandboxFreeGear || costCp == 0L) "Add Free" else if (canAfford) "Buy (-$costLabel)" else "Need $costLabel",
+            onBuyOrAdd = { viewModel.addSrdEquipmentItem(item) },
+            onRemoveOne = if (qty > 0) {
+                { viewModel.decrementSrdEquipmentItem(item.name) }
+            } else {
+                null
+            },
+            onDismiss = { inspectedSrdItem = null },
+        )
+    }
+
+    inspectedBagEntry?.let { entry ->
+        val matchedSrd = srdByLowerName[entry.name.lowercase().trim()]
+        val friendlyDesc = entry.notes.ifBlank {
+            Dnd2024RulesEngine.friendlyItemExplanation(entry.name)
+        }.ifBlank { "Carried in your hero's starting inventory." }
+        DndEquipmentInspectorDialog(
+            name = entry.name,
+            category = entry.category.ifBlank { "Gear" },
+            costLabel = matchedSrd?.cost?.let(Dnd2024SpellCatalog::formatSrdCostLabel) ?: "Starter Gear",
+            weightLabel = matchedSrd?.weight?.let { "Weight: $it lb" } ?: "",
+            specs = entry.notes,
+            description = friendlyDesc,
+            viewerPreset = Dnd2024SpellCatalog.viewerPresetForEquipment(entry.name, entry.category),
+            qtyInBag = entry.quantity,
+            canBuyOrAdd = false,
+            buyButtonLabel = "",
+            onBuyOrAdd = null,
+            onRemoveOne = {
+                viewModel.decrementSrdEquipmentItem(entry.name)
+                if (entry.quantity <= 1) inspectedBagEntry = null
+            },
+            onDismiss = { inspectedBagEntry = null },
+        )
+    }
+
+    inspectedSpell?.let { spell ->
+        val picked = spell.name in state.selectedStartingSpells
+        DndSpellInspectorDialog(
+            spell = spell,
+            isPicked = picked,
+            onTogglePick = { viewModel.toggleStartingSpell(spell.name) },
+            onDismiss = { inspectedSpell = null },
+        )
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(DndDimens.md),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        val soundManager = LocalDndSoundManager.current
-        val (defaultWeaponName, defaultWeaponSpec, _) = remember(state.className) {
-            com.dndcompanion.core.model.AvatarAppearance.defaultWeaponLabelForClass(state.className)
-        }
-        val isTwoHandedMain = remember(defaultWeaponName) {
-            Dnd2024RulesEngine.isTwoHandedWeapon(defaultWeaponName)
-        }
-        val activeOffHandId = remember(state.appearance.equippedUtilityName) {
-            com.dndcompanion.core.model.AvatarAppearance.offHandIdFromItemName(state.appearance.equippedUtilityName)
-        }
-
-        // 1. MAIN WEAPON — Class Default (Read-Only Showcase)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DndRpgSectionHeader(
-                title = "MAIN WEAPON (CLASS DEFAULT)",
-                trailing = {
-                    Text(
-                        text = state.className.ifBlank { "Fighter" },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                },
+        // 3 SUB-TABS: Loadout | Add Gear | Spells (shown only for Spellcasters & Magic Initiate per D&D 2024 rules)
+        val tabLabels = if (hasSpellsTab) {
+            listOf(
+                "Loadout (${state.equipment.size})",
+                "Add Gear",
+                "Spells (${state.selectedStartingSpells.size}/$totalRecSpells)",
             )
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+        } else {
+            listOf(
+                "Loadout (${state.equipment.size})",
+                "Add Gear",
+            )
+        }
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            tabLabels.forEachIndexed { idx, label ->
+                SegmentedButton(
+                    selected = subTab == idx,
+                    onClick = {
+                        soundManager?.play(DndSfx.UI_TAB)
+                        subTab = idx
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = tabLabels.size),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_gi_crossed_swords),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = defaultWeaponName,
-                                style = DndTextStyles.titleBar,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = defaultWeaponSpec,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = CircleShape,
-                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Text(
-                            text = "Default",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
-                    }
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
 
-        // 2. SUB-WEAPON / OFF-HAND (Live 2.5D Left-Hand Preview!)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            DndRpgSectionHeader(
-                title = "SUB-WEAPON / OFF-HAND",
-                trailing = {
-                    Text(
-                        text = "Live 3D Left Hand",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                },
-            )
-            Text(
-                text = if (isTwoHandedMain) {
-                    "Your class's main weapon is Two-Handed — you can still pick a backup Sub-Weapon or Off-Hand item to preview & carry."
-                } else {
-                    "Choose what your hero holds in their off-hand. Equipping a Shield immediately grants +2 AC!"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        when (subTab) {
+            0 -> {
+                // ================= SUB-TAB 1: LOADOUT, COIN POUCH & VISUAL INVENTORY =================
+                val (defaultWeaponName, defaultWeaponSpec, _) = remember(state.className) {
+                    com.dndcompanion.core.model.AvatarAppearance.defaultWeaponLabelForClass(state.className)
+                }
+                val isTwoHandedMain = remember(defaultWeaponName) {
+                    Dnd2024RulesEngine.isTwoHandedWeapon(defaultWeaponName)
+                }
+                val activeOffHandId = remember(state.appearance.equippedUtilityName) {
+                    com.dndcompanion.core.model.AvatarAppearance.offHandIdFromItemName(state.appearance.equippedUtilityName)
+                }
 
-            data class SubWeaponChoice(
-                val id: String,
-                val label: String,
-                val subtitle: String,
-                val itemName: String?,
-                val category: String,
-                @DrawableRes val iconRes: Int,
-            )
-
-            val subWeaponChoices = remember {
-                listOf(
-                    SubWeaponChoice("none", "Free Hand", "No off-hand item", null, "Off-Hand", R.drawable.ic_rpg_slot_empty),
-                    SubWeaponChoice("shield", "Shield", "+2 AC · Defensive Guard", "Shield", "Shield", R.drawable.ic_rpg_shield),
-                    SubWeaponChoice("dagger", "Off-Hand Dagger", "1d4 Piercing · Light, Finesse", "Dagger", "Weapon", R.drawable.ic_rpg_dagger),
-                    SubWeaponChoice("shortsword", "Shortsword", "1d6 Piercing · Light, Finesse", "Shortsword", "Weapon", R.drawable.ic_rpg_sword),
-                    SubWeaponChoice("handaxe", "Handaxe", "1d6 Slashing · Light, Thrown", "Handaxe", "Weapon", R.drawable.ic_rpg_axe),
-                    SubWeaponChoice("spellbook", "Spellbook", "Arcane Grimoire & Rituals", "Spellbook", "Focus", R.drawable.ic_gi_spell_book),
-                    SubWeaponChoice("holy_symbol", "Holy Symbol", "Divine Casting Focus", "Holy Symbol", "Focus", R.drawable.ic_rpg_holy_symbol),
-                    SubWeaponChoice("arcane_orb", "Arcane Focus", "Crystal Spellcasting Orb", "Arcane Focus", "Focus", R.drawable.ic_gi_crystal_wand),
-                    SubWeaponChoice("lantern", "Hooded Lantern", "Bright 30 ft Dungeon Light", "Hooded Lantern", "Gear", R.drawable.ic_rpg_torch_gear),
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
-                subWeaponChoices.chunked(2).forEach { rowItems ->
-                    Row(
+                // Quick reminder banner for casters who haven't picked spells yet!
+                if (hasSpellsTab && state.selectedStartingSpells.isEmpty()) {
+                    Surface(
+                        onClick = {
+                            soundManager?.play(DndSfx.UI_TAB)
+                            subTab = 2
+                        },
+                        color = Color(0xFFA67BFF).copy(alpha = if (DndThemeTokens.isDark) 0.16f else 0.12f),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.2.dp, Color(0xFFA67BFF).copy(alpha = 0.65f)),
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
                     ) {
-                        rowItems.forEach { sw ->
-                            val selected = activeOffHandId == sw.id
-                            Surface(
-                                onClick = {
-                                    soundManager?.play(DndSfx.EQUIP_WEAPON)
-                                    viewModel.onSubWeaponSelected(
-                                        offHandId = sw.id,
-                                        itemName = sw.itemName,
-                                        category = sw.category,
-                                        notes = sw.subtitle,
-                                    )
-                                },
-                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(
-                                    width = if (selected) 2.dp else 1.dp,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                ),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = sw.iconRes),
-                                        contentDescription = null,
-                                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp),
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_gi_spell_book),
+                                    contentDescription = null,
+                                    tint = Color(0xFFA67BFF),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = "Starting Spells Ready (${state.selectedStartingSpells.size}/$totalRecSpells)",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        Text(
-                                            text = sw.label,
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                            ),
-                                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = sw.subtitle,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
+                                    Text(
+                                        text = "Tap to pick your Cantrips & Level 1 Spells",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Open ›",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFFA67BFF),
+                            )
+                        }
+                    }
+                }
+
+                // 1. MAIN WEAPON — Class Default
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DndRpgSectionHeader(
+                        title = "MAIN WEAPON (CLASS DEFAULT)",
+                        trailing = {
+                            Text(
+                                text = state.className.ifBlank { "Fighter" },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(id = Dnd2024SpellCatalog.rpgIconForEquipment(defaultWeaponName, "Weapon")),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp),
                                         )
                                     }
                                 }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = defaultWeaponName,
+                                        style = DndTextStyles.titleBar,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = defaultWeaponSpec,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = CircleShape,
+                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                            ) {
+                                Text(
+                                    text = "Default",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
                             }
                         }
-                        if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
                     }
                 }
-            }
-        }
 
-        // Armor Class Summary + Starting Equipment List
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(DndDimens.md),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Armor Class: ${state.computedAc}", style = DndTextStyles.statCompact, color = MaterialTheme.colorScheme.primary)
-                    Text(state.computedAcResult.formula, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                TextButton(onClick = viewModel::resetStartingEquipmentKit) {
-                    Text("Reset Kit")
-                }
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            DndRpgSectionHeader("ADD ARMOR & GEAR")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
-            ) {
-                FilterChip(
-                    selected = selectedArmoryCat == "ALL",
-                    onClick = { selectedArmoryCat = "ALL" },
-                    label = { Text("All") },
-                )
-                RpgItemCategory.entries.forEach { cat ->
-                    FilterChip(
-                        selected = selectedArmoryCat == cat.name,
-                        onClick = { selectedArmoryCat = cat.name },
-                        label = { Text(cat.shortLabel) },
+                // 2. SUB-WEAPON / OFF-HAND
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DndRpgSectionHeader(
+                        title = "SUB-WEAPON / OFF-HAND",
+                        trailing = {
+                            Text(
+                                text = "Live 3D Left Hand",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
                     )
+                    Text(
+                        text = if (isTwoHandedMain) {
+                            "Your main weapon is Two-Handed — you can still carry a backup Sub-Weapon or Off-Hand item."
+                        } else {
+                            "Choose what your hero holds in their off-hand. Equipping a Shield immediately grants +2 AC!"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    data class SubWeaponChoice(
+                        val id: String,
+                        val label: String,
+                        val subtitle: String,
+                        val itemName: String?,
+                        val category: String,
+                        @DrawableRes val iconRes: Int,
+                    )
+
+                    val subWeaponChoices = remember {
+                        listOf(
+                            SubWeaponChoice("none", "Free Hand", "No off-hand item", null, "Off-Hand", R.drawable.ic_rpg_slot_empty),
+                            SubWeaponChoice("shield", "Shield", "+2 AC · Defensive Guard", "Shield", "Shield", R.drawable.ic_rpg_shield),
+                            SubWeaponChoice("dagger", "Off-Hand Dagger", "1d4 Piercing · Light, Finesse", "Dagger", "Weapon", R.drawable.ic_rpg_dagger),
+                            SubWeaponChoice("shortsword", "Shortsword", "1d6 Piercing · Light, Finesse", "Shortsword", "Weapon", R.drawable.ic_rpg_sword),
+                            SubWeaponChoice("handaxe", "Handaxe", "1d6 Slashing · Light, Thrown", "Handaxe", "Weapon", R.drawable.ic_rpg_axe),
+                            SubWeaponChoice("spellbook", "Spellbook", "Arcane Grimoire & Rituals", "Spellbook", "Focus", R.drawable.ic_gi_spell_book),
+                            SubWeaponChoice("holy_symbol", "Holy Symbol", "Divine Casting Focus", "Holy Symbol", "Focus", R.drawable.ic_rpg_holy_symbol),
+                            SubWeaponChoice("arcane_orb", "Arcane Focus", "Crystal Spellcasting Orb", "Arcane Focus", "Focus", R.drawable.ic_gi_crystal_wand),
+                            SubWeaponChoice("lantern", "Hooded Lantern", "Bright 30 ft Dungeon Light", "Hooded Lantern", "Gear", R.drawable.ic_rpg_torch_gear),
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
+                        subWeaponChoices.chunked(2).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                            ) {
+                                rowItems.forEach { sw ->
+                                    val selected = activeOffHandId == sw.id
+                                    Surface(
+                                        onClick = {
+                                            soundManager?.play(DndSfx.EQUIP_WEAPON)
+                                            viewModel.onSubWeaponSelected(
+                                                offHandId = sw.id,
+                                                itemName = sw.itemName,
+                                                category = sw.category,
+                                                notes = sw.subtitle,
+                                            )
+                                        },
+                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                                        shape = RoundedCornerShape(14.dp),
+                                        border = BorderStroke(
+                                            width = if (selected) 2.dp else 1.dp,
+                                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                        ),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(id = sw.iconRes),
+                                                contentDescription = null,
+                                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                                Text(
+                                                    text = sw.label,
+                                                    style = MaterialTheme.typography.labelLarge.copy(
+                                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                                    ),
+                                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Text(
+                                                    text = sw.subtitle,
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
-            }
-            OutlinedTextField(
-                value = state.equipmentSearch,
-                onValueChange = viewModel::onEquipmentSearchChanged,
-                placeholder = { Text("Search Chain Mail, Shield, Potion...") },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            searchResults.forEach { item ->
+
+                // 3. ARMOR CLASS & RESET KIT
                 Surface(
-                    onClick = { viewModel.addSrdEquipmentItem(item) },
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = DndDimens.md, vertical = 10.dp),
+                            .padding(DndDimens.md),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(item.name, style = MaterialTheme.typography.bodyMedium)
-                        Icon(Icons.Rounded.Add, contentDescription = "Add", tint = MaterialTheme.colorScheme.primary)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Armor Class: ${state.computedAc}", style = DndTextStyles.statCompact, color = MaterialTheme.colorScheme.primary)
+                            Text(state.computedAcResult.formula, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = viewModel::resetStartingEquipmentKit) {
+                            Text("Reset Kit")
+                        }
                     }
                 }
-            }
-        }
 
-        var showGearCoinDialog by rememberSaveable { mutableStateOf(false) }
-        if (showGearCoinDialog) {
-            DndCoinAdjustDialog(
-                heroName = state.name.ifBlank { "New Hero" },
-                currentPouch = state.coinPouch,
-                isDmMode = false,
-                onDismiss = { showGearCoinDialog = false },
-                onConfirm = { updated ->
-                    viewModel.onCoinPouchChanged(updated)
-                    showGearCoinDialog = false
-                },
-            )
-        }
-
-        DndCoinPouchCard(
-            pouch = state.coinPouch,
-            title = "Starting Coin Pouch",
-            subtitle = if (state.usePureGoldPackage) "50 GP Pure Gold package" else "${state.background.ifBlank { "Origin" }} Starter Pack + Gold",
-            actionLabel = "Edit Coins",
-            editable = true,
-            onOpenEditor = { showGearCoinDialog = true },
-        )
-
-        if (state.equipment.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DndRpgSectionHeader(
-                    title = "HERO INVENTORY",
-                    trailing = {
-                        Text(
-                            text = "${state.equipment.size} items",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
+                // 4. STARTING COIN POUCH
+                DndCoinPouchCard(
+                    pouch = state.coinPouch,
+                    title = "Starting Coin Pouch",
+                    subtitle = if (state.usePureGoldPackage) "50 GP Pure Gold package" else "${state.background.ifBlank { "Origin" }} Starter Pack + Gold",
+                    actionLabel = "Edit Coins",
+                    editable = true,
+                    onOpenEditor = { showGearCoinDialog = true },
                 )
-                state.equipment.forEachIndexed { idx, entry ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = DndDimens.md, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("${entry.name} ×${entry.quantity}", style = MaterialTheme.typography.bodyMedium)
-                                if (entry.notes.isNotBlank()) {
-                                    Text(entry.notes, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+
+                // 5. VISUAL HERO INVENTORY (with RPG Medallion Icons + Tap for 3D Preview)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DndRpgSectionHeader(
+                        title = "HERO INVENTORY (${state.equipment.size})",
+                        trailing = {
+                            Surface(
+                                onClick = {
+                                    soundManager?.play(DndSfx.UI_TAB)
+                                    subTab = 1
+                                },
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = CircleShape,
+                            ) {
+                                Text(
+                                    text = "+ Add Gear",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                )
                             }
-                            IconButton(onClick = { viewModel.removeEquipmentItem(idx) }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Remove", modifier = Modifier.size(18.dp))
+                        },
+                    )
+                    if (state.equipment.isEmpty()) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = "Your pack is empty. Open the Add Gear tab to shop with your ${state.coinPouch.formattedTotalGp()}.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(14.dp),
+                            )
+                        }
+                    } else {
+                        state.equipment.forEachIndexed { idx, entry ->
+                            val iconRes = Dnd2024SpellCatalog.rpgIconForEquipment(entry.name, entry.category)
+                            val descLine = entry.notes.ifBlank {
+                                Dnd2024RulesEngine.friendlyItemExplanation(entry.name)
+                            }.ifBlank { entry.category }
+                            val isPurchased = state.purchasedItemRefundsCp[entry.name.lowercase().trim()].orEmpty().isNotEmpty()
+                            Surface(
+                                onClick = {
+                                    soundManager?.play(DndSfx.UI_TAB)
+                                    inspectedBagEntry = entry
+                                },
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                shape = RoundedCornerShape(13.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.40f)),
+                                        modifier = Modifier.size(38.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painter = painterResource(id = iconRes),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(
+                                                text = entry.name,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                shape = CircleShape,
+                                            ) {
+                                                Text(
+                                                    text = "×${entry.quantity}",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                                )
+                                            }
+                                            if (isPurchased) {
+                                                Surface(
+                                                    color = coinAccentColor(CoinType.GP).copy(alpha = 0.16f),
+                                                    shape = CircleShape,
+                                                ) {
+                                                    Text(
+                                                        text = "Bought",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                                        color = coinAccentColor(CoinType.GP),
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = descLine,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { viewModel.removeEquipmentItem(idx) },
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Remove", modifier = Modifier.size(18.dp))
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        if (eligibleStartingSpells.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DndRpgSectionHeader(
-                    title = "STARTING SPELLS",
-                    trailing = {
-                        Text(
-                            text = "${state.selectedStartingSpells.size} picked",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                )
-                Text(
-                    text = "Pick your starting Cantrips & Level 1 Spells. Additional spells are granted by your DM in-campaign.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
-                    verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
+            1 -> {
+                // ================= SUB-TAB 2: ARMORY SHOP (BUY WITH GOLD OR FREE SANDBOX) =================
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, coinAccentColor(CoinType.GP).copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    eligibleStartingSpells.forEach { sp ->
-                        val picked = sp.name in state.selectedStartingSpells
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = if (state.sandboxFreeGear) "FREE SANDBOX MODE" else "STARTING GOLD SHOP",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            DndCoinInlinePill(
+                                pouch = state.coinPouch,
+                                onClick = { showGearCoinDialog = true },
+                            )
+                        }
+                        Surface(
+                            onClick = {
+                                soundManager?.play(DndSfx.UI_TAB)
+                                viewModel.onToggleSandboxFreeGear(!state.sandboxFreeGear)
+                            },
+                            color = if (state.sandboxFreeGear) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = CircleShape,
+                            border = BorderStroke(
+                                1.dp,
+                                if (state.sandboxFreeGear) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                        ) {
+                            Text(
+                                text = if (state.sandboxFreeGear) "Free Mode: ON" else "Pay Gold (Tap for Free)",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (state.sandboxFreeGear) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                }
+
+                state.shopNotice?.let { notice ->
+                    val isError = notice.startsWith("Not enough", ignoreCase = true)
+                    Surface(
+                        color = if (isError) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
+                        else Color(0xFF2E8B57).copy(alpha = if (DndThemeTokens.isDark) 0.22f else 0.14f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isError) MaterialTheme.colorScheme.error else Color(0xFF4CD97B).copy(alpha = 0.65f),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = notice,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DndRpgSectionHeader(
+                        title = "ARMORY CATALOG (${allFilteredArmory.size})",
+                        trailing = {
+                            Text(
+                                text = "Tap item for 3D",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                        verticalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                    ) {
                         FilterChip(
-                            selected = picked,
-                            onClick = { viewModel.toggleStartingSpell(sp.name) },
-                            label = {
-                                Text(if (sp.level == 0) "${sp.name} (Cantrip)" else "${sp.name} (Lv 1)")
+                            selected = selectedArmoryCat == "ALL",
+                            onClick = { selectedArmoryCat = "ALL" },
+                            label = { Text("All") },
+                        )
+                        RpgItemCategory.entries.forEach { cat ->
+                            FilterChip(
+                                selected = selectedArmoryCat == cat.name,
+                                onClick = { selectedArmoryCat = cat.name },
+                                label = { Text(cat.shortLabel) },
+                            )
+                        }
+                    }
+
+                    // Dedicated Price Filter Row (separated from item categories)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        DndCoinIcon(type = CoinType.GP, size = 15.dp)
+                        Text(
+                            text = "PRICE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                            ),
+                            color = coinAccentColor(CoinType.GP),
+                        )
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            val priceOptions = listOf(
+                                "ALL" to "Any",
+                                "AFFORDABLE" to "Can Afford",
+                                "UNDER_10" to "≤ 10 GP",
+                                "UNDER_30" to "≤ 30 GP",
+                                "OVER_30" to "30+ GP",
+                            )
+                            lazyItems(priceOptions) { (key, label) ->
+                                val active = selectedPriceFilter == key
+                                Surface(
+                                    onClick = {
+                                        soundManager?.play(DndSfx.UI_TAB)
+                                        selectedPriceFilter = key
+                                    },
+                                    color = if (active) {
+                                        coinAccentColor(CoinType.GP).copy(alpha = 0.22f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                    shape = CircleShape,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (active) coinAccentColor(CoinType.GP) else MaterialTheme.colorScheme.outlineVariant,
+                                    ),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.5.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        ),
+                                        color = if (active) coinAccentColor(CoinType.GP) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (selectedArmoryCat == RpgItemCategory.WEAPON.name) {
+                        Text(
+                            text = "Note: Your Main Weapon stays your Class Default — weapons added here are carried as Off-Hand or Backup gear.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    OutlinedTextField(
+                        value = state.equipmentSearch,
+                        onValueChange = viewModel::onEquipmentSearchChanged,
+                        placeholder = { Text("Search Shield, Chain Mail, Potion, Dagger...") },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        visibleArmory.forEach { item ->
+                            val qty = ownedQtyByLowerName[item.name.lowercase().trim()] ?: 0
+                            val costCp = Dnd2024SpellCatalog.costToCp(item.cost)
+                            val costLabel = Dnd2024SpellCatalog.formatSrdCostLabel(item.cost)
+                            val canAfford = state.sandboxFreeGear || costCp <= state.coinPouch.totalCp
+                            val cat = item.equipmentCategories.firstOrNull()?.name ?: "Gear"
+                            val iconRes = Dnd2024SpellCatalog.rpgIconForEquipment(item.name, cat)
+                            val inlineSpec = buildList {
+                                item.damage?.let { add("${it.damageDice} ${it.damageType.name}") }
+                                item.armorClass?.let { ac -> add(if (ac.dexBonus) "AC ${ac.base}+DEX" else "AC ${ac.base}") }
+                                val friendly = Dnd2024RulesEngine.friendlyItemExplanation(item.name)
+                                if (friendly.isNotBlank()) add(friendly)
+                            }.joinToString(" · ").ifBlank { cat }
+
+                            Surface(
+                                onClick = {
+                                    soundManager?.play(DndSfx.UI_TAB)
+                                    inspectedSrdItem = item
+                                },
+                                color = if (qty > 0) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                                else MaterialTheme.colorScheme.surfaceContainer,
+                                shape = RoundedCornerShape(13.dp),
+                                border = BorderStroke(
+                                    width = if (qty > 0) 1.3.dp else 1.dp,
+                                    color = if (qty > 0) Color(0xFF4CD97B).copy(alpha = 0.7f) else MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                        modifier = Modifier.size(40.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painter = painterResource(id = iconRes),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(21.dp),
+                                            )
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(
+                                                text = item.name,
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Surface(
+                                                color = coinAccentColor(CoinType.GP).copy(alpha = 0.16f),
+                                                shape = CircleShape,
+                                            ) {
+                                                Text(
+                                                    text = if (state.sandboxFreeGear) "Free" else costLabel,
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                                    color = coinAccentColor(CoinType.GP),
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                                )
+                                            }
+                                            if (qty > 0) {
+                                                Surface(
+                                                    color = Color(0xFF2E8B57).copy(alpha = 0.25f),
+                                                    shape = CircleShape,
+                                                ) {
+                                                    Text(
+                                                        text = "✓ ×$qty",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                                        color = Color(0xFF4CD97B),
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = inlineSpec,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        if (qty > 0) {
+                                            Surface(
+                                                onClick = {
+                                                    soundManager?.play(DndSfx.UI_TAB)
+                                                    viewModel.decrementSrdEquipmentItem(item.name)
+                                                },
+                                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                shape = CircleShape,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                                modifier = Modifier.size(32.dp),
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(Icons.Rounded.Remove, contentDescription = "Remove one", modifier = Modifier.size(16.dp))
+                                                }
+                                            }
+                                        }
+                                        Surface(
+                                            onClick = {
+                                                soundManager?.play(DndSfx.UI_CLICK)
+                                                viewModel.addSrdEquipmentItem(item)
+                                            },
+                                            enabled = canAfford,
+                                            color = if (canAfford) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            shape = RoundedCornerShape(10.dp),
+                                        ) {
+                                            Text(
+                                                text = if (state.sandboxFreeGear || costCp == 0L) "+ Add" else "+ Buy",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = if (canAfford) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (allFilteredArmory.size > visibleArmory.size) {
+                            OutlinedButton(
+                                onClick = { armoryLimit += 16 },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Show More Gear (${allFilteredArmory.size - visibleArmory.size} more)")
+                            }
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                // ================= SUB-TAB 3: STARTING SPELLS GRIMOIRE (3D SPELL ORBS + TACTICAL COPY) =================
+                val cantrips = remember(eligibleStartingSpells) { eligibleStartingSpells.filter { it.level == 0 } }
+                val level1Spells = remember(eligibleStartingSpells) { eligibleStartingSpells.filter { it.level == 1 } }
+                val pickedCantrips = cantrips.count { it.name in state.selectedStartingSpells }
+                val pickedLevel1 = level1Spells.count { it.name in state.selectedStartingSpells }
+
+                Surface(
+                    color = Color(0xFFA67BFF).copy(alpha = if (DndThemeTokens.isDark) 0.14f else 0.10f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.2.dp, Color(0xFFA67BFF).copy(alpha = 0.50f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = "${state.className.ifBlank { "Spellcaster" }.uppercase()} LEVEL 1 GRIMOIRE",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp),
+                            color = Color(0xFFA67BFF),
+                        )
+                        Text(
+                            text = buildString {
+                                if (recCantrips > 0) append("Cantrips: $pickedCantrips/$recCantrips")
+                                if (recCantrips > 0 && recLevel1 > 0) append("  ·  ")
+                                if (recLevel1 > 0) append("Level 1 Spells: $pickedLevel1/$recLevel1")
+                            }.ifBlank { "Picked: ${state.selectedStartingSpells.size} spells" },
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Tap any spell card to inspect its 3D Arcane Orb & full rules, or tap Pick to add it.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                @Composable
+                fun SpellGrimoireCard(spell: SrdSpell) {
+                    val picked = spell.name in state.selectedStartingSpells
+                    val school = remember(spell.school.name) { Dnd2024SpellCatalog.schoolMeta(spell.school.name) }
+                    val accent = Color(school.accentHex)
+                    val summary = remember(spell.name) { Dnd2024SpellCatalog.tacticalSummary(spell) }
+
+                    Surface(
+                        onClick = {
+                            soundManager?.play(DndSfx.UI_TAB)
+                            inspectedSpell = spell
+                        },
+                        color = if (picked) accent.copy(alpha = if (DndThemeTokens.isDark) 0.20f else 0.14f)
+                        else MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(
+                            width = if (picked) 1.8.dp else 1.dp,
+                            color = if (picked) accent else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = accent.copy(alpha = if (picked) 0.30f else 0.16f),
+                                border = BorderStroke(1.dp, accent.copy(alpha = if (picked) 0.90f else 0.45f)),
+                                modifier = Modifier.size(38.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(id = school.iconRes),
+                                        contentDescription = school.label,
+                                        tint = accent,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = spell.name,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${spell.castingTime.ifBlank { "1 Action" }} · ${spell.range.ifBlank { "Self" }}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                        color = accent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    text = summary,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Surface(
+                                onClick = {
+                                    soundManager?.play(DndSfx.UI_CLICK)
+                                    viewModel.toggleStartingSpell(spell.name)
+                                },
+                                color = if (picked) accent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, if (picked) accent else MaterialTheme.colorScheme.outlineVariant),
+                            ) {
+                                Text(
+                                    text = if (picked) "✓ Picked" else "+ Pick",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (picked) Color(0xFF151210) else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (cantrips.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DndRpgSectionHeader(
+                            title = "CANTRIPS · AT-WILL (${cantrips.size})",
+                            trailing = {
+                                Text(
+                                    text = "$pickedCantrips picked",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
                             },
                         )
+                        cantrips.forEach { SpellGrimoireCard(it) }
+                    }
+                }
+
+                if (level1Spells.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DndRpgSectionHeader(
+                            title = "LEVEL 1 SPELLS (${level1Spells.size})",
+                            trailing = {
+                                Text(
+                                    text = "$pickedLevel1 picked",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                        )
+                        level1Spells.forEach { SpellGrimoireCard(it) }
                     }
                 }
             }

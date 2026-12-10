@@ -13,6 +13,7 @@ import com.dndcompanion.core.data.repository.SessionInfo
 import com.dndcompanion.core.data.repository.SharedMonsterStateDto
 import com.dndcompanion.core.data.rules.Dnd2024KitCatalog
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
+import com.dndcompanion.core.data.rules.Dnd2024SpellCatalog
 import com.dndcompanion.core.data.rules.KitCodexEntry
 import com.dndcompanion.core.data.rules.SrdBackground
 import com.dndcompanion.core.data.rules.SrdCatalogLoader
@@ -25,7 +26,9 @@ import com.dndcompanion.core.data.rules.SrdSkill
 import com.dndcompanion.core.data.rules.SrdSpecies
 import com.dndcompanion.core.data.rules.SrdSpell
 import com.dndcompanion.core.data.rules.SrdTrait
+import com.dndcompanion.core.model.ActiveMerchantShopState
 import com.dndcompanion.core.model.CampaignCharacterState
+import com.dndcompanion.core.model.CampaignMerchantCatalog
 import com.dndcompanion.core.model.CampaignSceneBannerCache
 import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CampaignStatus
@@ -83,12 +86,16 @@ data class PlayerCampaignUiState(
     val noteError: String? = null,
     val isSubmittingAction: Boolean = false,
     val consumableFxEvent: Pair<String, Int>? = null,
+    val merchantShopFeedback: String? = null,
 ) {
     val isArchived: Boolean
         get() = campaign.campaignStatus == CampaignStatus.ARCHIVED
 
     val needsCharacterAssignment: Boolean
         get() = !isLoading && activeState == null
+
+    val activeMerchantShop: ActiveMerchantShopState?
+        get() = activeSession?.let { CampaignMerchantCatalog.extractShopState(it.title) }
 }
 
 class PlayerCampaignViewModel(
@@ -672,6 +679,121 @@ class PlayerCampaignViewModel(
                             activeState = activeState,
                             isSubmittingAction = false,
                             errorMessage = err.message ?: "Failed to unpack ${packItem.name}.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun buyFromMerchantShop(item: SrdEquipmentItem, adjustedCostCp: Long) {
+        val current = _uiState.value
+        val activeState = current.activeState ?: return
+        if (current.isArchived) return
+
+        val nextPouch = activeState.coinPouch.spendSmart(costCp = adjustedCostCp.toInt())
+        if (nextPouch == null) {
+            _uiState.update {
+                it.copy(merchantShopFeedback = "Not enough coin for ${item.name}. Available: ${activeState.coinPouch.formattedTotalGp()}.")
+            }
+            return
+        }
+
+        val cat = item.equipmentCategories.firstOrNull()?.name ?: "Gear"
+        val note = buildList {
+            item.armorClass?.let { ac -> add(if (ac.dexBonus) "AC ${ac.base} + DEX" else "AC ${ac.base}") }
+            item.damage?.let { d -> add("${d.damageDice} ${d.damageType.name}") }
+            add("Bought from Merchant")
+        }.joinToString(" · ")
+
+        val updatedVisible = activeState.visibleInventory.toMutableList()
+        val existingIdx = updatedVisible.indexOfFirst { it.name.equals(item.name, ignoreCase = true) }
+        if (existingIdx >= 0) {
+            val cur = updatedVisible[existingIdx]
+            updatedVisible[existingIdx] = cur.copy(quantity = cur.quantity + 1)
+        } else {
+            updatedVisible.add(EquipmentEntry(name = item.name, quantity = 1, category = cat, notes = note))
+        }
+        val withPouch = CoinPouchCodec.embed(updatedVisible, nextPouch)
+        val finalInventory = CoinPouchCodec.embedRequests(withPouch, activeState.pendingCoinRequests)
+        val optimisticState = activeState.copy(basicInventory = finalInventory)
+        val costLabel = CoinPouch(cp = adjustedCostCp.toInt()).consolidate(convertToPlatinum = false).formattedTotalGp()
+
+        _uiState.update {
+            it.copy(
+                activeState = optimisticState,
+                isSubmittingAction = true,
+                merchantShopFeedback = "Purchased ${item.name} (-$costLabel)!",
+            )
+        }
+        viewModelScope.launch {
+            playerRepository.updateBasicInventory(activeState.id, finalInventory).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmittingAction = false) }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            activeState = activeState,
+                            isSubmittingAction = false,
+                            merchantShopFeedback = err.message ?: "Purchase failed to sync.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun sellToMerchantShop(entry: EquipmentEntry, sellCp: Long, shopName: String) {
+        val current = _uiState.value
+        val activeState = current.activeState ?: return
+        if (current.isArchived) return
+
+        val updatedVisible = activeState.visibleInventory.toMutableList()
+        val idx = updatedVisible.indexOfFirst { it.name.equals(entry.name, ignoreCase = true) }
+        if (idx < 0) return
+        val cur = updatedVisible[idx]
+        if (cur.quantity > 1) {
+            updatedVisible[idx] = cur.copy(quantity = cur.quantity - 1)
+        } else {
+            updatedVisible.removeAt(idx)
+        }
+
+        // Convert sell payout to clean denomination and submit DM Coin Approval request
+        val (reqType, reqAmount) = when {
+            sellCp >= 100L && sellCp % 100L == 0L -> CoinType.GP to (sellCp / 100L).toInt()
+            sellCp >= 10L && sellCp % 10L == 0L -> CoinType.SP to (sellCp / 10L).toInt()
+            else -> CoinType.CP to sellCp.toInt().coerceAtLeast(1)
+        }
+        val request = CoinRequest(
+            id = "sell_${System.currentTimeMillis()}_${(1000..9999).random()}",
+            coinType = reqType,
+            amount = reqAmount,
+            note = "Sold ${entry.name} at $shopName (50%)",
+            createdAtMs = System.currentTimeMillis(),
+        )
+        val withPouch = CoinPouchCodec.embed(updatedVisible, activeState.coinPouch)
+        val finalInventory = CoinPouchCodec.embedRequests(withPouch, activeState.pendingCoinRequests + request)
+        val optimisticState = activeState.copy(basicInventory = finalInventory)
+
+        _uiState.update {
+            it.copy(
+                activeState = optimisticState,
+                isSubmittingAction = true,
+                merchantShopFeedback = "Sold ${entry.name}! Payout (+$reqAmount ${reqType.code}) sent to DM for approval.",
+            )
+        }
+        viewModelScope.launch {
+            playerRepository.updateBasicInventory(activeState.id, finalInventory).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmittingAction = false) }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            activeState = activeState,
+                            isSubmittingAction = false,
+                            merchantShopFeedback = err.message ?: "Failed to sell item.",
                         )
                     }
                 },

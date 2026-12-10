@@ -101,7 +101,8 @@ object CampaignSceneBannerCatalog {
 
     fun stripSceneTag(sessionTitle: String?): String {
         if (sessionTitle.isNullOrBlank()) return ""
-        return SCENE_TAG_REGEX.replace(sessionTitle.trim(), "").trim()
+        val withoutScene = SCENE_TAG_REGEX.replace(sessionTitle.trim(), "").trim()
+        return CampaignMerchantCatalog.stripShopTag(withoutScene)
     }
 
     fun applySceneTag(sessionTitle: String?, sceneKey: String): String {
