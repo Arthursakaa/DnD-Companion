@@ -78,7 +78,10 @@ import androidx.compose.ui.unit.sp
 import com.dndcompanion.R
 import com.dndcompanion.core.audio.DndSfx
 import com.dndcompanion.core.audio.LocalDndSoundManager
+import com.dndcompanion.core.data.rules.Dnd2024KitCatalog
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
+import com.dndcompanion.core.data.rules.KitCodexEntry
+import com.dndcompanion.core.data.rules.KitKind
 import com.dndcompanion.core.data.rules.RpgItemCategory
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.data.rules.SrdEquipmentItem
@@ -92,7 +95,11 @@ import com.dndcompanion.core.data.rules.SrdTrait
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.ConditionChip
+import com.dndcompanion.core.designsystem.DndCoinAdjustDialog
+import com.dndcompanion.core.designsystem.DndCoinInlinePill
+import com.dndcompanion.core.designsystem.DndCoinPouchCard
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndKitInspectorDialog
 import com.dndcompanion.core.designsystem.DndRpgSectionHeader
 import com.dndcompanion.core.designsystem.DndRpgTabSpec
 import com.dndcompanion.core.designsystem.DndRpgTabStrip
@@ -234,6 +241,10 @@ fun PlayerShowcaseTabContent(
     onToggleEquipItem: (EquipmentEntry) -> Unit = {},
     onUnequipSlot: (String) -> Unit = {},
     onUseConsumable: (EquipmentEntry) -> Unit = {},
+    onUpdateCoinPouch: (com.dndcompanion.core.model.CoinPouch) -> Unit = {},
+    onSubmitCoinRequest: (com.dndcompanion.core.model.CoinType, Int, String) -> Unit = { _, _, _ -> },
+    onCancelCoinRequest: (String) -> Unit = {},
+    onUnpackPack: (EquipmentEntry, KitCodexEntry) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val profile = state.linkedProfile ?: return
@@ -248,6 +259,8 @@ fun PlayerShowcaseTabContent(
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var mod03Payload by remember { mutableStateOf<Mod03DetailPayload?>(null) }
+    var inspectedKitPair by remember { mutableStateOf<Pair<EquipmentEntry, KitCodexEntry>?>(null) }
+    var showCoinDialog by rememberSaveable { mutableStateOf(false) }
 
     val isDark = DndThemeTokens.isDark
     val soundManager = LocalDndSoundManager.current
@@ -258,7 +271,7 @@ fun PlayerShowcaseTabContent(
         isDark = isDark,
     )
 
-    val gearSlots = remember(profile.equipment, profile.className, profile.avatarAppearance) {
+    val gearSlots = remember(profile.visibleEquipment, profile.className, profile.avatarAppearance) {
         buildSyncedGearSlots(profile)
     }
 
@@ -270,11 +283,13 @@ fun PlayerShowcaseTabContent(
             gearSlots = gearSlots,
             effects = state.statusEffects,
             externalFxEvent = state.consumableFxEvent,
+            isArchived = state.isArchived,
+            onOpenCoins = { showCoinDialog = true },
             onTapGear = { slot ->
                 if (slot.isEmpty) {
                     selectedTab = 2
                 } else {
-                    val ownedMatch = (profile.equipment + ccs.basicInventory).firstOrNull {
+                    val ownedMatch = (profile.visibleEquipment + ccs.visibleInventory).firstOrNull {
                         it.name.equals(slot.label, ignoreCase = true)
                     }
                     val isConsumable = ownedMatch != null &&
@@ -399,9 +414,13 @@ fun PlayerShowcaseTabContent(
 
             2 -> GearTabSection(
                 profile = profile,
-                campaignGrantedGear = ccs.basicInventory.filterNot { it.category.equals("Spell", ignoreCase = true) },
+                coinPouch = ccs.coinPouch,
+                pendingCoinRequests = ccs.pendingCoinRequests,
+                campaignGrantedGear = ccs.visibleInventory.filterNot { it.category.equals("Spell", ignoreCase = true) },
                 srdEquipment = state.srdEquipment,
                 isArchived = state.isArchived,
+                onOpenCoinDialog = { showCoinDialog = true },
+                onCancelCoinRequest = onCancelCoinRequest,
                 onToggleEquipItem = { entry ->
                     val cat = Dnd2024RulesEngine.categorizeEquipment(entry.name, entry.category)
                     soundManager?.play(
@@ -418,14 +437,19 @@ fun PlayerShowcaseTabContent(
                     onUseConsumable(entry)
                 },
                 onInspectItem = { item, srdItem ->
-                    mod03Payload = buildGearDetailPayload(profile.name, item, srdItem)
+                    val kitMatch = Dnd2024KitCatalog.find(item.name, item.category)
+                    if (kitMatch != null) {
+                        inspectedKitPair = item to kitMatch
+                    } else {
+                        mod03Payload = buildGearDetailPayload(profile.name, item, srdItem)
+                    }
                 },
             )
 
             3 -> SpellsTabSection(
                 profile = profile,
                 ccs = ccs,
-                campaignGrantedSpells = ccs.basicInventory
+                campaignGrantedSpells = ccs.visibleInventory
                     .filter { it.category.equals("Spell", ignoreCase = true) }
                     .map { it.name },
                 srdSpells = state.srdSpells,
@@ -541,6 +565,46 @@ fun PlayerShowcaseTabContent(
                 )
             }
         }
+    }
+
+    inspectedKitPair?.let { (kitItem, kitCodex) ->
+        DndKitInspectorDialog(
+            kit = kitCodex,
+            item = kitItem,
+            profile = profile,
+            level = ccs.campaignLevel,
+            allowCampaignActions = !state.isArchived,
+            onDismiss = { inspectedKitPair = null },
+            onUseHealersKit = if (kitCodex.kind == KitKind.HEALERS_KIT) {
+                { onUseConsumable(kitItem) }
+            } else {
+                null
+            },
+            onUnpackPack = if (kitCodex.kind == KitKind.ADVENTURING_PACK) {
+                { onUnpackPack(kitItem, kitCodex) }
+            } else {
+                null
+            },
+        )
+    }
+
+    if (showCoinDialog) {
+        DndCoinAdjustDialog(
+            heroName = profile.name,
+            currentPouch = ccs.coinPouch,
+            isDmMode = false,
+            requireDmApprovalForReceive = true,
+            isSaving = state.isSubmittingAction,
+            onDismiss = { showCoinDialog = false },
+            onConfirm = { updated ->
+                onUpdateCoinPouch(updated)
+                showCoinDialog = false
+            },
+            onSubmitCoinRequest = { coinType, amount, note ->
+                onSubmitCoinRequest(coinType, amount, note)
+                showCoinDialog = false
+            },
+        )
     }
 
     // MOD-03 — Game-Style RPG Ability / Item Tooltip Sheet
@@ -704,6 +768,8 @@ private fun HeroSanctuaryStageCard(
     gearSlots: List<GearSlotDisplay>,
     effects: List<StatusEffect>,
     externalFxEvent: Pair<String, Int>? = null,
+    isArchived: Boolean = false,
+    onOpenCoins: () -> Unit = {},
     onTapGear: (GearSlotDisplay) -> Unit,
     onTapEffect: (StatusEffect) -> Unit,
 ) {
@@ -776,27 +842,37 @@ private fun HeroSanctuaryStageCard(
                         )
                     }
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = if (isDying) {
-                        MaterialTheme.colorScheme.errorContainer
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        if (isDying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    ),
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Text(
-                        text = if (isDying) "0 HP" else "LV ${ccs.campaignLevel}",
-                        style = DndTextStyles.statCompact,
+                    Surface(
+                        shape = CircleShape,
                         color = if (isDying) {
-                            MaterialTheme.colorScheme.onErrorContainer
+                            MaterialTheme.colorScheme.errorContainer
                         } else {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.primaryContainer
                         },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isDying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        ),
+                    ) {
+                        Text(
+                            text = if (isDying) "0 HP" else "LV ${ccs.campaignLevel}",
+                            style = DndTextStyles.statCompact,
+                            color = if (isDying) {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
+                    DndCoinInlinePill(
+                        pouch = ccs.coinPouch,
+                        pendingCount = ccs.pendingCoinRequests.size,
+                        onClick = if (!isArchived) onOpenCoins else null,
                     )
                 }
             }
@@ -2173,17 +2249,21 @@ private fun StatsTabSection(
 @Composable
 private fun GearTabSection(
     profile: CharacterProfile,
+    coinPouch: com.dndcompanion.core.model.CoinPouch,
+    pendingCoinRequests: List<com.dndcompanion.core.model.CoinRequest>,
     campaignGrantedGear: List<EquipmentEntry>,
     srdEquipment: List<SrdEquipmentItem>,
     isArchived: Boolean,
+    onOpenCoinDialog: () -> Unit,
+    onCancelCoinRequest: (String) -> Unit,
     onToggleEquipItem: (EquipmentEntry) -> Unit,
     onUseConsumable: (EquipmentEntry) -> Unit,
     onInspectItem: (EquipmentEntry, SrdEquipmentItem?) -> Unit,
 ) {
     val isDark = DndThemeTokens.isDark
     val panelBorder = secondaryFantasyBorderBrush()
-    val allOwnedGear = remember(profile.equipment, campaignGrantedGear) {
-        (profile.equipment + campaignGrantedGear).distinctBy { it.name.lowercase().trim() }
+    val allOwnedGear = remember(profile.visibleEquipment, campaignGrantedGear) {
+        (profile.visibleEquipment + campaignGrantedGear).distinctBy { it.name.lowercase().trim() }
     }
     val srdByLowerName = remember(srdEquipment) { srdEquipment.associateBy { it.name.lowercase().trim() } }
     val app = profile.resolvedAvatarAppearance()
@@ -2215,6 +2295,18 @@ private fun GearTabSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Campaign Coin Pouch (Live Sync with DM & Isolated per Campaign)
+        DndCoinPouchCard(
+            pouch = coinPouch,
+            title = "Campaign Coin Pouch",
+            subtitle = if (isArchived) "Archived campaign balance" else "Spend freely · Adding coins requires DM approval",
+            actionLabel = "Manage",
+            editable = !isArchived,
+            pendingRequests = pendingCoinRequests,
+            onCancelRequest = onCancelCoinRequest,
+            onOpenEditor = onOpenCoinDialog,
+        )
+
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             DndRpgSectionHeader(
                 title = "INVENTORY",
@@ -2440,45 +2532,63 @@ private fun GearTabSection(
                                     }
                                 }
                                 if (!isArchived) {
+                                    val kitMatch = Dnd2024KitCatalog.find(item.name, item.category)
+                                    val isNonEquippableKit = Dnd2024KitCatalog.isNonEquippableKitOrPack(item.name, item.category)
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        if (isConsumable) {
+                                        if (kitMatch != null || isNonEquippableKit) {
                                             Surface(
-                                                onClick = { onUseConsumable(item) },
-                                                color = MaterialTheme.colorScheme.primary,
-                                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                onClick = { onInspectItem(item, matchedSrd) },
+                                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
                                                 shape = RoundedCornerShape(10.dp),
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
                                             ) {
                                                 Text(
-                                                    text = "Use",
+                                                    text = if (kitMatch?.kind == KitKind.ADVENTURING_PACK) "Open Pack" else "Open Kit",
                                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                                                 )
                                             }
-                                        }
-                                        Surface(
-                                            onClick = { onToggleEquipItem(item) },
-                                            color = if (isEquipped) {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.16f)
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceContainerHigh
-                                            },
-                                            shape = RoundedCornerShape(10.dp),
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (isEquipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                            ),
-                                        ) {
-                                            Text(
-                                                text = if (isEquipped) "Equipped" else "Equip",
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontWeight = if (isEquipped) FontWeight.Bold else FontWeight.Medium,
+                                        } else {
+                                            if (isConsumable) {
+                                                Surface(
+                                                    onClick = { onUseConsumable(item) },
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                    shape = RoundedCornerShape(10.dp),
+                                                ) {
+                                                    Text(
+                                                        text = "Use",
+                                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                                    )
+                                                }
+                                            }
+                                            Surface(
+                                                onClick = { onToggleEquipItem(item) },
+                                                color = if (isEquipped) {
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.16f)
+                                                } else {
+                                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                                },
+                                                shape = RoundedCornerShape(10.dp),
+                                                border = BorderStroke(
+                                                    1.dp,
+                                                    if (isEquipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                                 ),
-                                                color = if (isEquipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                            )
+                                            ) {
+                                                Text(
+                                                    text = if (isEquipped) "Equipped" else "Equip",
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontWeight = if (isEquipped) FontWeight.Bold else FontWeight.Medium,
+                                                    ),
+                                                    color = if (isEquipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                                )
+                                            }
                                         }
                                     }
                                 }

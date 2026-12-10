@@ -55,6 +55,7 @@ fun Hero25DStageView(
             put("cosmeticAccessory", appearance.cosmeticAccessory.ifBlank { "none" })
             put("outfitStyle", appearance.outfitStyle.ifBlank { className.lowercase().ifBlank { "fighter" } })
             put("weaponId", appearance.weaponId.ifBlank { AvatarAppearance.defaultWeaponForClass(className) })
+            put("offHandId", AvatarAppearance.offHandIdFromItemName(appearance.equippedUtilityName))
             put("equippedArmor", appearance.equippedArmorName)
             put("equippedAccessory", appearance.equippedAccessoryName)
             put("className", className.ifBlank { "Fighter" })

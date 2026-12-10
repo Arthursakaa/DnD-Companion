@@ -249,6 +249,10 @@ fun PlayerCampaignShell(
                     onToggleEquipItem = viewModel::toggleEquipItem,
                     onUnequipSlot = viewModel::unequipSlot,
                     onUseConsumable = viewModel::useConsumableItem,
+                    onUpdateCoinPouch = viewModel::updateCampaignCoinPouch,
+                    onSubmitCoinRequest = viewModel::submitCoinRequest,
+                    onCancelCoinRequest = viewModel::cancelCoinRequest,
+                    onUnpackPack = viewModel::unpackAdventuringPack,
                 )
 
                 1 -> PlayerCombatTabContent(
@@ -623,10 +627,16 @@ private fun PlayerTraditionalSheetScreen(
                         Text("Tools: ${effectiveTools.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text("Languages: ${profile.languages.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (profile.equipment.isNotEmpty()) {
+                    val pouch = ccs.coinPouch
+                    Text(
+                        text = "Coin Pouch: ${pouch.pp} PP · ${pouch.gp} GP · ${pouch.sp} SP · ${pouch.cp} CP (${pouch.formattedTotalGp()})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    if (profile.visibleEquipment.isNotEmpty()) {
                         OrnamentalDivider()
                         Text(
-                            text = "Equipment: ${profile.equipment.joinToString(", ") { "${it.name} ×${it.quantity}" }}",
+                            text = "Equipment: ${profile.visibleEquipment.joinToString(", ") { "${it.name} ×${it.quantity}" }}",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

@@ -20,6 +20,8 @@ import com.dndcompanion.core.model.CampaignSceneBannerCache
 import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CampaignStatus
 import com.dndcompanion.core.model.CampaignSummary
+import com.dndcompanion.core.model.CoinPouch
+import com.dndcompanion.core.model.CoinPouchCodec
 import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.StatusEffect
 import io.github.jan.supabase.realtime.RealtimeChannel
@@ -151,6 +153,83 @@ class DmCampaignViewModel(
                 },
                 onFailure = { err ->
                     _uiState.update { it.copy(isSubmitting = false, errorMessage = err.message ?: "Gagal memberikan spell.") }
+                },
+            )
+        }
+    }
+
+    fun updateHeroCoinPouch(
+        hero: PartyMemberRosterItem,
+        newPouch: CoinPouch,
+        onDone: () -> Unit = {},
+    ) {
+        if (_uiState.value.isArchived) return
+        val updated = CoinPouchCodec.embed(hero.state.basicInventory, newPouch)
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            dmRepository.updateHeroBasicInventory(hero.state.id, updated).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    refreshAll()
+                    onDone()
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = err.message ?: "Failed to update hero coin pouch.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun approveCoinRequest(
+        hero: PartyMemberRosterItem,
+        requestId: String,
+    ) {
+        if (_uiState.value.isArchived) return
+        val updated = CoinPouchCodec.approveRequest(hero.state.basicInventory, requestId)
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            dmRepository.updateHeroBasicInventory(hero.state.id, updated).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    refreshAll()
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = err.message ?: "Failed to approve coin request.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun rejectCoinRequest(
+        hero: PartyMemberRosterItem,
+        requestId: String,
+    ) {
+        if (_uiState.value.isArchived) return
+        val updated = CoinPouchCodec.rejectRequest(hero.state.basicInventory, requestId)
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            dmRepository.updateHeroBasicInventory(hero.state.id, updated).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    refreshAll()
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = err.message ?: "Failed to reject coin request.",
+                        )
+                    }
                 },
             )
         }

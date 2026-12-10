@@ -194,6 +194,7 @@
     cosmeticAccessory: 'none',
     outfitStyle: 'fighter',
     weaponId: 'longsword',
+    offHandId: 'none',
     equippedArmor: '',
     equippedAccessory: '',
     className: 'Fighter',
@@ -647,7 +648,9 @@
       ctx.roundRect(haX - 13, m.handY - 10, 26, 26, 9);
       ctx.fill();
       ctx.stroke();
-      if (dir === 1 || !state.weaponId || state.weaponId === 'none') {
+      const hasRightGrip = dir === -1 && state.weaponId && state.weaponId !== 'none';
+      const hasLeftGrip  = dir === 1 && state.offHandId && state.offHandId !== 'none';
+      if (!hasRightGrip && !hasLeftGrip) {
         ctx.beginPath();
         ctx.ellipse(haX - dir * 11, m.handY + 1, 6, 9, dir * 0.3, 0, Math.PI * 2);
         ctx.fill();
@@ -1785,8 +1788,17 @@
     ctx.clearRect(0, 0, CW, CH);
 
     const wId = (state.weaponId || 'none').toLowerCase();
-    if (wId === 'none' || !wId) return;
+    if (wId !== 'none' && wId) {
+      drawMainHandWeapon(ctx, m, wId);
+    }
 
+    const ohId = (state.offHandId || 'none').toLowerCase();
+    if (ohId !== 'none' && ohId) {
+      drawOffHandWeapon(ctx, m, ohId);
+    }
+  }
+
+  function drawMainHandWeapon(ctx, m, wId) {
     const hx = m.rHandX;
     const hy = m.handY + 3;
 
@@ -1999,6 +2011,338 @@
       ctx.fillStyle = shade(m.skinPal.skin, 0.08);
       ctx.beginPath();
       ctx.roundRect(-5, -12, 16, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // ==================== LAYER 6B: SUB-WEAPON / OFF-HAND (Left Hand 2.5D RPG Gear) ====================
+  function drawOffHandWeapon(ctx, m, ohId) {
+    const hx = m.lHandX;
+    const hy = m.handY + 3;
+
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(0.14); // Natural mirrored heroic left-hand angle
+    setInk(ctx, 4.0);
+
+    if (ohId === 'shield') {
+      // Heraldic Heater Shield (Steel + Burnished Brass Rim & Sun Boss)
+      ctx.save();
+      ctx.translate(6, -4);
+      ctx.beginPath();
+      ctx.moveTo(-46, -54);
+      ctx.lineTo(46, -54);
+      ctx.lineTo(46, 8);
+      ctx.quadraticCurveTo(42, 48, 0, 66);
+      ctx.quadraticCurveTo(-42, 48, -46, 8);
+      ctx.closePath();
+      ctx.fillStyle = '#D4A853'; // Burnished Brass outer rim
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner Steel Shield Face
+      ctx.beginPath();
+      ctx.moveTo(-36, -44);
+      ctx.lineTo(36, -44);
+      ctx.lineTo(36, 6);
+      ctx.quadraticCurveTo(32, 39, 0, 54);
+      ctx.quadraticCurveTo(-32, 39, -36, 6);
+      ctx.closePath();
+      ctx.fillStyle = '#3A4658';
+      ctx.fill();
+      // Right-half cel shadow
+      ctx.beginPath();
+      ctx.moveTo(0, -44);
+      ctx.lineTo(36, -44);
+      ctx.lineTo(36, 6);
+      ctx.quadraticCurveTo(32, 39, 0, 54);
+      ctx.closePath();
+      ctx.fillStyle = '#2A3342';
+      ctx.fill();
+      ctx.stroke();
+
+      // Vertical brass crest cross
+      ctx.fillStyle = '#E6BD63';
+      ctx.fillRect(-5, -42, 10, 92);
+      ctx.fillRect(-34, -10, 68, 10);
+      // Central spiked boss medallion
+      ctx.beginPath();
+      ctx.arc(0, -4, 14, 0, Math.PI * 2);
+      ctx.fillStyle = '#F2CF78';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-4, -8, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFF5D6';
+      ctx.fill();
+      ctx.restore();
+    } else if (ohId === 'dagger') {
+      // Off-Hand Parrying Dagger
+      ctx.fillStyle = '#D4A853';
+      ctx.beginPath();
+      ctx.arc(0, 26, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#523421';
+      ctx.beginPath();
+      ctx.roundRect(-6, -16, 12, 40, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-11, -18);
+      ctx.lineTo(-8, -88);
+      ctx.lineTo(0, -112);
+      ctx.lineTo(8, -88);
+      ctx.lineTo(11, -18);
+      ctx.closePath();
+      ctx.fillStyle = '#DCE4EE';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, -112);
+      ctx.lineTo(8, -88);
+      ctx.lineTo(11, -18);
+      ctx.lineTo(0, -18);
+      ctx.closePath();
+      ctx.fillStyle = '#9BA8B8';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#D4A853';
+      ctx.beginPath();
+      ctx.moveTo(-24, -14);
+      ctx.quadraticCurveTo(0, -28, 24, -14);
+      ctx.lineTo(20, -8);
+      ctx.quadraticCurveTo(0, -18, -20, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (ohId === 'shortsword') {
+      // Twin Shortsword / Scimitar
+      ctx.fillStyle = '#D4A853';
+      ctx.beginPath();
+      ctx.arc(0, 30, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#5E3A24';
+      ctx.beginPath();
+      ctx.roundRect(-6, -18, 12, 44, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-12, -22);
+      ctx.lineTo(-10, -126);
+      ctx.lineTo(0, -148);
+      ctx.lineTo(10, -126);
+      ctx.lineTo(12, -22);
+      ctx.closePath();
+      ctx.fillStyle = '#D8E0EA';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, -148);
+      ctx.lineTo(10, -126);
+      ctx.lineTo(12, -22);
+      ctx.lineTo(0, -22);
+      ctx.closePath();
+      ctx.fillStyle = '#96A4B5';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#D4A853';
+      ctx.beginPath();
+      ctx.roundRect(-24, -22, 48, 10, 4);
+      ctx.fill();
+      ctx.stroke();
+    } else if (ohId === 'handaxe') {
+      // Throwing Handaxe
+      ctx.fillStyle = '#6B432A';
+      ctx.beginPath();
+      ctx.roundRect(-6, -106, 12, 138, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(4, -98);
+      ctx.quadraticCurveTo(38, -112, 46, -78);
+      ctx.quadraticCurveTo(44, -44, 24, -38);
+      ctx.lineTo(4, -56);
+      ctx.closePath();
+      ctx.fillStyle = '#CFD8E3';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(39, -96);
+      ctx.quadraticCurveTo(45, -76, 36, -48);
+      ctx.stroke();
+      setInk(ctx, 4.0);
+    } else if (ohId === 'spellbook') {
+      // Arcane Grimoire / Spellbook
+      ctx.save();
+      ctx.translate(6, -10);
+      ctx.rotate(0.08);
+      ctx.fillStyle = '#EFE3C8';
+      ctx.beginPath();
+      ctx.roundRect(-24, -34, 52, 68, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#5B2B6E';
+      ctx.beginPath();
+      ctx.roundRect(-28, -38, 50, 68, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#E5B85C';
+      ctx.fillRect(-28, -38, 10, 68);
+      ctx.beginPath();
+      ctx.roundRect(14, -10, 14, 14, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#7CE8FF';
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(12, -4);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-12, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (ohId === 'holy_symbol') {
+      // Radiant Golden Sun-Crest Relic
+      ctx.save();
+      ctx.translate(4, -38);
+      const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, 44);
+      glow.addColorStop(0, 'rgba(255, 232, 138, 0.72)');
+      glow.addColorStop(1, 'rgba(255, 210, 90, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#C99B3B';
+      ctx.beginPath();
+      ctx.roundRect(-5, 16, 10, 40, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#F5CF6B';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const r = i % 2 === 0 ? 28 : 13;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFF9E2';
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (ohId === 'arcane_orb') {
+      // Floating Arcane Focus Orb
+      ctx.save();
+      ctx.translate(4, -28);
+      const orbGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, 42);
+      orbGlow.addColorStop(0, 'rgba(130, 225, 255, 0.75)');
+      orbGlow.addColorStop(0.6, 'rgba(155, 110, 255, 0.28)');
+      orbGlow.addColorStop(1, 'rgba(155, 110, 255, 0)');
+      ctx.fillStyle = orbGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      const sphereGrad = ctx.createRadialGradient(-7, -7, 3, 0, 0, 22);
+      sphereGrad.addColorStop(0, '#E8FBFF');
+      sphereGrad.addColorStop(0.45, '#6CD4FF');
+      sphereGrad.addColorStop(1, '#4C3B9E');
+      ctx.fillStyle = sphereGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 21, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#EBC254';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 30, 9, -0.35, 0, Math.PI * 2);
+      ctx.stroke();
+      setInk(ctx, 4.0);
+      ctx.restore();
+    } else if (ohId === 'lantern') {
+      // Hooded Brass Adventurer's Lantern
+      ctx.save();
+      ctx.translate(4, 34);
+      const fireGlow = ctx.createRadialGradient(0, 8, 4, 0, 8, 48);
+      fireGlow.addColorStop(0, 'rgba(255, 198, 92, 0.75)');
+      fireGlow.addColorStop(1, 'rgba(255, 140, 40, 0)');
+      ctx.fillStyle = fireGlow;
+      ctx.beginPath();
+      ctx.arc(0, 8, 48, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#C99B3B';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, -34, 10, Math.PI, 0);
+      ctx.stroke();
+      setInk(ctx, 3.6);
+
+      ctx.fillStyle = '#3B342E';
+      ctx.beginPath();
+      ctx.moveTo(-20, -18);
+      ctx.lineTo(0, -32);
+      ctx.lineTo(20, -18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFD26A';
+      ctx.beginPath();
+      ctx.roundRect(-15, -18, 30, 38, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFF7D1';
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(8, 4, 0, 14);
+      ctx.quadraticCurveTo(-8, 4, 0, -10);
+      ctx.fill();
+
+      ctx.fillStyle = '#C99B3B';
+      ctx.beginPath();
+      ctx.roundRect(-19, 18, 38, 10, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Front wrapped left-hand fingers gripping the off-hand item
+    if (ohId !== 'shield' && ohId !== 'arcane_orb') {
+      setInk(ctx, 3.4);
+      ctx.fillStyle = m.skinPal.skin;
+      for (const fy of [-7, 0, 7]) {
+        ctx.beginPath();
+        ctx.roundRect(-11, fy - 4, 22, 8, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = shade(m.skinPal.skin, 0.08);
+      ctx.beginPath();
+      ctx.roundRect(-11, -12, 16, 8, 4);
       ctx.fill();
       ctx.stroke();
     }
@@ -2554,6 +2898,7 @@
       const changedSignature = hasInitAppearance && (
         next.className !== state.className ||
         next.weaponId !== state.weaponId ||
+        next.offHandId !== state.offHandId ||
         next.equippedArmor !== state.equippedArmor ||
         next.species !== state.species ||
         next.subspecies !== state.subspecies ||

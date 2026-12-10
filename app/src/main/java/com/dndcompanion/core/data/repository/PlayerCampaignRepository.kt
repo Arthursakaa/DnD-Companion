@@ -415,6 +415,28 @@ class PlayerCampaignRepository(
         }
     }
 
+    suspend fun updateBasicInventory(
+        stateId: Long,
+        updatedInventory: List<EquipmentEntry>,
+    ): Result<Unit> {
+        val client = provider.client
+            ?: return Result.failure(IllegalStateException("Supabase is not configured."))
+        val userId = client.auth.currentUserOrNull()?.id
+            ?: return Result.failure(IllegalStateException("User not signed in."))
+
+        return runCatching {
+            client.postgrest.from("campaign_character_states")
+                .update({
+                    set("basic_inventory", updatedInventory)
+                }) {
+                    filter {
+                        eq("id", stateId)
+                        eq("player_user_id", userId)
+                    }
+                }
+        }
+    }
+
     /**
      * Author-only private character notes (Decision 103 — DM never has read access).
      */

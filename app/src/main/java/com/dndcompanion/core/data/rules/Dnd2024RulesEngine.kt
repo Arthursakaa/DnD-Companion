@@ -59,13 +59,9 @@ object Dnd2024RulesEngine {
         return priority.mapIndexed { idx, ability -> ability to DEFAULT_STANDARD_ARRAY[idx] }.toMap()
     }
 
-    fun backgroundLoreSummary(backgroundName: String): String = when (backgroundName.lowercase().trim()) {
-        "acolyte" -> "Devoted servant of a temple or sacred order. Trained in Insight & Religion, gifted with Magic Initiate (Cleric)."
-        "criminal" -> "Veteran of back-alley syndicates, smugglers, or thieves' guilds. Trained in Stealth & Sleight of Hand, always ready with Alert."
-        "sage" -> "Scholar of forgotten tomes, arcane mysteries, and ancient history. Trained in Arcana & History, armed with Magic Initiate (Wizard)."
-        "soldier" -> "Battle-hardened guard, mercenary, or vanguard. Trained in Athletics & Intimidation, striking harder with Savage Attacker."
-        else -> "Origin background granting ability bonuses, two skill proficiencies, a tool proficiency, and a Level 1 Origin Feat."
-    }
+    fun backgroundLoreSummary(backgroundName: String): String =
+        Dnd2024BackgroundCatalog.find(backgroundName)?.lore
+            ?: "Origin background granting ability bonuses, two skill proficiencies, a tool proficiency, and a Level 1 Origin Feat."
 
     fun backgroundSkillProficiencies(background: SrdBackground): List<String> =
         background.proficiencies
@@ -90,6 +86,7 @@ object Dnd2024RulesEngine {
     fun startingEquipmentFor(
         className: String,
         backgroundName: String,
+        includeBackgroundGear: Boolean = true,
     ): List<EquipmentEntry> {
         val classGear = when (className.lowercase().trim()) {
             "barbarian" -> listOf(
@@ -171,24 +168,10 @@ object Dnd2024RulesEngine {
             else -> listOf(EquipmentEntry("Explorer's Pack", 1, "Gear"))
         }
 
-        val bgGear = when (backgroundName.lowercase().trim()) {
-            "acolyte" -> listOf(
-                EquipmentEntry("Calligrapher's Supplies", 1, "Tool", "Acolyte Origin Tool"),
-                EquipmentEntry("Book of Prayers", 1, "Gear", "Acolyte Origin Gear"),
-            )
-            "criminal" -> listOf(
-                EquipmentEntry("Thieves' Tools", 1, "Tool", "Criminal Origin Tool"),
-                EquipmentEntry("Crowbar", 1, "Gear", "Grants advantage on leverage checks"),
-            )
-            "sage" -> listOf(
-                EquipmentEntry("Calligrapher's Supplies", 1, "Tool", "Sage Origin Tool"),
-                EquipmentEntry("Book of History", 1, "Gear", "Sage Origin Research Tome"),
-            )
-            "soldier" -> listOf(
-                EquipmentEntry("Gaming Set", 1, "Tool", "Soldier Origin Tool"),
-                EquipmentEntry("Healer's Kit", 1, "Gear", "10 uses · Stabilize dying allies"),
-            )
-            else -> emptyList()
+        val bgGear = if (includeBackgroundGear) {
+            Dnd2024BackgroundCatalog.find(backgroundName)?.starterGear.orEmpty()
+        } else {
+            emptyList()
         }
 
         val merged = linkedMapOf<String, EquipmentEntry>()

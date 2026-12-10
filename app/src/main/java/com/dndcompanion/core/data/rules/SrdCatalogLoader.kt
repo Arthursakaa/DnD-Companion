@@ -419,7 +419,9 @@ class SrdCatalogLoader(private val context: Context) {
         cachedClasses ?: loadTypedList<SrdClass>("srd/5e-SRD-Classes.json").also { cachedClasses = it }
 
     suspend fun loadBackgrounds(): List<SrdBackground> =
-        cachedBackgrounds ?: loadTypedList<SrdBackground>("srd/5e-SRD-Backgrounds.json").also { cachedBackgrounds = it }
+        cachedBackgrounds ?: Dnd2024BackgroundCatalog
+            .mergeWithSrd(loadTypedList<SrdBackground>("srd/5e-SRD-Backgrounds.json"))
+            .also { cachedBackgrounds = it }
 
     suspend fun loadFeats(): List<SrdFeat> =
         cachedFeats ?: loadTypedList<SrdFeat>("srd/5e-SRD-Feats.json").also { cachedFeats = it }

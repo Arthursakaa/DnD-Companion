@@ -11,7 +11,9 @@ import com.dndcompanion.core.data.repository.PlayerAllyCombatSummary
 import com.dndcompanion.core.data.repository.PlayerCampaignRepository
 import com.dndcompanion.core.data.repository.SessionInfo
 import com.dndcompanion.core.data.repository.SharedMonsterStateDto
+import com.dndcompanion.core.data.rules.Dnd2024KitCatalog
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
+import com.dndcompanion.core.data.rules.KitCodexEntry
 import com.dndcompanion.core.data.rules.SrdBackground
 import com.dndcompanion.core.data.rules.SrdCatalogLoader
 import com.dndcompanion.core.data.rules.SrdClass
@@ -29,6 +31,10 @@ import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CampaignStatus
 import com.dndcompanion.core.model.CampaignSummary
 import com.dndcompanion.core.model.CharacterProfile
+import com.dndcompanion.core.model.CoinPouch
+import com.dndcompanion.core.model.CoinPouchCodec
+import com.dndcompanion.core.model.CoinRequest
+import com.dndcompanion.core.model.CoinType
 import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.StatusEffect
 import io.github.jan.supabase.realtime.RealtimeChannel
@@ -340,6 +346,8 @@ class PlayerCampaignViewModel(
         val current = _uiState.value
         val profile = current.linkedProfile ?: return
         if (current.isArchived) return
+        // Kits, Tool Sets, and Adventuring Packs are field utilities — never equip them into Weapon/Sub-Weapon/Armor/Accessory slots.
+        if (Dnd2024KitCatalog.isNonEquippableKitOrPack(item.name, item.category)) return
 
         val app = profile.resolvedAvatarAppearance()
         val slotKey = classifyEquipmentSlot(item, app)
@@ -384,7 +392,7 @@ class PlayerCampaignViewModel(
             }
         }
 
-        val allOwned = profile.equipment + current.activeState?.basicInventory.orEmpty()
+        val allOwned = profile.visibleEquipment + current.activeState?.visibleInventory.orEmpty()
         val equippedForAc = buildList {
             if (updatedApp.equippedArmorName.isNotBlank()) {
                 allOwned.firstOrNull { it.name.equals(updatedApp.equippedArmorName, ignoreCase = true) }?.let(::add)
@@ -418,7 +426,7 @@ class PlayerCampaignViewModel(
             "accessory" -> app.copy(equippedAccessoryName = "")
             else -> app
         }
-        val allOwned = profile.equipment + current.activeState?.basicInventory.orEmpty()
+        val allOwned = profile.visibleEquipment + current.activeState?.visibleInventory.orEmpty()
         val equippedForAc = buildList {
             if (updatedApp.equippedArmorName.isNotBlank()) {
                 allOwned.firstOrNull { it.name.equals(updatedApp.equippedArmorName, ignoreCase = true) }?.let(::add)
@@ -447,11 +455,13 @@ class PlayerCampaignViewModel(
         if (app.equippedAccessoryName.equals(item.name, ignoreCase = true)) return "accessory"
 
         return when {
-            "shield" in name || "shield" in cat -> "offHand"
+            "shield" in name || "shield" in cat || "buckler" in name ||
+                "spellbook" in name || "grimoire" in name || "holy symbol" in name ||
+                "arcane focus" in name || "orb" in name || "lantern" in name || "torch" in name -> "offHand"
             "armor" in cat || "mail" in name || "armor" in name || "leather" in name || "breastplate" in name || "plate" in name -> "armor"
-            "weapon" in cat || "focus" in cat || "sword" in name || "dagger" in name || "bow" in name || "axe" in name || "mace" in name || "staff" in name || "spear" in name || "wand" in name || "holy symbol" in name -> {
-                val isLightSub = "dagger" in name || "shortsword" in name || "scimitar" in name || "handaxe" in name || "focus" in name || "symbol" in name || "wand" in name
-                if (app.equippedWeaponName.isNotBlank() && !Dnd2024RulesEngine.isTwoHandedWeapon(app.equippedWeaponName) && isLightSub) {
+            "weapon" in cat || "focus" in cat || "sword" in name || "dagger" in name || "bow" in name || "axe" in name || "mace" in name || "staff" in name || "spear" in name || "wand" in name -> {
+                val isLightSub = "dagger" in name || "shortsword" in name || "scimitar" in name || "handaxe" in name || "focus" in name || "wand" in name
+                if (app.equippedWeaponName.isNotBlank() && isLightSub) {
                     "offHand"
                 } else {
                     "mainHand"
@@ -508,6 +518,162 @@ class PlayerCampaignViewModel(
                 },
                 onFailure = { err ->
                     _uiState.update { it.copy(errorMessage = err.message ?: "Gagal menyimpan perubahan gear.") }
+                },
+            )
+        }
+    }
+
+    fun updateCampaignCoinPouch(newPouch: CoinPouch) {
+        val current = _uiState.value
+        val activeState = current.activeState ?: return
+        if (current.isArchived) return
+        // Security guard: Players may spend or consolidate existing wealth, but increasing total wealth requires DM approval.
+        if (newPouch.totalCp > activeState.coinPouch.totalCp) {
+            _uiState.update {
+                it.copy(errorMessage = "Adding coins requires DM confirmation. Submit a coin request instead.")
+            }
+            return
+        }
+
+        val updatedInventory = CoinPouchCodec.embed(activeState.basicInventory, newPouch)
+        val optimisticState = activeState.copy(basicInventory = updatedInventory)
+        _uiState.update {
+            it.copy(
+                activeState = optimisticState,
+                isSubmittingAction = true,
+                errorMessage = null,
+            )
+        }
+        viewModelScope.launch {
+            playerRepository.updateBasicInventory(activeState.id, updatedInventory).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmittingAction = false) }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            activeState = activeState,
+                            isSubmittingAction = false,
+                            errorMessage = err.message ?: "Failed to sync coin pouch update.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun submitCoinRequest(coinType: CoinType, amount: Int, note: String) {
+        val current = _uiState.value
+        val activeState = current.activeState ?: return
+        if (current.isArchived || amount <= 0) return
+
+        val request = CoinRequest(
+            id = "req_${System.currentTimeMillis()}_${(1000..9999).random()}",
+            coinType = coinType,
+            amount = amount,
+            note = note.trim().take(80),
+            createdAtMs = System.currentTimeMillis(),
+        )
+        val updatedInventory = CoinPouchCodec.appendRequest(activeState.basicInventory, request)
+        val optimisticState = activeState.copy(basicInventory = updatedInventory)
+        _uiState.update {
+            it.copy(
+                activeState = optimisticState,
+                isSubmittingAction = true,
+                errorMessage = null,
+            )
+        }
+        viewModelScope.launch {
+            playerRepository.updateBasicInventory(activeState.id, updatedInventory).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmittingAction = false) }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            activeState = activeState,
+                            isSubmittingAction = false,
+                            errorMessage = err.message ?: "Failed to submit coin request to DM.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun cancelCoinRequest(requestId: String) {
+        val current = _uiState.value
+        val activeState = current.activeState ?: return
+        if (current.isArchived) return
+
+        val updatedInventory = CoinPouchCodec.rejectRequest(activeState.basicInventory, requestId)
+        val optimisticState = activeState.copy(basicInventory = updatedInventory)
+        _uiState.update {
+            it.copy(
+                activeState = optimisticState,
+                isSubmittingAction = true,
+                errorMessage = null,
+            )
+        }
+        viewModelScope.launch {
+            playerRepository.updateBasicInventory(activeState.id, updatedInventory).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmittingAction = false) }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            activeState = activeState,
+                            isSubmittingAction = false,
+                            errorMessage = err.message ?: "Failed to cancel coin request.",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun unpackAdventuringPack(packItem: EquipmentEntry, kit: KitCodexEntry) {
+        val current = _uiState.value
+        val activeState = current.activeState ?: return
+        if (current.isArchived) return
+
+        val unpacked = Dnd2024KitCatalog.toUnpackedEquipment(kit)
+        val mergedVisible = activeState.visibleInventory.toMutableList()
+        unpacked.forEach { addEntry ->
+            val existingIdx = mergedVisible.indexOfFirst { it.name.equals(addEntry.name, ignoreCase = true) }
+            if (existingIdx >= 0) {
+                val cur = mergedVisible[existingIdx]
+                mergedVisible[existingIdx] = cur.copy(quantity = cur.quantity + addEntry.quantity)
+            } else {
+                mergedVisible.add(addEntry)
+            }
+        }
+        // Preserve CoinPouch and any pending CoinRequests inside basic_inventory
+        val withPouch = CoinPouchCodec.embed(mergedVisible, activeState.coinPouch)
+        val finalInventory = CoinPouchCodec.embedRequests(withPouch, activeState.pendingCoinRequests)
+        val optimisticState = activeState.copy(basicInventory = finalInventory)
+
+        _uiState.update {
+            it.copy(
+                activeState = optimisticState,
+                isSubmittingAction = true,
+                errorMessage = null,
+            )
+        }
+        viewModelScope.launch {
+            playerRepository.updateBasicInventory(activeState.id, finalInventory).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmittingAction = false) }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            activeState = activeState,
+                            isSubmittingAction = false,
+                            errorMessage = err.message ?: "Failed to unpack ${packItem.name}.",
+                        )
+                    }
                 },
             )
         }

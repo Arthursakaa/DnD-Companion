@@ -64,12 +64,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dndcompanion.R
 import com.dndcompanion.core.data.repository.CharacterRepository
+import com.dndcompanion.core.data.rules.Dnd2024KitCatalog
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
+import com.dndcompanion.core.data.rules.KitCodexEntry
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
+import com.dndcompanion.core.designsystem.DndCoinPouchCard
 import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
+import com.dndcompanion.core.designsystem.DndKitInspectorDialog
 import com.dndcompanion.core.designsystem.DndPrimaryFantasyPanel
 import com.dndcompanion.core.designsystem.DndRpgSectionHeader
 import com.dndcompanion.core.designsystem.DndRpgTabSpec
@@ -370,11 +374,11 @@ fun CharacterDetailScreen(
                     }
                 }
 
-                val detailTabs = remember(profile.equipment.size) {
+                val detailTabs = remember(profile.visibleEquipment.size) {
                     listOf(
                         DndRpgTabSpec("Overview", R.drawable.ic_gi_hooded_figure),
                         DndRpgTabSpec("Stats", R.drawable.ic_gi_dice_twenty_faces_twenty),
-                        DndRpgTabSpec("Gear (${profile.equipment.size})", R.drawable.ic_gi_knapsack),
+                        DndRpgTabSpec("Gear (${profile.visibleEquipment.size})", R.drawable.ic_gi_knapsack),
                     )
                 }
 
@@ -632,6 +636,18 @@ private fun DetailOverviewTab(
 ) {
     val isDark = DndThemeTokens.isDark
     val panelBorder = detailBevelBorder()
+    var inspectedKitPair by remember { mutableStateOf<Pair<EquipmentEntry, KitCodexEntry>?>(null) }
+
+    inspectedKitPair?.let { (kitItem, kitCodex) ->
+        DndKitInspectorDialog(
+            kit = kitCodex,
+            item = kitItem,
+            profile = profile,
+            level = profile.baseLevel,
+            allowCampaignActions = false,
+            onDismiss = { inspectedKitPair = null },
+        )
+    }
     val initBonus = calculateDnd2024InitiativeBonus(profile.dexterity, profile.baseLevel, profile.originFeat)
     val profBonus = proficiencyBonusForLevel(profile.baseLevel)
     val passivePerc = 10 + calculateDnd2024SkillBonus(
@@ -850,6 +866,18 @@ private fun DetailStatsAndProficienciesTab(
 ) {
     val isDark = DndThemeTokens.isDark
     val panelBorder = detailBevelBorder()
+    var inspectedKitPair by remember { mutableStateOf<Pair<EquipmentEntry, KitCodexEntry>?>(null) }
+
+    inspectedKitPair?.let { (kitItem, kitCodex) ->
+        DndKitInspectorDialog(
+            kit = kitCodex,
+            item = kitItem,
+            profile = profile,
+            level = profile.baseLevel,
+            allowCampaignActions = false,
+            onDismiss = { inspectedKitPair = null },
+        )
+    }
     val scores = listOf(
         Triple("STR", "Strength", profile.strength),
         Triple("DEX", "Dexterity", profile.dexterity),
@@ -1137,21 +1165,41 @@ private fun DetailGearAndSpellsTab(
 ) {
     val isDark = DndThemeTokens.isDark
     val panelBorder = detailBevelBorder()
+    var inspectedKitPair by remember { mutableStateOf<Pair<EquipmentEntry, KitCodexEntry>?>(null) }
+
+    inspectedKitPair?.let { (kitItem, kitCodex) ->
+        DndKitInspectorDialog(
+            kit = kitCodex,
+            item = kitItem,
+            profile = profile,
+            level = profile.baseLevel,
+            allowCampaignActions = false,
+            onDismiss = { inspectedKitPair = null },
+        )
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        // 0. STARTING COIN POUCH (Base Profile Wealth)
+        DndCoinPouchCard(
+            pouch = profile.coinPouch,
+            title = "Starting Coin Pouch",
+            subtitle = "Base profile wealth (campaigns track coins separately)",
+            editable = false,
+        )
+
         // 1. BASE EQUIPMENT WITH HAND-PAINTED RPG ITEM MEDALLIONS
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             DndRpgSectionHeader(
                 title = "BASE EQUIPMENT",
                 trailing = {
                     Text(
-                        text = "${profile.equipment.size} items · Tap to inspect",
+                        text = "${profile.visibleEquipment.size} items · Tap to inspect",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
             )
-            if (profile.equipment.isEmpty()) {
+            if (profile.visibleEquipment.isEmpty()) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     shape = RoundedCornerShape(14.dp),
@@ -1178,22 +1226,27 @@ private fun DetailGearAndSpellsTab(
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    profile.equipment.forEach { item: EquipmentEntry ->
+                    profile.visibleEquipment.forEach { item: EquipmentEntry ->
                         val itemArtRes = resolveDetailItemArt(item.name, item.category)
                         val friendlyNote = item.notes.ifBlank {
                             Dnd2024RulesEngine.friendlyItemExplanation(item.name)
                         }
+                        val kitMatch = Dnd2024KitCatalog.find(item.name, item.category)
                         Surface(
                             onClick = {
-                                onInspect(
-                                    InspectModalContent(
-                                        title = item.name,
-                                        badge = item.category.ifBlank { "Base Equipment" },
-                                        subtitle = "Quantity ×${item.quantity}",
-                                        body = friendlyNote.ifBlank { "Starting equipment carried by ${profile.name}." },
-                                        imageRes = itemArtRes,
-                                    ),
-                                )
+                                if (kitMatch != null) {
+                                    inspectedKitPair = item to kitMatch
+                                } else {
+                                    onInspect(
+                                        InspectModalContent(
+                                            title = item.name,
+                                            badge = item.category.ifBlank { "Base Equipment" },
+                                            subtitle = "Quantity ×${item.quantity}",
+                                            body = friendlyNote.ifBlank { "Starting equipment carried by ${profile.name}." },
+                                            imageRes = itemArtRes,
+                                        ),
+                                    )
+                                }
                             },
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             shape = RoundedCornerShape(14.dp),

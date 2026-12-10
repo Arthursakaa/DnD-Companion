@@ -61,6 +61,8 @@ import com.dndcompanion.core.data.repository.PartyMemberRosterItem
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
+import com.dndcompanion.core.designsystem.DndCoinIcon
+import com.dndcompanion.core.designsystem.DndCoinInlinePill
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndRpgSectionHeader
 import com.dndcompanion.core.designsystem.DndSectionHeader
@@ -89,6 +91,9 @@ fun DmControlTabContent(
     onEditEffects: (PartyMemberRosterItem) -> Unit,
     onEditLevel: (PartyMemberRosterItem) -> Unit,
     onGrantLoot: (PartyMemberRosterItem) -> Unit = {},
+    onEditCoins: (PartyMemberRosterItem) -> Unit = {},
+    onApproveCoinRequest: (PartyMemberRosterItem, String) -> Unit = { _, _ -> },
+    onRejectCoinRequest: (PartyMemberRosterItem, String) -> Unit = { _, _ -> },
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -432,6 +437,111 @@ fun DmControlTabContent(
             }
         }
 
+        // 3.5 Pending Player Coin Requests (DM Approval Queue)
+        val pendingCoinItems = state.partyRoster.flatMap { hero ->
+            hero.state.pendingCoinRequests.map { req -> hero to req }
+        }
+        if (pendingCoinItems.isNotEmpty()) {
+            item(key = "dm_coin_requests", contentType = "coin_requests", span = { GridItemSpan(maxLineSpan) }) {
+                val amberAccent = Color(0xFFE8A44A)
+                Surface(
+                    color = amberAccent.copy(alpha = if (DndThemeTokens.isDark) 0.14f else 0.11f),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.3.dp, amberAccent.copy(alpha = 0.65f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "COIN REQUESTS AWAITING APPROVAL (${pendingCoinItems.size})",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = amberAccent,
+                            )
+                        }
+                        pendingCoinItems.forEach { (hero, req) ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        DndCoinIcon(type = req.coinType, size = 24.dp)
+                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(
+                                                text = "${hero.name} · ${req.formattedSummary()}",
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = req.note.ifBlank { "Player requested coin addition" },
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Surface(
+                                            onClick = { onRejectCoinRequest(hero, req.id) },
+                                            enabled = !state.isArchived && !state.isSubmitting,
+                                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        ) {
+                                            Text(
+                                                text = "Deny",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                            )
+                                        }
+                                        Surface(
+                                            onClick = { onApproveCoinRequest(hero, req.id) },
+                                            enabled = !state.isArchived && !state.isSubmitting,
+                                            color = Color(0xFF2E8B57),
+                                            shape = RoundedCornerShape(8.dp),
+                                        ) {
+                                            Text(
+                                                text = "Approve",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 4. Party Roster Header
         item(key = "dm_roster_header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
             Row(
@@ -483,6 +593,7 @@ fun DmControlTabContent(
                     onEditHp = { onEditHp(hero) },
                     onEditEffects = { onEditEffects(hero) },
                     onGrantLoot = { onGrantLoot(hero) },
+                    onEditCoins = { onEditCoins(hero) },
                 )
             }
         }
@@ -617,6 +728,7 @@ private fun DmPartyRosterCard(
     onEditHp: () -> Unit,
     onEditEffects: () -> Unit,
     onGrantLoot: () -> Unit,
+    onEditCoins: () -> Unit,
 ) {
     val isDying = hero.state.currentHp <= 0
     val artRes = SrdArtMapper.portraitForPreset(
@@ -711,6 +823,11 @@ private fun DmPartyRosterCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                DndCoinInlinePill(
+                    pouch = hero.state.coinPouch,
+                    pendingCount = hero.state.pendingCoinRequests.size,
+                    onClick = if (enabled) onEditCoins else null,
+                )
             }
 
             // >=48.dp DM Quick Action Buttons: [LV X], [HP], [FX]

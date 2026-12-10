@@ -101,6 +101,38 @@ data class AvatarAppearance(
             }
         }
 
+        fun offHandIdFromItemName(itemName: String): String {
+            val lower = itemName.lowercase().trim()
+            return when {
+                lower.isBlank() || lower == "none" -> "none"
+                "shield" in lower || "buckler" in lower -> "shield"
+                "dagger" in lower -> "dagger"
+                "shortsword" in lower || "scimitar" in lower || "rapier" in lower || "sword" in lower -> "shortsword"
+                "handaxe" in lower || "axe" in lower -> "handaxe"
+                "spellbook" in lower || "tome" in lower || "grimoire" in lower || "book" in lower -> "spellbook"
+                "holy symbol" in lower || "amulet" in lower || "emblem" in lower || "reliquary" in lower -> "holy_symbol"
+                "arcane focus" in lower || "orb" in lower || "crystal" in lower || "wand" in lower || "focus" in lower -> "arcane_orb"
+                "lantern" in lower || "torch" in lower || "lamp" in lower -> "lantern"
+                else -> "none"
+            }
+        }
+
+        fun defaultWeaponLabelForClass(className: String): Triple<String, String, String> = when (className.lowercase().trim()) {
+            "barbarian" -> Triple("Greataxe", "1d12 Slashing · Heavy, Two-Handed", "greataxe")
+            "bard" -> Triple("Dagger", "1d4 Piercing · Finesse, Light", "dagger")
+            "cleric" -> Triple("Mace", "1d6 Bludgeoning · Simple Melee", "mace")
+            "druid" -> Triple("Druidic Staff", "1d6 Bludgeoning · Primal Focus", "staff")
+            "fighter" -> Triple("Longsword", "1d8 Slashing · Versatile (1d10)", "longsword")
+            "monk" -> Triple("Quarterstaff", "1d6 Bludgeoning · Versatile (1d8)", "quarterstaff")
+            "paladin" -> Triple("Greatsword", "2d6 Slashing · Heavy, Two-Handed", "greatsword")
+            "ranger" -> Triple("Longbow", "1d8 Piercing · Range 150/600, Two-Handed", "bow")
+            "rogue" -> Triple("Dagger", "1d4 Piercing · Finesse, Light, Thrown", "dagger")
+            "sorcerer" -> Triple("Arcane Flame", "Innate Fire & Cantrip Focus", "fire_magic")
+            "warlock" -> Triple("Arcane Staff", "1d6 Bludgeoning · Pact Focus", "staff")
+            "wizard" -> Triple("Arcane Staff", "1d6 Bludgeoning · Arcane Focus", "staff")
+            else -> Triple("Longsword", "1d8 Slashing · Versatile (1d10)", "longsword")
+        }
+
         fun weaponIdFromEquipment(equipment: List<EquipmentEntry>, fallbackClass: String): String {
             val names = equipment.map { it.name.lowercase() }
             return when {
@@ -173,6 +205,12 @@ data class CharacterProfile(
         )
     }
 
+    val coinPouch: CoinPouch
+        get() = CoinPouchCodec.extract(equipment)
+
+    val visibleEquipment: List<EquipmentEntry>
+        get() = CoinPouchCodec.visibleEquipment(equipment)
+
     fun abilityScoreByAbbr(abbr: String): Int = when (abbr.uppercase().trim()) {
         "STR" -> strength
         "DEX" -> dexterity
@@ -207,6 +245,15 @@ data class CampaignCharacterState(
 ) {
     val healthTier: HealthTier
         get() = healthTierForHp(currentHp, maxHp)
+
+    val coinPouch: CoinPouch
+        get() = CoinPouchCodec.extract(basicInventory)
+
+    val pendingCoinRequests: List<CoinRequest>
+        get() = CoinPouchCodec.extractRequests(basicInventory)
+
+    val visibleInventory: List<EquipmentEntry>
+        get() = CoinPouchCodec.visibleEquipment(basicInventory)
 
     val isDyingOrHasDeathSaves: Boolean
         get() = currentHp <= 0 || deathSaveSuccesses > 0 || deathSaveFailures > 0

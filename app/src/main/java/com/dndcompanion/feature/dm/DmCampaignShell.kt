@@ -83,6 +83,7 @@ import com.dndcompanion.core.data.rules.RpgItemCategory
 import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.model.CampaignSceneBannerCatalog
+import com.dndcompanion.core.designsystem.DndCoinAdjustDialog
 import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndLivePulseBadge
@@ -122,6 +123,7 @@ fun DmCampaignShell(
     var fxTargetHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
     var levelTargetHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
     var lootTargetHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
+    var coinTargetHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
     var visTargetMonster by remember { mutableStateOf<EncounterMonsterDto?>(null) }
     var overrideInitHero by remember { mutableStateOf<PartyMemberRosterItem?>(null) }
     var editInitTarget by remember { mutableStateOf<Pair<InitiativeEntryDto, String>?>(null) }
@@ -252,6 +254,9 @@ fun DmCampaignShell(
                     onEditEffects = { fxTargetHero = it },
                     onEditLevel = { levelTargetHero = it },
                     onGrantLoot = { lootTargetHero = it },
+                    onEditCoins = { coinTargetHero = it },
+                    onApproveCoinRequest = viewModel::approveCoinRequest,
+                    onRejectCoinRequest = viewModel::rejectCoinRequest,
                     onRetry = viewModel::refreshAll,
                 )
 
@@ -439,6 +444,21 @@ fun DmCampaignShell(
                 Spacer(modifier = Modifier.height(DndDimens.xl))
             }
         }
+    }
+
+    coinTargetHero?.let { target ->
+        DndCoinAdjustDialog(
+            heroName = target.name,
+            currentPouch = target.state.coinPouch,
+            isDmMode = true,
+            isSaving = state.isSubmitting,
+            onDismiss = { coinTargetHero = null },
+            onConfirm = { updated ->
+                viewModel.updateHeroCoinPouch(target, updated) {
+                    coinTargetHero = null
+                }
+            },
+        )
     }
 
     // SCR-D05 — Sessions History Sheet

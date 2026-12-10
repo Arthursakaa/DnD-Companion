@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.dndcompanion.core.data.preferences.ThemePreferencesDataStore
 import com.dndcompanion.core.data.repository.CharacterRepository
 import com.dndcompanion.core.data.rules.AcCalculationResult
+import com.dndcompanion.core.data.rules.Dnd2024BackgroundCatalog
 import com.dndcompanion.core.data.rules.Dnd2024RulesEngine
 import com.dndcompanion.core.data.rules.SrdBackground
 import com.dndcompanion.core.data.rules.SrdCatalogLoader
@@ -20,6 +21,8 @@ import com.dndcompanion.core.data.rules.SrdSubspecies
 import com.dndcompanion.core.data.rules.SrdTrait
 import com.dndcompanion.core.model.AvatarAppearance
 import com.dndcompanion.core.model.CharacterProfile
+import com.dndcompanion.core.model.CoinPouch
+import com.dndcompanion.core.model.CoinPouchCodec
 import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.calculateDnd2024InitiativeBonus
 import com.dndcompanion.core.model.calculateDnd2024MaxHp
@@ -73,6 +76,9 @@ data class CharacterWizardUiState(
     val userCustomizedOutfit: Boolean = false,
     val userCustomizedWeapon: Boolean = false,
     val equipment: List<EquipmentEntry> = emptyList(),
+    val usePureGoldPackage: Boolean = false,
+    val coinPouch: CoinPouch = CoinPouch.fromGold(8),
+    val userModifiedCoins: Boolean = false,
     val userModifiedGear: Boolean = false,
     val newItemName: String = "",
     val equipmentSearch: String = "",
@@ -248,9 +254,11 @@ class CharacterWizardViewModel(
                 appearance = initialProfile.resolvedAvatarAppearance(),
                 userCustomizedOutfit = initialProfile.avatarAppearance?.outfitStyle?.isNotBlank() == true,
                 userCustomizedWeapon = initialProfile.avatarAppearance?.weaponId?.isNotBlank() == true,
-                equipment = initialProfile.equipment,
+                equipment = initialProfile.visibleEquipment,
+                coinPouch = initialProfile.coinPouch,
+                userModifiedCoins = !initialProfile.coinPouch.isEmpty,
                 selectedStartingSpells = initialProfile.preparedSpells,
-                userModifiedGear = initialProfile.equipment.isNotEmpty(),
+                userModifiedGear = initialProfile.visibleEquipment.isNotEmpty(),
                 backstory = initialProfile.backstory,
             )
         } else {
@@ -312,9 +320,20 @@ class CharacterWizardViewModel(
                     state.selectedClassSkills
                 }
                 val defaultGear = if (state.equipment.isEmpty() && !state.userModifiedGear) {
-                    Dnd2024RulesEngine.startingEquipmentFor(resolvedClass, resolvedBg)
+                    Dnd2024RulesEngine.startingEquipmentFor(
+                        className = resolvedClass,
+                        backgroundName = resolvedBg,
+                        includeBackgroundGear = !state.usePureGoldPackage,
+                    )
                 } else {
                     state.equipment
+                }
+                val defaultPouch = if (isFresh && !state.userModifiedCoins) {
+                    CoinPouch.fromGold(
+                        Dnd2024BackgroundCatalog.startingGoldFor(resolvedBg, state.usePureGoldPackage),
+                    )
+                } else {
+                    state.coinPouch
                 }
 
                 state.copy(
@@ -342,6 +361,7 @@ class CharacterWizardViewModel(
                     originPlusOneAbility = plusOne,
                     selectedClassSkills = defaultClassSkills,
                     equipment = defaultGear,
+                    coinPouch = defaultPouch,
                     appearance = state.appearance.copy(
                         outfitStyle = if (isFresh && !state.userCustomizedOutfit) {
                             resolvedClass.lowercase().ifBlank { "fighter" }
@@ -418,9 +438,20 @@ class CharacterWizardViewModel(
             }
 
             val updatedGear = if (!state.userModifiedGear && state.editingId <= 0L) {
-                Dnd2024RulesEngine.startingEquipmentFor(state.className, background.name)
+                Dnd2024RulesEngine.startingEquipmentFor(
+                    className = state.className,
+                    backgroundName = background.name,
+                    includeBackgroundGear = !state.usePureGoldPackage,
+                )
             } else {
                 state.equipment
+            }
+            val updatedPouch = if (!state.userModifiedCoins && state.editingId <= 0L) {
+                CoinPouch.fromGold(
+                    Dnd2024BackgroundCatalog.startingGoldFor(background.name, state.usePureGoldPackage),
+                )
+            } else {
+                state.coinPouch
             }
 
             state.copy(
@@ -429,6 +460,45 @@ class CharacterWizardViewModel(
                 originPlusOneAbility = plusOne,
                 selectedClassSkills = cleanedSkills,
                 equipment = updatedGear,
+                coinPouch = updatedPouch,
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onTogglePureGoldPackage(usePureGold: Boolean) {
+        _uiState.update { state ->
+            val updatedGear = if (!state.userModifiedGear && state.editingId <= 0L) {
+                Dnd2024RulesEngine.startingEquipmentFor(
+                    className = state.className,
+                    backgroundName = state.background,
+                    includeBackgroundGear = !usePureGold,
+                )
+            } else {
+                state.equipment
+            }
+            val updatedPouch = if (state.editingId <= 0L) {
+                CoinPouch.fromGold(
+                    Dnd2024BackgroundCatalog.startingGoldFor(state.background, usePureGold),
+                )
+            } else {
+                state.coinPouch
+            }
+            state.copy(
+                usePureGoldPackage = usePureGold,
+                equipment = updatedGear,
+                coinPouch = updatedPouch,
+                userModifiedCoins = false,
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onCoinPouchChanged(pouch: CoinPouch) {
+        _uiState.update {
+            it.copy(
+                coinPouch = pouch,
+                userModifiedCoins = true,
                 hasUnsavedChanges = true,
             )
         }
@@ -449,7 +519,11 @@ class CharacterWizardViewModel(
             val priority = Dnd2024RulesEngine.standardArrayPriorityForClass(srdClass.name)
             val orderedEligible = priority.filter { it in eligible } + eligible.filterNot { it in priority }
             val nextGear = if (!state.userModifiedGear && state.editingId <= 0L) {
-                Dnd2024RulesEngine.startingEquipmentFor(srdClass.name, state.background)
+                Dnd2024RulesEngine.startingEquipmentFor(
+                    className = srdClass.name,
+                    backgroundName = state.background,
+                    includeBackgroundGear = !state.usePureGoldPackage,
+                )
             } else {
                 state.equipment
             }
@@ -469,7 +543,8 @@ class CharacterWizardViewModel(
                 equipment = nextGear,
                 appearance = state.appearance.copy(
                     outfitStyle = if (!state.userCustomizedOutfit) srdClass.name.lowercase() else state.appearance.outfitStyle,
-                    weaponId = if (!state.userCustomizedWeapon) AvatarAppearance.defaultWeaponForClass(srdClass.name) else state.appearance.weaponId,
+                    weaponId = AvatarAppearance.defaultWeaponForClass(srdClass.name),
+                    equippedWeaponName = AvatarAppearance.defaultWeaponLabelForClass(srdClass.name).first,
                 ),
                 hasUnsavedChanges = true,
                 errorMessage = null,
@@ -562,6 +637,38 @@ class CharacterWizardViewModel(
         _uiState.update { state ->
             state.copy(
                 appearance = state.appearance.copy(cosmeticAccessory = accessoryId),
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
+    fun onSubWeaponSelected(
+        offHandId: String,
+        itemName: String?,
+        category: String = "Off-Hand",
+        notes: String = "",
+    ) {
+        _uiState.update { state ->
+            val cleanedEquipment = state.equipment.filterNot {
+                it.notes.contains("Sub-Weapon", ignoreCase = true)
+            }
+            val updatedEquipment = if (offHandId != "none" && !itemName.isNullOrBlank() &&
+                cleanedEquipment.none { it.name.equals(itemName, ignoreCase = true) }
+            ) {
+                cleanedEquipment + EquipmentEntry(
+                    name = itemName,
+                    quantity = 1,
+                    category = category,
+                    notes = if (notes.isBlank()) "Sub-Weapon" else "$notes · Sub-Weapon",
+                )
+            } else {
+                cleanedEquipment
+            }
+            state.copy(
+                appearance = state.appearance.copy(
+                    equippedUtilityName = if (offHandId == "none") "" else itemName.orEmpty(),
+                ),
+                equipment = updatedEquipment,
                 hasUnsavedChanges = true,
             )
         }
@@ -853,7 +960,7 @@ class CharacterWizardViewModel(
             baseAc = current.computedAc,
             speedFt = current.selectedSpeciesSpeed,
             hitDice = "${current.baseLevel}d${current.selectedClassHitDie}",
-            equipment = current.equipment,
+            equipment = CoinPouchCodec.embed(current.equipment, current.coinPouch),
             backstory = current.backstory,
             alignment = current.alignment,
             originFeat = current.selectedOriginFeatName,
@@ -864,11 +971,13 @@ class CharacterWizardViewModel(
             toolProficiencies = current.backgroundTools,
             languages = listOf("Common"),
             avatarAppearance = current.appearance.copy(
-                equippedWeaponName = current.appearance.equippedWeaponName.ifBlank {
-                    current.equipment.firstOrNull { it.category.equals("Weapon", ignoreCase = true) || it.category.equals("Focus", ignoreCase = true) }?.name.orEmpty()
-                },
+                weaponId = AvatarAppearance.defaultWeaponForClass(current.className),
+                equippedWeaponName = AvatarAppearance.defaultWeaponLabelForClass(current.className).first,
                 equippedArmorName = current.appearance.equippedArmorName.ifBlank {
-                    current.equipment.firstOrNull { it.category.equals("Armor", ignoreCase = true) || it.category.equals("Shield", ignoreCase = true) }?.name.orEmpty()
+                    current.equipment.firstOrNull { it.category.equals("Armor", ignoreCase = true) }?.name.orEmpty()
+                },
+                equippedUtilityName = current.appearance.equippedUtilityName.ifBlank {
+                    current.equipment.firstOrNull { it.category.equals("Shield", ignoreCase = true) }?.name.orEmpty()
                 },
             ),
             avatarPresetId = current.avatarPresetId,
