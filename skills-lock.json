@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "anti-slop": {
+      "commit": "4a3ec6da8c25087328b640b8c69ef151c47dbc1f",
+      "computedHash": "44fd7206efe3e6e4f4804201e941c9370fc2d4a686f5a708419b8f4d671a4543",
+      "installMode": "copy",
+      "skillPath": "SKILL.md",
+      "source": "kjmagnan1s/anti-slop",
+      "sourceType": "github"
+    },
+    "motion-design": {
+      "commit": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
+      "computedHash": "be5bc38a720ec04b0c78ebf33b30e2bc8fde2d0cb3c5d4f37d383059d341802f",
+      "installMode": "copy",
+      "skillPath": "skills/motion-design/SKILL.md",
+      "source": "LottieFiles/motion-design-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

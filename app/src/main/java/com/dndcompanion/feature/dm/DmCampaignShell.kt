@@ -33,12 +33,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,7 +79,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -145,13 +151,16 @@ fun DmCampaignShell(
         return
     }
 
-    val dmDestinations = remember(state.activeEncounter?.id, state.activeSession?.id) {
+    val hasPendingTreasury = state.partyRoster.any { it.state.pendingCoinRequests.isNotEmpty() }
+
+    val dmDestinations = remember(state.activeEncounter?.id, hasPendingTreasury) {
         listOf(
             DndNavDestination(
                 label = "Control",
                 iconRes = R.drawable.ic_gi_crown,
                 darkArtRes = R.drawable.ic_nav_dm_control_vellum,
                 lightArtRes = R.drawable.ic_nav_dm_control_vellum,
+                hasAlertPip = hasPendingTreasury,
             ),
             DndNavDestination(
                 label = "Combat",
@@ -171,7 +180,6 @@ fun DmCampaignShell(
                 iconRes = R.drawable.ic_gi_tower_flag,
                 darkArtRes = R.drawable.ic_nav_tome_vellum,
                 lightArtRes = R.drawable.ic_nav_tome_vellum,
-                hasAlertPip = state.activeSession != null,
             ),
         )
     }
@@ -309,6 +317,7 @@ fun DmCampaignShell(
                         3 -> DmSettingsTabContent(
                             state = state,
                             contentPadding = innerPadding,
+                            onOpenSessions = { showSessionsSheet = true },
                             onArchiveCampaign = { viewModel.archiveCampaign(onExitCampaign) },
                             onReactivateCampaign = viewModel::reactivateCampaign,
                         )
@@ -1397,13 +1406,35 @@ private fun MonsterThumbnailTile(artRes: Int?) {
 private fun DmSettingsTabContent(
     state: DmCampaignUiState,
     contentPadding: PaddingValues,
+    onOpenSessions: () -> Unit,
     onArchiveCampaign: () -> Unit,
     onReactivateCampaign: () -> Unit,
 ) {
     var showArchiveConfirm by rememberSaveable { mutableStateOf(false) }
     var showReactivateConfirm by rememberSaveable { mutableStateOf(false) }
+    var copiedInvite by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
     val isDark = DndThemeTokens.isDark
     val bannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
+    val emeraldTint = Color(0xFF38C6B4)
+
+    LaunchedEffect(copiedInvite) {
+        if (copiedInvite) {
+            delay(2000L)
+            copiedInvite = false
+        }
+    }
+
+    val statusText = when {
+        state.isArchived -> "ARCHIVED"
+        state.activeSession != null -> "LIVE SESSION"
+        else -> "PREP MODE"
+    }
+    val statusColor = when {
+        state.isArchived -> MaterialTheme.colorScheme.error
+        state.activeSession != null -> emeraldTint
+        else -> MaterialTheme.colorScheme.primary
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -1413,155 +1444,358 @@ private fun DmSettingsTabContent(
     ) {
         val isTablet = maxWidth >= 760.dp
 
-    LazyVerticalGrid(
-        columns = if (isTablet) GridCells.Fixed(2) else GridCells.Fixed(1),
-        contentPadding = PaddingValues(
-            start = DndDimens.lg,
-            end = DndDimens.lg,
-            top = contentPadding.calculateTopPadding() + DndDimens.md,
-            bottom = contentPadding.calculateBottomPadding() + DndDimens.xl,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
-        verticalArrangement = Arrangement.spacedBy(DndDimens.md),
-        modifier = Modifier
-            .fillMaxSize()
-            .widthIn(max = 960.dp),
-    ) {
-        item(key = "dm_settings_info", contentType = "info", span = { GridItemSpan(maxLineSpan) }) {
-            OrnamentalCard(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Image(
-                        painter = painterResource(id = bannerRes),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        alpha = if (isDark) 0.52f else 0.85f,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.90f else 0.72f),
-                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.42f else 0.15f),
+        LazyVerticalGrid(
+            columns = if (isTablet) GridCells.Fixed(2) else GridCells.Fixed(1),
+            contentPadding = PaddingValues(
+                start = DndDimens.lg,
+                end = DndDimens.lg,
+                top = contentPadding.calculateTopPadding() + DndDimens.md,
+                bottom = contentPadding.calculateBottomPadding() + DndDimens.xl,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
+            verticalArrangement = Arrangement.spacedBy(DndDimens.md),
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 960.dp),
+        ) {
+            // 1. Campaign Overview Banner Card
+            item(key = "dm_settings_info", contentType = "info", span = { GridItemSpan(maxLineSpan) }) {
+                OrnamentalCard(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Image(
+                            painter = painterResource(id = bannerRes),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alpha = if (isDark) 0.52f else 0.85f,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.92f else 0.78f),
+                                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.45f else 0.22f),
+                                        ),
                                     ),
                                 ),
-                            ),
-                    )
+                        )
+                        Column(
+                            modifier = Modifier.padding(DndDimens.lg),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = statusColor.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.55f)),
+                                ) {
+                                    Text(
+                                        text = statusText,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = statusColor,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    )
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                ) {
+                                    Text(
+                                        text = "5e · 2024",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+
+                            Text(state.campaign.name.uppercase(), style = DndTextStyles.displayHero)
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                            ) {
+                                CampaignStatChip(
+                                    label = "Members",
+                                    value = "${state.members.size} / ${state.campaign.maxPlayers}",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                CampaignStatChip(
+                                    label = "Heroes",
+                                    value = "${state.partyRoster.size}",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                CampaignStatChip(
+                                    label = "Sessions",
+                                    value = "${state.sessions.size}",
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Table Invite Code Card (Copyable)
+            item(key = "dm_invite_card", contentType = "invite") {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Column(
-                        modifier = Modifier.padding(DndDimens.lg),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(DndDimens.md),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        DndSectionHeader("CAMPAIGN DETAILS")
-                        Text(state.campaign.name.uppercase(), style = DndTextStyles.displayHero)
+                        DndSectionHeader("TABLE INVITE CODE")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = state.campaign.inviteCode,
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(state.campaign.inviteCode))
+                                    copiedInvite = true
+                                },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (copiedInvite) emeraldTint else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                ),
+                                modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                            ) {
+                                Icon(
+                                    imageVector = if (copiedInvite) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                                    contentDescription = null,
+                                    tint = if (copiedInvite) emeraldTint else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (copiedInvite) "Copied" else "Copy Code",
+                                    color = if (copiedInvite) emeraldTint else MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
                         Text(
-                            text = "Members: ${state.members.size} / ${state.campaign.maxPlayers} · Invite: ${state.campaign.inviteCode}",
+                            text = "Reusable room code for players to join this table.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
-        }
 
-        if (state.isArchived) {
-            item(key = "dm_reactivate", contentType = "action", span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
-                    Text(
-                        "Archived Campaign",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    state.reactivationError?.let { message ->
-                        Text(message, color = MaterialTheme.colorScheme.error)
-                    }
-                    OutlinedButton(
-                        onClick = { showReactivateConfirm = true },
-                        enabled = !state.isSubmitting,
-                        modifier = Modifier.fillMaxWidth()
-                            .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+            // 3. Session Ledger Summary Card
+            item(key = "dm_session_ledger", contentType = "session_summary") {
+                val activeTitle = state.activeSession?.let {
+                    CampaignSceneBannerCatalog.stripSceneTag(it.title).ifBlank { "Session #${it.sessionNumber}" }
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(DndDimens.md),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(if (state.isSubmitting) "Reactivating…" else "Reactivate Campaign")
+                        DndSectionHeader("SESSION LEDGER")
+                        Text(
+                            text = activeTitle ?: "Prep Mode · No active session",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${state.sessions.size} recorded session(s)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(
+                                onClick = onOpenSessions,
+                                modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                            ) {
+                                Text("Session History")
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        item(key = "dm_members_hdr", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
-            DndSectionHeader("MEMBERS & LIFECYCLE (${state.members.size})")
-        }
+            // 4. Members Directory
+            item(key = "dm_members_hdr", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
+                DndSectionHeader("MEMBERS (${state.members.size})")
+            }
 
-        gridItems(items = state.members, key = { it.id }, contentType = { "member_row" }) { member ->
-            val isDmMember = member.role == "dm"
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(DndDimens.md),
-                    horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
-                    verticalAlignment = Alignment.CenterVertically,
+            gridItems(items = state.members, key = { it.id }, contentType = { "member_row" }) { member ->
+                val isDmMember = member.role == "dm"
+                val activeHero = if (!isDmMember) {
+                    state.partyRoster.firstOrNull { it.state.playerUserId == member.userId }
+                } else {
+                    null
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isDmMember) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                        modifier = Modifier.size(40.dp),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(DndDimens.md),
+                        horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(
-                                    id = if (isDmMember) R.drawable.ic_gi_crown else R.drawable.ic_gi_person,
-                                ),
-                                contentDescription = null,
-                                tint = if (isDmMember) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp),
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isDmMember) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (isDmMember) R.drawable.ic_gi_crown else R.drawable.ic_gi_person,
+                                    ),
+                                    contentDescription = null,
+                                    tint = if (isDmMember) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(member.displayName, style = DndTextStyles.titleBar)
+                            Text(
+                                text = when {
+                                    isDmMember -> "Dungeon Master"
+                                    activeHero != null -> "${activeHero.name} · Lv ${activeHero.state.campaignLevel} ${activeHero.className}"
+                                    else -> "Active Player · No hero bound"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isDmMember) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                        ) {
+                            Text(
+                                text = member.role.uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isDmMember) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(member.displayName, style = DndTextStyles.titleBar)
-                        Text(
-                            text = if (isDmMember) "Dungeon Master" else "Active Player",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isDmMember) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                    ) {
-                        Text(
-                            text = member.role.uppercase(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isDmMember) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
                 }
             }
-        }
 
-        if (!state.isArchived) {
-            item(key = "dm_archive_btn", contentType = "action", span = { GridItemSpan(maxLineSpan) }) {
-                OutlinedButton(
-                    onClick = { showArchiveConfirm = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+            if (state.members.size == 1 && state.members.size < state.campaign.maxPlayers) {
+                item(key = "dm_open_seats", contentType = "seats_hint", span = { GridItemSpan(maxLineSpan) }) {
+                    val remaining = state.campaign.maxPlayers - state.members.size
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(DndDimens.md),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "Open Table Seats ($remaining remaining)",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Share invite code ${state.campaign.inviteCode} so players can join from their device and select a hero.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 5. Campaign Lifecycle Card
+            item(key = "dm_lifecycle", contentType = "lifecycle", span = { GridItemSpan(maxLineSpan) }) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Archive Campaign (Read-Only)", color = MaterialTheme.colorScheme.error)
+                    Column(
+                        modifier = Modifier.padding(DndDimens.md),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        DndSectionHeader("CAMPAIGN LIFECYCLE")
+                        if (state.isArchived) {
+                            Text(
+                                text = "This campaign is currently read-only. Reactivate it to resume Prep Mode, sessions, and combat.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            state.reactivationError?.let { message ->
+                                Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                            OutlinedButton(
+                                onClick = { showReactivateConfirm = true },
+                                enabled = !state.isSubmitting,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                            ) {
+                                Text(if (state.isSubmitting) "Reactivating…" else "Reactivate Campaign")
+                            }
+                        } else {
+                            Text(
+                                text = "Archiving switches the room to read-only mode, preserving character history without active combat or HP edits.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(
+                                onClick = { showArchiveConfirm = true },
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                            ) {
+                                Text("Archive Campaign (Read-Only)", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
                 }
             }
         }
-    }
     }
 
     if (showReactivateConfirm && state.isArchived) {
@@ -1590,19 +1824,49 @@ private fun DmSettingsTabContent(
         AlertDialog(
             onDismissRequest = { showArchiveConfirm = false },
             title = { Text("Archive ${state.campaign.name}?") },
-            text = { Text("Archiving freezes all combat, HP, and hero switching into read-only mode (UX-03).") },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    showArchiveConfirm = false
-                    onArchiveCampaign()
-                },
-            ) { Text("Archive", color = MaterialTheme.colorScheme.error) }
-        },
-        dismissButton = {
-            TextButton(onClick = { showArchiveConfirm = false }) { Text("Cancel") }
-        },
+            text = { Text("Archiving freezes all combat, HP, and hero switching into read-only mode. You can reactivate it later.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showArchiveConfirm = false
+                        onArchiveCampaign()
+                    },
+                ) { Text("Archive", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showArchiveConfirm = false }) { Text("Cancel") }
+            },
         )
+    }
+}
+
+@Composable
+private fun CampaignStatChip(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 

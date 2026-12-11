@@ -5,6 +5,8 @@ import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -285,6 +287,17 @@ internal object V4HybridCompositor {
                     }
 
                     drawPart(armCanvas, slot.arm, offsetMatrix(slot.arm), recolorSkin)
+
+                    // Clip bare upper-arm skin behind the chest vest silhouette so open/puffed
+                    // shoulders (e.g., bard/sorcerer) never paint skin slashes over the torso.
+                    if (outfit != null && outfitFitting != null && outfitEntry?.sleeve != null) {
+                        outfit.parts["chest"]?.let { chest ->
+                            val cutPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                                xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+                            }
+                            armCanvas.drawBitmap(load(chest), outfitMatrix(chest, outfitFitting), cutPaint)
+                        }
+                    }
 
                     // Draw hand_back BEFORE armwear so the straight wrist stump tucks cleanly under cuffs/sleeves.
                     drawPart(armCanvas, slot.hand_back, offsetMatrix(slot.hand_back), recolorSkin)

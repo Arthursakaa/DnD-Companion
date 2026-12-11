@@ -1153,17 +1153,11 @@ private fun HeroLookTab(
         scrollState.scrollTo(0)
     }
 
-    val liveEyeColor = remember(state.appearance.eyeColor) {
-        parseHexColorSafe(state.appearance.eyeColor, Color(0xFF2B7A5B))
-    }
     val liveHairColor = remember(state.appearance.hairColor) {
         parseHexColorSafe(state.appearance.hairColor, Color(0xFF3B2820))
     }
     val liveCloakColor = remember(state.appearance.cloakColor) {
         CLOAK_COLORS.firstOrNull { it.hex.equals(state.appearance.cloakColor, ignoreCase = true) }?.color
-    }
-    val activeExpressionLabel = remember(state.appearance.expression) {
-        EXPRESSIONS.firstOrNull { it.first.equals(state.appearance.expression, ignoreCase = true) }?.second ?: "Determined"
     }
     val activeHairLabel = remember(state.appearance.hairStyle, state.appearance.gender) {
         (HAIR_STYLES_MALE_ORDER + HAIR_STYLES_FEMALE_ORDER)
@@ -1203,7 +1197,8 @@ private fun HeroLookTab(
 
         when (lookSection) {
             0 -> {
-                // FACE & SKIN — Visual Expression Cards + Glossy Eye Iris Swatches + Skin Tone
+                // FACE & SKIN — Glossy Eye Iris Swatches + Skin Tone
+                // (Expression & Mood hidden until dedicated expression sprite assets are ready)
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     shape = RoundedCornerShape(16.dp),
@@ -1214,34 +1209,6 @@ private fun HeroLookTab(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        DndRpgSectionHeader(
-                            title = "EXPRESSION & MOOD",
-                            trailing = {
-                                Text(
-                                    text = activeExpressionLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            EXPRESSIONS.forEach { (id, label) ->
-                                ExpressionVisualCard(
-                                    id = id,
-                                    label = label,
-                                    eyeColor = liveEyeColor,
-                                    selected = state.appearance.expression.equals(id, ignoreCase = true),
-                                    onClick = { viewModel.onExpressionSelected(id) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
                         DndRpgSectionHeader("EYE COLOR")
                         EyeIrisSwatchRow(
                             swatches = EYE_COLORS.map { it.hex to (it.label to it.color) },
