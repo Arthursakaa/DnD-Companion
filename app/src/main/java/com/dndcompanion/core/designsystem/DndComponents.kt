@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -414,7 +415,7 @@ fun OrnamentalCard(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     borderColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
     shape: Shape = MaterialTheme.shapes.medium,
-    cornerSize: androidx.compose.ui.unit.Dp = 18.dp,
+    cornerSize: androidx.compose.ui.unit.Dp = 14.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isDark = DndThemeTokens.isDark
@@ -434,6 +435,7 @@ fun OrnamentalCard(
             Image(
                 painter = painterResource(id = tl),
                 contentDescription = null,
+                alpha = 0.72f,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(3.dp)
@@ -442,6 +444,7 @@ fun OrnamentalCard(
             Image(
                 painter = painterResource(id = tr),
                 contentDescription = null,
+                alpha = 0.72f,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(3.dp)
@@ -450,6 +453,7 @@ fun OrnamentalCard(
             Image(
                 painter = painterResource(id = bl),
                 contentDescription = null,
+                alpha = 0.72f,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(3.dp)
@@ -458,10 +462,61 @@ fun OrnamentalCard(
             Image(
                 painter = painterResource(id = br),
                 contentDescription = null,
+                alpha = 0.72f,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(3.dp)
                     .size(cornerSize),
+            )
+        }
+    }
+}
+
+/**
+ * Clean tactical fantasy RPG bevel card without corner-overlapping filigree overlays,
+ * ensuring dense controls and action buttons never collide with borders.
+ */
+@Composable
+fun DndRpgTacticalCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    borderColor: Color = accentColor.copy(alpha = 0.55f),
+    shape: Shape = RoundedCornerShape(16.dp),
+    showTopAccentBar: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        color = containerColor,
+        shape = shape,
+        border = BorderStroke(1.25.dp, borderColor),
+        shadowElevation = 3.dp,
+        modifier = modifier,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (showTopAccentBar) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    accentColor.copy(alpha = 0.18f),
+                                    accentColor.copy(alpha = 0.92f),
+                                    accentColor.copy(alpha = 0.18f),
+                                ),
+                            ),
+                        ),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
+                verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                content = content,
             )
         }
     }

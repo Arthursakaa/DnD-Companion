@@ -1,6 +1,7 @@
 package com.dndcompanion.core.data.repository
 
 import com.dndcompanion.core.data.remote.SupabaseClientProvider
+import com.dndcompanion.core.model.AvatarAppearance
 import com.dndcompanion.core.model.CampaignCharacterState
 import com.dndcompanion.core.model.CampaignSceneBannerCache
 import com.dndcompanion.core.model.CampaignSceneBannerCatalog
@@ -92,10 +93,12 @@ data class PartyMemberRosterItem(
     val state: CampaignCharacterState,
     val name: String,
     val species: String,
+    val subspecies: String = "",
     val className: String,
     val baseAc: Int,
     val dexModifier: Int = 0,
     val avatarPresetId: String,
+    val avatarAppearance: AvatarAppearance = AvatarAppearance(),
     val effects: List<StatusEffect>,
 )
 
@@ -111,14 +114,21 @@ data class DmCampaignSnapshot(
 )
 
 @Serializable
+private data class PartyBioDto(
+    @SerialName("avatar_appearance") val avatarAppearance: AvatarAppearance? = null,
+)
+
+@Serializable
 private data class PartyProfileSummaryDto(
     val id: Long,
     val name: String = "Hero",
     val species: String = "",
+    val subspecies: String? = null,
     @SerialName("class_name") val className: String = "",
     @SerialName("avatar_preset_id") val avatarPresetId: String = "species_human_card",
     @SerialName("ability_scores") val abilityScores: JsonObject? = null,
     @SerialName("base_combat") val baseCombat: JsonObject? = null,
+    val bio: PartyBioDto = PartyBioDto(),
 )
 
 @Serializable
@@ -273,14 +283,23 @@ class DmCampaignRepository(
                 val prof = profilesMap[st.characterProfileId]
                 val ac = prof?.baseCombat?.get("ac")?.toString()?.toIntOrNull() ?: 10
                 val dex = prof?.abilityScores?.get("dex")?.toString()?.toIntOrNull() ?: 10
+                val rawApp = prof?.bio?.avatarAppearance ?: AvatarAppearance()
+                val resolvedApp = rawApp.copy(
+                    gender = if (rawApp.gender.equals("female", ignoreCase = true)) "female" else "male",
+                    outfitStyle = rawApp.outfitStyle.ifBlank {
+                        prof?.className?.lowercase()?.trim().orEmpty().ifBlank { "fighter" }
+                    },
+                )
                 PartyMemberRosterItem(
                     state = st,
                     name = prof?.name?.ifBlank { "Hero #${st.id}" } ?: "Hero #${st.id}",
                     species = prof?.species.orEmpty(),
+                    subspecies = prof?.subspecies.orEmpty(),
                     className = prof?.className.orEmpty(),
                     baseAc = ac,
                     dexModifier = abilityModifier(dex),
                     avatarPresetId = prof?.avatarPresetId ?: "species_human_card",
+                    avatarAppearance = resolvedApp,
                     effects = allEffects.filter { it.targetType == "character" && it.targetId == st.id },
                 )
             }
@@ -549,6 +568,13 @@ class DmCampaignRepository(
             ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
         return runCatching {
             client.postgrest.from("encounters")
+                .update({ set("status", "ended") }) {
+                    filter {
+                        eq("campaign_id", campaignId)
+                        neq("status", "ended")
+                    }
+                }
+            client.postgrest.from("encounters")
                 .insert(
                     EncounterInsertDto(
                         campaignId = campaignId,
@@ -561,14 +587,23 @@ class DmCampaignRepository(
         }
     }
 
-    suspend fun endEncounter(encounterId: Long): Result<Unit> {
+    suspend fun endEncounter(campaignId: Long, encounterId: Long? = null): Result<Unit> {
         val client = provider.client
             ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
         return runCatching {
             client.postgrest.from("encounters")
                 .update({ set("status", "ended") }) {
-                    filter { eq("id", encounterId) }
+                    filter {
+                        eq("campaign_id", campaignId)
+                        neq("status", "ended")
+                    }
                 }
+            if (encounterId != null) {
+                client.postgrest.from("encounters")
+                    .update({ set("status", "ended") }) {
+                        filter { eq("id", encounterId) }
+                    }
+            }
         }
     }
 

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>3D Round Burst</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    user-select: none;
+    pointer-events: none;
+  }
+  #root {
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+  #round-banner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.72);
+    animation: roundBannerAnim 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .round-eyebrow {
+    font-family: Georgia, serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #F4D896;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    margin-bottom: 4px;
+  }
+  .round-title {
+    font-family: Georgia, serif;
+    font-weight: 900;
+    font-size: 38px;
+    letter-spacing: 3px;
+    background: linear-gradient(180deg, #FFF7DF 0%, #E7B858 52%, #A67222 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 18px rgba(231, 184, 88, 0.72));
+  }
+  @keyframes roundBannerAnim {
+    0% { opacity: 0; transform: scale(0.68); }
+    18% { opacity: 1; transform: scale(1.06); }
+    32% { opacity: 1; transform: scale(1.0); }
+    78% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 0; transform: scale(1.1); }
+  }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="round-banner">
+    <div class="round-eyebrow">BATTLE BOARD</div>
+    <div class="round-title" id="round-title">ROUND 1</div>
+  </div>
+</div>
+<script src="three.min.js"></script>
+<script>
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const roundNum = Math.max(1, parseInt(params.get('round') || '1', 10) || 1);
+  const titleEl = document.getElementById('round-title');
+  if (titleEl) {
+    titleEl.textContent = 'ROUND ' + roundNum;
+  }
+
+  const root = document.getElementById('root');
+  const w = root.clientWidth || 360;
+  const h = root.clientHeight || 640;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+  camera.position.set(0, 0, 6);
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const renderer = new THREE.WebGLRenderer({
+    alpha: true,
+    antialias: false,
+    powerPreference: 'low-power',
+  });
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h);
+  root.appendChild(renderer.domElement);
+
+  const burstGroup = new THREE.Group();
+  scene.add(burstGroup);
+
+  // Expanding golden rune shockwave ring
+  const ringGeo = new THREE.RingGeometry(0.78, 0.94, 48);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xE7B858,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const shockRing = new THREE.Mesh(ringGeo, ringMat);
+  burstGroup.add(shockRing);
+
+  // Inner rotating arcane octagon crest
+  const runeGeo = new THREE.RingGeometry(0.55, 0.61, 8);
+  const runeMat = new THREE.MeshBasicMaterial({
+    color: 0xFFF2C8,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.85,
+  });
+  const runeRing = new THREE.Mesh(runeGeo, runeMat);
+  burstGroup.add(runeRing);
+
+  // Rising golden ember sparks
+  const sparkCount = 42;
+  const sparkPositions = new Float32Array(sparkCount * 3);
+  const sparkVelocities = [];
+  for (let i = 0; i < sparkCount; i++) {
+    const angle = (i / sparkCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+    const radius = 0.25 + Math.random() * 0.35;
+    sparkPositions[i * 3] = Math.cos(angle) * radius;
+    sparkPositions[i * 3 + 1] = Math.sin(angle) * radius * 0.65;
+    sparkPositions[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+    const speed = 1.6 + Math.random() * 2.2;
+    sparkVelocities.push({
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed * 0.7 + 0.85,
+      vz: (Math.random() - 0.5) * 0.8,
+    });
+  }
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3));
+  const sparkMat = new THREE.PointsMaterial({
+    color: 0xFFD97D,
+    size: 0.11,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const sparks = new THREE.Points(sparkGeo, sparkMat);
+  burstGroup.add(sparks);
+
+  const DURATION_MS = 1600;
+  let startTs = null;
+  let rafId = null;
+  let paused = false;
+
+  window.setPaused = function (nextPaused) {
+    paused = !!nextPaused;
+    if (paused && rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  };
+
+  function tick(ts) {
+    if (paused) return;
+    if (startTs === null) startTs = ts;
+    const elapsed = ts - startTs;
+    const t = Math.min(1, elapsed / DURATION_MS);
+
+    // Smooth easeOutCubic expansion
+    const ease = 1 - Math.pow(1 - t, 3);
+    const ringScale = 0.65 + ease * 3.15;
+    shockRing.scale.set(ringScale, ringScale, 1);
+    ringMat.opacity = Math.max(0, (1 - t) * 0.92);
+
+    const runeScale = 0.55 + ease * 2.15;
+    runeRing.scale.set(runeScale, runeScale, 1);
+    runeRing.rotation.z = t * Math.PI * 0.9;
+    runeMat.opacity = Math.max(0, (1 - Math.pow(t, 1.25)) * 0.85);
+
+    const dt = 0.016;
+    const posAttr = sparkGeo.attributes.position;
+    for (let i = 0; i < sparkCount; i++) {
+      const v = sparkVelocities[i];
+      posAttr.array[i * 3] += v.vx * dt;
+      posAttr.array[i * 3 + 1] += v.vy * dt;
+      posAttr.array[i * 3 + 2] += v.vz * dt;
+      v.vx *= 0.96;
+      v.vy *= 0.97;
+    }
+    posAttr.needsUpdate = true;
+    sparkMat.opacity = Math.max(0, (1 - t) * 0.95);
+
+    renderer.render(scene, camera);
+
+    if (t < 1 && !paused) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
+  }
+
+  rafId = requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

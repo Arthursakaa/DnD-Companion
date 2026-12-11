@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,6 +25,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -58,6 +63,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -94,9 +100,11 @@ import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
 import com.dndcompanion.core.designsystem.DmOpenMerchantShopDialog
+import com.dndcompanion.core.designsystem.Hero2DAvatarPortrait
 import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.OrnamentalDivider
 import com.dndcompanion.core.designsystem.TexturedBackground
+import kotlinx.coroutines.delay
 
 private enum class DmShellTab(val label: String) {
     CONTROL("Control"),
@@ -243,63 +251,69 @@ fun DmCampaignShell(
             },
         ) { innerPadding ->
             TexturedBackground {
-            when (selectedTab) {
-                0 -> DmControlTabContent(
-                    state = state,
-                    contentPadding = innerPadding,
-                    onToggleSession = viewModel::toggleSession,
-                    onOpenSessions = { showSessionsSheet = true },
-                    onSelectSceneBanner = viewModel::updateSceneBanner,
-                    onJumpToCombat = { selectedTab = 1 },
-                    onJumpToSettings = { selectedTab = 3 },
-                    onEditHp = { hpTargetHero = it },
-                    onEditEffects = { fxTargetHero = it },
-                    onEditLevel = { levelTargetHero = it },
-                    onGrantLoot = { lootTargetHero = it },
-                    onEditCoins = { coinTargetHero = it },
-                    onApproveCoinRequest = viewModel::approveCoinRequest,
-                    onRejectCoinRequest = viewModel::rejectCoinRequest,
-                    onOpenMerchantShop = { showMerchantShopDialog = true },
-                    onCloseMerchantShop = { viewModel.closeMerchantShop() },
-                    onRetry = viewModel::refreshAll,
-                )
+                DmTabAtmosphericBackground(
+                    selectedTab = selectedTab,
+                    isDark = DndThemeTokens.isDark,
+                ) {
+                    when (selectedTab) {
+                        0 -> DmControlTabContent(
+                            state = state,
+                            contentPadding = innerPadding,
+                            onToggleSession = viewModel::toggleSession,
+                            onOpenSessions = { showSessionsSheet = true },
+                            onSelectSceneBanner = viewModel::updateSceneBanner,
+                            onJumpToCombat = { selectedTab = 1 },
+                            onJumpToSettings = { selectedTab = 3 },
+                            onEditHp = { hpTargetHero = it },
+                            onEditEffects = { fxTargetHero = it },
+                            onEditLevel = { levelTargetHero = it },
+                            onGrantLoot = { lootTargetHero = it },
+                            onEditCoins = { coinTargetHero = it },
+                            onApproveCoinRequest = viewModel::approveCoinRequest,
+                            onRejectCoinRequest = viewModel::rejectCoinRequest,
+                            onOpenMerchantShop = { showMerchantShopDialog = true },
+                            onCloseMerchantShop = { viewModel.closeMerchantShop() },
+                            onRetry = viewModel::refreshAll,
+                        )
 
-                1 -> DmCombatTabContent(
-                    state = state,
-                    contentPadding = innerPadding,
-                    onStartEncounter = { viewModel.startNewEncounter() },
-                    onEndEncounter = viewModel::endActiveEncounter,
-                    onNextTurn = viewModel::advanceTurn,
-                    onMoveInitEntry = viewModel::moveInitiativeEntry,
-                    onOpenHeroInitOverride = { overrideInitHero = it },
-                    onOpenEditInitEntry = { entry, name -> editInitTarget = entry to name },
-                    onJumpToMonsters = { selectedTab = 2 },
-                    onAdjustMonsterHp = viewModel::updateMonsterHp,
-                    onEditMonsterVis = { visTargetMonster = it },
-                    onEditHeroHp = { hpTargetHero = it },
-                    onEditHeroFx = { fxTargetHero = it },
-                )
+                        1 -> DmCombatTabContent(
+                            state = state,
+                            contentPadding = innerPadding,
+                            onStartEncounter = { viewModel.startNewEncounter() },
+                            onEndEncounter = viewModel::endActiveEncounter,
+                            onNextTurn = viewModel::advanceTurn,
+                            onMoveInitEntry = viewModel::moveInitiativeEntry,
+                            onOpenHeroInitOverride = { overrideInitHero = it },
+                            onOpenEditInitEntry = { entry, name -> editInitTarget = entry to name },
+                            onJumpToMonsters = { selectedTab = 2 },
+                            onAdjustMonsterHp = viewModel::updateMonsterHp,
+                            onEditMonsterVis = { visTargetMonster = it },
+                            onQuickAdjustHeroHp = viewModel::quickAdjustHeroHp,
+                            onEditHeroHp = { hpTargetHero = it },
+                            onEditHeroFx = { fxTargetHero = it },
+                        )
 
-                2 -> DmMonstersTabContent(
-                    state = state,
-                    contentPadding = innerPadding,
-                    onSearchChanged = viewModel::loadMonsterCatalog,
-                    onAddMonsterToEncounter = { template ->
-                        viewModel.addMonsterToEncounter(template)
-                        selectedTab = 1
-                    },
-                    onAdjustMonsterHp = viewModel::updateMonsterHp,
-                    onEditMonsterVis = { visTargetMonster = it },
-                    onCreateCustomMonster = viewModel::createCustomMonster,
-                )
+                        2 -> DmMonstersTabContent(
+                            state = state,
+                            contentPadding = innerPadding,
+                            onSearchChanged = viewModel::loadMonsterCatalog,
+                            onAddMonsterToEncounter = { template ->
+                                viewModel.addMonsterToEncounter(template)
+                                selectedTab = 1
+                            },
+                            onAdjustMonsterHp = viewModel::updateMonsterHp,
+                            onEditMonsterVis = { visTargetMonster = it },
+                            onCreateCustomMonster = viewModel::createCustomMonster,
+                        )
 
-                3 -> DmSettingsTabContent(
-                    state = state,
-                    contentPadding = innerPadding,
-                    onArchiveCampaign = { viewModel.archiveCampaign(onExitCampaign) },
-                    onReactivateCampaign = viewModel::reactivateCampaign,
-                )
-            }
+                        3 -> DmSettingsTabContent(
+                            state = state,
+                            contentPadding = innerPadding,
+                            onArchiveCampaign = { viewModel.archiveCampaign(onExitCampaign) },
+                            onReactivateCampaign = viewModel::reactivateCampaign,
+                        )
+                    }
+                }
             }
         }
     }
@@ -640,6 +654,7 @@ private fun DmCombatTabContent(
     onJumpToMonsters: () -> Unit,
     onAdjustMonsterHp: (Long, Int) -> Unit,
     onEditMonsterVis: (EncounterMonsterDto) -> Unit,
+    onQuickAdjustHeroHp: (PartyMemberRosterItem, Int) -> Unit,
     onEditHeroHp: (PartyMemberRosterItem) -> Unit,
     onEditHeroFx: (PartyMemberRosterItem) -> Unit,
 ) {
@@ -649,13 +664,41 @@ private fun DmCombatTabContent(
     val isDark = DndThemeTokens.isDark
     val arenaBannerRes = if (isDark) R.drawable.ui_header_combat_arena_dark else R.drawable.ui_header_combat_arena_vellum
     var selectedEntryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var customMonsterHpTarget by remember { mutableStateOf<EncounterMonsterDto?>(null) }
+    var showEndEncounterConfirm by rememberSaveable { mutableStateOf(false) }
+    var lastObservedEncId by rememberSaveable { mutableStateOf<Long?>(encounter?.id) }
+    var lastObservedRound by rememberSaveable { mutableIntStateOf(encounter?.roundNumber ?: 0) }
+    var activeBurstRound by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(encounter?.id, encounter?.roundNumber) {
+        if (encounter == null) {
+            lastObservedEncId = null
+            lastObservedRound = 0
+            activeBurstRound = null
+        } else {
+            val isNewEncounter = encounter.id != lastObservedEncId
+            val isNextRound = encounter.roundNumber > lastObservedRound
+            if (isNewEncounter || isNextRound) {
+                activeBurstRound = encounter.roundNumber
+            }
+            lastObservedEncId = encounter.id
+            lastObservedRound = encounter.roundNumber
+        }
+    }
+
+    LaunchedEffect(activeBurstRound) {
+        if (activeBurstRound != null) {
+            delay(1700)
+            activeBurstRound = null
+        }
+    }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .consumeWindowInsets(contentPadding),
     ) {
-        val isExpanded = maxWidth >= 840.dp && encounter != null
+        val isExpanded = maxWidth >= 760.dp && encounter != null
         val inspectedEntry = state.initiativeEntries.firstOrNull { it.id == selectedEntryId }
             ?: state.initiativeEntries.getOrNull(encounter?.activeTurnIndex ?: 0)
             ?: state.initiativeEntries.firstOrNull()
@@ -675,89 +718,33 @@ private fun DmCombatTabContent(
             ) {
                 if (encounter == null) {
                     item(key = "no_enc", contentType = "empty") {
-                        OrnamentalCard(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        Box(
                             modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.TopCenter,
                         ) {
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                Image(
-                                    painter = painterResource(id = arenaBannerRes),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    alpha = if (isDark) 0.45f else 0.78f,
-                                    modifier = Modifier.matchParentSize(),
+                            Box(modifier = Modifier.widthIn(max = 680.dp)) {
+                                DmCombatEmptyArenaCard(
+                                    arenaBannerRes = arenaBannerRes,
+                                    isDark = isDark,
+                                    enabled = !state.isArchived,
+                                    partySize = state.partyRoster.size,
+                                    onStartEncounter = onStartEncounter,
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(
-                                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.65f else 0.35f),
-                                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.94f else 0.85f),
-                                                ),
-                                            ),
-                                        ),
-                                )
-                                Column(
-                                    modifier = Modifier.padding(DndDimens.xl),
-                                    verticalArrangement = Arrangement.spacedBy(DndDimens.md),
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_gi_crossed_swords),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                        DndSectionHeader("NO ACTIVE ENCOUNTER")
-                                    }
-                                    Text(
-                                        text = "Start an encounter in Prep Mode or live session, add Party Heroes & SRD Monsters, and run turns with one tap.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    BevelPrimaryButton(
-                                        text = "Start Combat Encounter",
-                                        onClick = onStartEncounter,
-                                        enabled = !state.isArchived,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
                             }
                         }
                     }
                 } else {
                     item(key = "enc_header", contentType = "header") {
-                        OrnamentalCard(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            borderColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(DndDimens.md),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    DndSectionHeader("ROUND ${encounter.roundNumber} · ACTIVE TURN")
-                                    Text(
-                                        text = "${state.initiativeEntries.size} Combatants in Turn Order",
-                                        style = DndTextStyles.titleBar,
-                                    )
-                                }
-                                BevelPrimaryButton(
-                                    text = "Next Turn",
-                                    onClick = onNextTurn,
-                                    enabled = state.initiativeEntries.isNotEmpty() && !state.isArchived,
-                                )
-                            }
-                        }
+                        DmCombatHeaderAndTurnTrack(
+                            encounter = encounter,
+                            entries = state.initiativeEntries,
+                            heroesById = heroesById,
+                            monstersById = monstersById,
+                            selectedEntryId = selectedEntryId,
+                            isArchived = state.isArchived,
+                            onNextTurn = onNextTurn,
+                            onSelectEntry = { selectedEntryId = it },
+                        )
                     }
 
                     item(key = "enc_actions", contentType = "actions") {
@@ -765,27 +752,26 @@ private fun DmCombatTabContent(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
                         ) {
-                            OutlinedButton(
+                            DmInteractiveCombatActionButton(
+                                label = "Add Monster",
+                                iconRes = R.drawable.ic_gi_dragon_head,
+                                isDanger = false,
+                                enabled = !state.isArchived,
                                 onClick = onJumpToMonsters,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                            ) {
-                                Icon(Icons.Rounded.Add, contentDescription = null)
-                                Text("Add Monster")
-                            }
-                            OutlinedButton(
-                                onClick = onEndEncounter,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                            ) {
-                                Text("End Encounter", color = MaterialTheme.colorScheme.error)
-                            }
+                                modifier = Modifier.weight(1f),
+                            )
+                            DmInteractiveCombatActionButton(
+                                label = "End Encounter",
+                                iconRes = R.drawable.ic_gi_tower_flag,
+                                isDanger = true,
+                                enabled = !state.isArchived,
+                                onClick = { showEndEncounterConfirm = true },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
 
-                    // Pending heroes waiting for Player Initiative roll (or DM override)
+                    // Pending heroes waiting for Player Initiative roll (or DM 3D d20 roll)
                     val inInitHeroIds = state.initiativeEntries
                         .filter { it.participantType == "character" }
                         .map { it.participantId }
@@ -793,53 +779,11 @@ private fun DmCombatTabContent(
                     val missingHeroes = state.partyRoster.filter { it.state.id !in inInitHeroIds }
                     if (missingHeroes.isNotEmpty()) {
                         item(key = "add_heroes_row", contentType = "add_heroes") {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                shape = MaterialTheme.shapes.medium,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(DndDimens.md),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    DndSectionHeader("AWAITING PLAYER INITIATIVE")
-                                    Text(
-                                        text = "Players roll on their own devices. Tap Set / Roll only to enter or override for a hero:",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    missingHeroes.forEach { hero ->
-                                        val heroPortrait = SrdArtMapper.portraitForPreset(
-                                            presetId = hero.avatarPresetId,
-                                            speciesFallback = hero.species,
-                                            classFallback = hero.className,
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Image(
-                                                painter = painterResource(id = heroPortrait),
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier
-                                                    .size(32.dp)
-                                                    .clip(CircleShape),
-                                            )
-                                            Text(
-                                                text = hero.name,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            TextButton(onClick = { onOpenHeroInitOverride(hero) }) {
-                                                Text("Set / Roll")
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            DmAwaitingInitiativeCard(
+                                missingHeroes = missingHeroes,
+                                enabled = !state.isArchived,
+                                onOpenHeroInitOverride = onOpenHeroInitOverride,
+                            )
                         }
                     }
 
@@ -852,193 +796,30 @@ private fun DmCombatTabContent(
                         val isSelected = isExpanded && inspectedEntry?.id == entry.id
                         val hero = if (entry.participantType == "character") heroesById[entry.participantId] else null
                         val monster = if (entry.participantType == "monster_instance") monstersById[entry.participantId] else null
-                        val isDyingHero = hero != null && hero.state.currentHp <= 0
                         val isTieUp = idx > 0 && state.initiativeEntries[idx - 1].initiativeScore == entry.initiativeScore
                         val isTieDown = idx < state.initiativeEntries.lastIndex &&
                             state.initiativeEntries[idx + 1].initiativeScore == entry.initiativeScore
                         val rowTitle = hero?.name ?: monster?.instanceLabel ?: "Combatant #${entry.participantId}"
 
-                        Surface(
-                            onClick = { selectedEntryId = entry.id },
-                            color = when {
-                                isDyingHero -> MaterialTheme.colorScheme.errorContainer
-                                isActive || isSelected -> MaterialTheme.colorScheme.primaryContainer
-                                else -> MaterialTheme.colorScheme.surfaceContainer
-                            },
-                            shape = MaterialTheme.shapes.medium,
-                            border = BorderStroke(
-                                width = if (isActive || isSelected) 2.dp else 1.dp,
-                                color = when {
-                                    isDyingHero -> MaterialTheme.colorScheme.error
-                                    isActive || isSelected -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.outlineVariant
-                                },
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(DndDimens.md),
-                                verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                                ) {
-                                    // Portrait Token Medallion (Hero or Monster)
-                                    val portraitRes = when {
-                                        hero != null -> SrdArtMapper.portraitForPreset(
-                                            presetId = hero.avatarPresetId,
-                                            speciesFallback = hero.species,
-                                            classFallback = hero.className,
-                                        )
-                                        monster != null -> SrdArtMapper.monsterPortraitDrawable(monster.instanceLabel)
-                                        else -> null
-                                    }
-                                    if (portraitRes != null) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
-                                            modifier = Modifier.size(42.dp),
-                                        ) {
-                                            Image(
-                                                painter = painterResource(id = portraitRes),
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(CircleShape),
-                                            )
-                                        }
-                                    } else {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                            modifier = Modifier.size(42.dp),
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    painter = painterResource(id = R.drawable.ic_gi_dragon_head),
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(22.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // Tappable Initiative Score Box
-                                    Surface(
-                                        onClick = { if (!state.isArchived) onOpenEditInitEntry(entry, rowTitle) },
-                                        shape = MaterialTheme.shapes.small,
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                        modifier = Modifier.defaultMinSize(44.dp, 44.dp),
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text("${entry.initiativeScore}", style = DndTextStyles.statValue)
-                                        }
-                                    }
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = rowTitle,
-                                            style = DndTextStyles.titleBar,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = when {
-                                                hero != null -> "AC ${hero.baseAc} · ${hero.state.currentHp}/${hero.state.maxHp} HP"
-                                                monster != null -> "DM: ${monster.currentHp}/${monster.maxHp} HP · AC ${monster.ac}"
-                                                else -> entry.participantType
-                                            },
-                                            style = DndTextStyles.statCompact,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        if (isTieUp || isTieDown) {
-                                            Text(
-                                                text = "TIE · REORDER ↑↓",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.tertiary,
-                                            )
-                                        } else if (isActive) {
-                                            Text(
-                                                text = "ACTIVE TURN",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                            )
-                                        }
-                                    }
-                                    if (isTieUp) {
-                                        IconButton(
-                                            onClick = { onMoveInitEntry(idx, -1) },
-                                            modifier = Modifier.defaultMinSize(DndDimens.minTouchTarget, DndDimens.minTouchTarget),
-                                        ) {
-                                            Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move Up Tie")
-                                        }
-                                    }
-                                    if (isTieDown) {
-                                        IconButton(
-                                            onClick = { onMoveInitEntry(idx, +1) },
-                                            modifier = Modifier.defaultMinSize(DndDimens.minTouchTarget, DndDimens.minTouchTarget),
-                                        ) {
-                                            Icon(Icons.Rounded.ArrowDownward, contentDescription = "Move Down Tie")
-                                        }
-                                    }
-                                    if (hero != null) {
-                                        DmSquareActionButton(label = "HP", isPrimary = true, onClick = { onEditHeroHp(hero) })
-                                        DmSquareActionButton(label = "FX", isPrimary = false, onClick = { onEditHeroFx(hero) })
-                                    } else if (monster != null) {
-                                        DmSquareActionButton(
-                                            label = "-5",
-                                            isPrimary = true,
-                                            onClick = { onAdjustMonsterHp(monster.id, (monster.currentHp - 5).coerceAtLeast(0)) },
-                                        )
-                                        DmSquareActionButton(label = "Vis", isPrimary = false, onClick = { onEditMonsterVis(monster) })
-                                    }
-                                }
-
-                                // Monster Player-Visibility Summary Strip (matches scr-d02-mobile.png)
-                                if (monster != null) {
-                                    val vis = monster.visibilityConfig
-                                    val sharedList = buildList {
-                                        if (vis.name) add("Name")
-                                        if (vis.healthTier) add("Tier")
-                                        if (vis.exactHp) add("HP")
-                                        if (vis.ac) add("AC")
-                                    }
-                                    val hiddenList = buildList {
-                                        if (!vis.name) add("Name")
-                                        if (!vis.exactHp) add("HP")
-                                        if (!vis.ac) add("AC")
-                                    }
-                                    val summary = buildString {
-                                        append("Shared: ")
-                                        append(if (sharedList.isEmpty()) "None" else sharedList.joinToString(", "))
-                                        if (hiddenList.isNotEmpty()) {
-                                            append(" · Hidden: ")
-                                            append(hiddenList.joinToString(", "))
-                                        }
-                                    }
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                                        shape = MaterialTheme.shapes.extraSmall,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(
-                                            text = summary,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        DmCombatantBattleCard(
+                            entry = entry,
+                            hero = hero,
+                            monster = monster,
+                            isActive = isActive,
+                            isSelected = isSelected,
+                            isTieUp = isTieUp,
+                            isTieDown = isTieDown,
+                            enabled = !state.isArchived,
+                            onSelect = { selectedEntryId = entry.id },
+                            onEditScore = { onOpenEditInitEntry(entry, rowTitle) },
+                            onMoveTie = { delta -> onMoveInitEntry(idx, delta) },
+                            onQuickAdjustHeroHp = onQuickAdjustHeroHp,
+                            onEditHeroHpFull = onEditHeroHp,
+                            onEditHeroFx = onEditHeroFx,
+                            onAdjustMonsterHp = onAdjustMonsterHp,
+                            onEditMonsterCustomHp = { customMonsterHpTarget = it },
+                            onEditMonsterVis = onEditMonsterVis,
+                        )
                     }
                 }
             }
@@ -1074,29 +855,41 @@ private fun DmCombatTabContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
                         ) {
-                            val inspArt = when {
-                                inspHero != null -> SrdArtMapper.portraitForPreset(
-                                    inspHero.avatarPresetId,
-                                    inspHero.species,
-                                    inspHero.className,
-                                )
-                                inspMonster != null -> SrdArtMapper.monsterPortraitDrawable(inspMonster.instanceLabel)
-                                else -> null
-                            }
-                            if (inspArt != null) {
-                                Surface(
-                                    shape = CircleShape,
-                                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier.size(56.dp),
-                                ) {
-                                    Image(
-                                        painter = painterResource(id = inspArt),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
+                            Surface(
+                                shape = CircleShape,
+                                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.size(56.dp),
+                            ) {
+                                if (inspHero != null) {
+                                    Hero2DAvatarPortrait(
+                                        species = inspHero.species,
+                                        className = inspHero.className,
+                                        appearance = inspHero.avatarAppearance,
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clip(CircleShape),
                                     )
+                                } else {
+                                    val monArt = inspMonster?.let { SrdArtMapper.monsterPortraitDrawable(it.instanceLabel) }
+                                    if (monArt != null) {
+                                        Image(
+                                            painter = painterResource(id = monArt),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clip(CircleShape),
+                                        )
+                                    } else {
+                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_gi_dragon_head),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(26.dp),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
@@ -1116,33 +909,15 @@ private fun DmCombatTabContent(
                         OrnamentalDivider()
 
                         if (inspHero != null) {
-                            BevelPrimaryButton(
-                                text = "Adjust HP & Death Saves (${inspHero.state.currentHp}/${inspHero.state.maxHp})",
-                                onClick = { onEditHeroHp(inspHero) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            OutlinedButton(
-                                onClick = { onEditHeroFx(inspHero) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                            ) {
-                                Text("Manage Conditions & Effects (${inspHero.effects.size})")
-                            }
-                        } else if (inspMonster != null) {
-                            DndSectionHeader("QUICK MONSTER HP")
+                            DndSectionHeader("QUICK HERO HP (${inspHero.state.currentHp}/${inspHero.state.maxHp})")
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                                horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
                             ) {
-                                listOf(-10, -5, -1, +5).forEach { delta ->
+                                listOf(-10, -5, -1, +1, +5).forEach { delta ->
                                     OutlinedButton(
-                                        onClick = {
-                                            onAdjustMonsterHp(
-                                                inspMonster.id,
-                                                (inspMonster.currentHp + delta).coerceIn(0, inspMonster.maxHp),
-                                            )
-                                        },
+                                        onClick = { onQuickAdjustHeroHp(inspHero, delta) },
+                                        enabled = !state.isArchived,
                                         modifier = Modifier
                                             .weight(1f)
                                             .defaultMinSize(minHeight = DndDimens.minTouchTarget),
@@ -1152,14 +927,63 @@ private fun DmCombatTabContent(
                                 }
                             }
                             BevelPrimaryButton(
+                                text = "Custom HP & Death Saves (${inspHero.state.currentHp}/${inspHero.state.maxHp})",
+                                onClick = { onEditHeroHp(inspHero) },
+                                enabled = !state.isArchived,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedButton(
+                                onClick = { onEditHeroFx(inspHero) },
+                                enabled = !state.isArchived,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                            ) {
+                                Text("Manage Conditions & Effects (${inspHero.effects.size})")
+                            }
+                        } else if (inspMonster != null) {
+                            DndSectionHeader("QUICK MONSTER HP (${inspMonster.currentHp}/${inspMonster.maxHp})")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(DndDimens.xs),
+                            ) {
+                                listOf(-10, -5, -1, +1, +5).forEach { delta ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            onAdjustMonsterHp(
+                                                inspMonster.id,
+                                                (inspMonster.currentHp + delta).coerceIn(0, inspMonster.maxHp),
+                                            )
+                                        },
+                                        enabled = !state.isArchived,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                                    ) {
+                                        Text(if (delta > 0) "+$delta" else "$delta")
+                                    }
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = { customMonsterHpTarget = inspMonster },
+                                enabled = !state.isArchived,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                            ) {
+                                Text("Custom Monster HP (${inspMonster.currentHp}/${inspMonster.maxHp})")
+                            }
+                            BevelPrimaryButton(
                                 text = "Edit Player Visibility Per Field",
                                 onClick = { onEditMonsterVis(inspMonster) },
+                                enabled = !state.isArchived,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
 
                         OutlinedButton(
                             onClick = { if (!state.isArchived) onOpenEditInitEntry(inspectedEntry, inspName) },
+                            enabled = !state.isArchived,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = DndDimens.minTouchTarget),
@@ -1170,6 +994,43 @@ private fun DmCombatTabContent(
                 }
             }
         }
+
+        activeBurstRound?.let { roundNum ->
+            ThreeDRoundBurstOverlay(
+                roundNumber = roundNum,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+
+    customMonsterHpTarget?.let { targetMonster ->
+        DmCustomMonsterHpDialog(
+            monster = targetMonster,
+            onDismiss = { customMonsterHpTarget = null },
+            onSave = { newHp ->
+                customMonsterHpTarget = null
+                onAdjustMonsterHp(targetMonster.id, newHp)
+            },
+        )
+    }
+
+    if (showEndEncounterConfirm && encounter != null) {
+        val heroesStanding = state.partyRoster.count { it.state.currentHp > 0 }
+        val totalHeroes = state.partyRoster.size
+        val foesDefeated = state.encounterMonsters.count { it.currentHp <= 0 }
+        val totalFoes = state.encounterMonsters.size
+        DmEndEncounterConfirmDialog(
+            roundNumber = encounter.roundNumber,
+            heroesStanding = heroesStanding,
+            totalHeroes = totalHeroes,
+            foesDefeated = foesDefeated,
+            totalFoes = totalFoes,
+            onDismiss = { showEndEncounterConfirm = false },
+            onConfirm = {
+                showEndEncounterConfirm = false
+                onEndEncounter()
+            },
+        )
     }
 }
 
@@ -1224,25 +1085,29 @@ private fun DmMonstersTabContent(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .consumeWindowInsets(contentPadding),
         contentAlignment = Alignment.TopCenter,
     ) {
-    LazyColumn(
+        val isTablet = maxWidth >= 760.dp
+
+    LazyVerticalGrid(
+        columns = if (isTablet) GridCells.Fixed(2) else GridCells.Fixed(1),
         contentPadding = PaddingValues(
             start = DndDimens.lg,
             end = DndDimens.lg,
             top = contentPadding.calculateTopPadding() + DndDimens.md,
             bottom = contentPadding.calculateBottomPadding() + DndDimens.xl,
         ),
+        horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
         verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
         modifier = Modifier
             .fillMaxSize()
-            .widthIn(max = 880.dp),
+            .widthIn(max = 1080.dp),
     ) {
-        item(key = "bestiary_banner", contentType = "banner") {
+        item(key = "bestiary_banner", contentType = "banner", span = { GridItemSpan(maxLineSpan) }) {
             OrnamentalCard(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth(),
@@ -1298,10 +1163,10 @@ private fun DmMonstersTabContent(
             }
         }
 
-        item(key = "monster_subtabs", contentType = "tabs") {
+        item(key = "monster_subtabs", contentType = "tabs", span = { GridItemSpan(maxLineSpan) }) {
             SecondaryTabRow(
                 selectedTabIndex = subTab,
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
             ) {
                 Tab(
                     selected = subTab == 0,
@@ -1318,7 +1183,7 @@ private fun DmMonstersTabContent(
 
         if (subTab == 0) {
             if (state.encounterMonsters.isEmpty()) {
-                item(key = "no_active_monsters", contentType = "empty") {
+                item(key = "no_active_monsters", contentType = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         shape = MaterialTheme.shapes.medium,
@@ -1344,7 +1209,7 @@ private fun DmMonstersTabContent(
                     }
                 }
             } else {
-                items(
+                gridItems(
                     items = state.encounterMonsters,
                     key = { "active_${it.id}" },
                     contentType = { "active_monster" },
@@ -1392,7 +1257,7 @@ private fun DmMonstersTabContent(
                 }
             }
         } else {
-            item(key = "monster_search", contentType = "search") {
+            item(key = "monster_search", contentType = "search", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
                     OutlinedTextField(
                         value = state.monsterSearchQuery,
@@ -1414,7 +1279,7 @@ private fun DmMonstersTabContent(
                 }
             }
 
-            items(
+            gridItems(
                 items = filteredCatalog,
                 key = { it.id },
                 contentType = { "monster_template" },
@@ -1540,25 +1405,29 @@ private fun DmSettingsTabContent(
     val isDark = DndThemeTokens.isDark
     val bannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .consumeWindowInsets(contentPadding),
         contentAlignment = Alignment.TopCenter,
     ) {
-    LazyColumn(
+        val isTablet = maxWidth >= 760.dp
+
+    LazyVerticalGrid(
+        columns = if (isTablet) GridCells.Fixed(2) else GridCells.Fixed(1),
         contentPadding = PaddingValues(
             start = DndDimens.lg,
             end = DndDimens.lg,
             top = contentPadding.calculateTopPadding() + DndDimens.md,
             bottom = contentPadding.calculateBottomPadding() + DndDimens.xl,
         ),
+        horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
         verticalArrangement = Arrangement.spacedBy(DndDimens.md),
         modifier = Modifier
             .fillMaxSize()
-            .widthIn(max = 880.dp),
+            .widthIn(max = 960.dp),
     ) {
-        item(key = "dm_settings_info", contentType = "info") {
+        item(key = "dm_settings_info", contentType = "info", span = { GridItemSpan(maxLineSpan) }) {
             OrnamentalCard(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth(),
@@ -1600,7 +1469,7 @@ private fun DmSettingsTabContent(
         }
 
         if (state.isArchived) {
-            item(key = "dm_reactivate", contentType = "action") {
+            item(key = "dm_reactivate", contentType = "action", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
                     Text(
                         "Archived Campaign",
@@ -1621,11 +1490,11 @@ private fun DmSettingsTabContent(
             }
         }
 
-        item(key = "dm_members_hdr", contentType = "header") {
+        item(key = "dm_members_hdr", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
             DndSectionHeader("MEMBERS & LIFECYCLE (${state.members.size})")
         }
 
-        items(items = state.members, key = { it.id }, contentType = { "member_row" }) { member ->
+        gridItems(items = state.members, key = { it.id }, contentType = { "member_row" }) { member ->
             val isDmMember = member.role == "dm"
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -1681,7 +1550,7 @@ private fun DmSettingsTabContent(
         }
 
         if (!state.isArchived) {
-            item(key = "dm_archive_btn", contentType = "action") {
+            item(key = "dm_archive_btn", contentType = "action", span = { GridItemSpan(maxLineSpan) }) {
                 OutlinedButton(
                     onClick = { showArchiveConfirm = true },
                     modifier = Modifier
@@ -1722,17 +1591,65 @@ private fun DmSettingsTabContent(
             onDismissRequest = { showArchiveConfirm = false },
             title = { Text("Archive ${state.campaign.name}?") },
             text = { Text("Archiving freezes all combat, HP, and hero switching into read-only mode (UX-03).") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showArchiveConfirm = false
-                        onArchiveCampaign()
-                    },
-                ) { Text("Archive", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showArchiveConfirm = false }) { Text("Cancel") }
-            },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    showArchiveConfirm = false
+                    onArchiveCampaign()
+                },
+            ) { Text("Archive", color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = {
+            TextButton(onClick = { showArchiveConfirm = false }) { Text("Cancel") }
+        },
         )
+    }
+}
+
+/**
+ * Adds visible theme- and tablet-aware atmospheric artwork behind all 4 DM tabs using existing full-screen wallpapers.
+ */
+@Composable
+private fun DmTabAtmosphericBackground(
+    selectedTab: Int,
+    isDark: Boolean,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isTablet = maxWidth >= 600.dp
+        val bgRes = when {
+            isTablet -> if (isDark) R.drawable.bg_auth_tablet_obsidian else R.drawable.bg_auth_tablet_vellum
+            selectedTab == 1 || selectedTab == 3 -> if (isDark) R.drawable.bg_auth_obsidian else R.drawable.bg_auth_vellum
+            else -> if (isDark) R.drawable.bg_home_obsidian else R.drawable.bg_home_vellum
+        }
+
+        Image(
+            painter = painterResource(id = bgRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = if (isDark) {
+                            listOf(
+                                Color(0xFF0E0D0C).copy(alpha = 0.44f),
+                                Color(0xFF0E0D0C).copy(alpha = 0.32f),
+                                Color(0xFF0E0D0C).copy(alpha = 0.44f),
+                            )
+                        } else {
+                            listOf(
+                                Color(0xFFF6EFE2).copy(alpha = 0.24f),
+                                Color(0xFFF6EFE2).copy(alpha = 0.16f),
+                                Color(0xFFF6EFE2).copy(alpha = 0.24f),
+                            )
+                        },
+                    ),
+                ),
+        )
+        content()
     }
 }

@@ -2,12 +2,17 @@ package com.dndcompanion.feature.dm
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -26,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
@@ -40,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,19 +66,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dndcompanion.R
 import com.dndcompanion.core.data.repository.PartyMemberRosterItem
-import com.dndcompanion.core.data.rules.SrdArtMapper
 import com.dndcompanion.core.designsystem.BannerSeverity
 import com.dndcompanion.core.designsystem.BevelPrimaryButton
 import com.dndcompanion.core.designsystem.DndCoinIcon
 import com.dndcompanion.core.designsystem.DndCoinInlinePill
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndRpgSectionHeader
+import com.dndcompanion.core.designsystem.DndRpgTacticalCard
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
-import com.dndcompanion.core.designsystem.OrnamentalCard
+import com.dndcompanion.core.designsystem.Hero2DAvatarPortrait
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
 import com.dndcompanion.core.model.CampaignSceneBannerCatalog
+import kotlinx.coroutines.delay
 
 /**
  * SCR-D01 — DM Control Center & Party Cockpit (Design v0.4).
@@ -101,6 +110,13 @@ fun DmControlTabContent(
 ) {
     val context = LocalContext.current
     var showScenePicker by remember { mutableStateOf(false) }
+    var inviteCopied by remember { mutableStateOf(false) }
+    LaunchedEffect(inviteCopied) {
+        if (inviteCopied) {
+            delay(2000)
+            inviteCopied = false
+        }
+    }
     val activeSceneBanner = remember(state.campaign.sceneBannerKey, state.campaign.name, state.campaign.id) {
         CampaignSceneBannerCatalog.resolveBanner(
             state.campaign.sceneBannerKey,
@@ -109,8 +125,16 @@ fun DmControlTabContent(
         )
     }
 
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .consumeWindowInsets(contentPadding),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val isTablet = maxWidth >= 760.dp
+
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 340.dp),
+        columns = if (isTablet) GridCells.Fixed(2) else GridCells.Fixed(1),
         contentPadding = PaddingValues(
             start = DndDimens.lg,
             end = DndDimens.lg,
@@ -119,9 +143,9 @@ fun DmControlTabContent(
         ),
         horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
         verticalArrangement = Arrangement.spacedBy(DndDimens.md),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .consumeWindowInsets(contentPadding),
+            .widthIn(max = 1120.dp),
     ) {
         state.errorMessage?.let { err ->
             item(key = "dm_error", contentType = "banner", span = { GridItemSpan(maxLineSpan) }) {
@@ -134,17 +158,167 @@ fun DmControlTabContent(
             }
         }
 
-        // 1. Session Control Card
-        item(key = "dm_session_card", contentType = "session_card", span = { GridItemSpan(maxLineSpan) }) {
+        // 1. War Table "Next Move" Command Card (Zero corner border collision)
+        item(
+            key = "dm_session_card",
+            contentType = "session_card",
+            span = if (isTablet) null else ({ GridItemSpan(maxLineSpan) }),
+        ) {
             val activeSession = state.activeSession
-            OrnamentalCard(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                borderColor = if (activeSession != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+            val cardAccent = if (activeSession != null) {
+                MaterialTheme.colorScheme.secondary
+            } else {
+                MaterialTheme.colorScheme.primary
+            }
+            DndRpgTacticalCard(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                accentColor = cardAccent,
+                borderColor = cardAccent.copy(alpha = 0.62f),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = cardAccent.copy(alpha = 0.18f),
+                            border = BorderStroke(1.dp, cardAccent.copy(alpha = 0.45f)),
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_gi_campfire),
+                                    contentDescription = null,
+                                    tint = cardAccent,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = activeSession?.let { "Session #${it.sessionNumber} · At the Table" }
+                                    ?: "Tavern Doors Closed",
+                                style = DndTextStyles.titleBar,
+                                color = if (activeSession != null) cardAccent else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "WAR TABLE COMMAND",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = 0.8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = cardAccent.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, cardAccent.copy(alpha = 0.55f)),
+                    ) {
+                        Text(
+                            text = if (activeSession != null) "Live Table" else "Prep Mode",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = cardAccent,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                Text(
+                    text = when {
+                        state.isArchived -> "This campaign is archived. Reactivate it in Campaign settings to resume."
+                        activeSession != null -> "Session live — command the Battle Board or open a Merchant Bazaar."
+                        else -> "Open the session when your party is seated, or prep an encounter now."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                ) {
+                    if (activeSession != null) {
+                        Button(
+                            onClick = onToggleSession,
+                            enabled = !state.isArchived && !state.isSubmitting,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .weight(1.25f)
+                                .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                        ) {
+                            Icon(Icons.Rounded.Stop, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("End Session")
+                        }
+                    } else {
+                        BevelPrimaryButton(
+                            text = "Begin Session",
+                            onClick = onToggleSession,
+                            enabled = !state.isArchived,
+                            loading = state.isSubmitting,
+                            modifier = Modifier.weight(1.25f),
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenSessions,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                    ) {
+                        Text("Sessions (${state.sessions.size})")
+                    }
+                }
+            }
+        }
+
+        // 2. Battle Readiness Card (Tappable -> Jumps to Battle Board)
+        item(
+            key = "dm_battle_readiness",
+            contentType = "battle_readiness",
+            span = if (isTablet) null else ({ GridItemSpan(maxLineSpan) }),
+        ) {
+            val activeEnc = state.activeEncounter
+            val downHeroes = state.partyRoster.count { it.state.currentHp <= 0 }
+            val readyHeroes = (state.partyRoster.size - downHeroes).coerceAtLeast(0)
+            val encounterAccent = if (activeEnc != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+
+            Surface(
+                onClick = onJumpToCombat,
+                color = if (activeEnc != null) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer
+                },
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(
+                    width = if (activeEnc != null) 1.5.dp else 1.dp,
+                    color = if (activeEnc != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                ),
+                shadowElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(DndDimens.md),
-                    verticalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -153,71 +327,84 @@ fun DmControlTabContent(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f),
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_gi_campfire),
-                                contentDescription = null,
-                                tint = if (activeSession != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = activeSession?.let { "Session #${it.sessionNumber} · Live" } ?: "No Active Session",
-                                style = DndTextStyles.titleBar,
-                                color = if (activeSession != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = encounterAccent.copy(alpha = 0.18f),
+                                border = BorderStroke(1.dp, encounterAccent.copy(alpha = 0.5f)),
+                                modifier = Modifier.size(38.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_gi_crossed_swords),
+                                        contentDescription = null,
+                                        tint = encounterAccent,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = activeEnc?.let {
+                                        "Battle Board Live · Round ${it.roundNumber}"
+                                    } ?: "Battle Board Ready",
+                                    style = DndTextStyles.titleBar,
+                                    color = if (activeEnc != null) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = activeEnc?.let {
+                                        "${state.initiativeEntries.size} combatants in turn order · Tap to command"
+                                    } ?: "Prep monsters, roll initiative & command turns →",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (activeEnc != null) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
-                        Text(
-                            text = if (activeSession != null) "State Saved" else "Prep Mode",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = "Open Battle Board",
+                            tint = encounterAccent,
                         )
                     }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (activeSession != null) {
-                            Button(
-                                onClick = onToggleSession,
-                                enabled = !state.isArchived && !state.isSubmitting,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                ),
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier
-                                    .weight(1.2f)
-                                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                            ) {
-                                Icon(Icons.Rounded.Stop, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("End Session")
-                            }
-                        } else {
-                            BevelPrimaryButton(
-                                text = "Start Session",
-                                onClick = onToggleSession,
-                                enabled = !state.isArchived,
-                                loading = state.isSubmitting,
-                                modifier = Modifier.weight(1.2f),
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onOpenSessions,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                        ) {
-                            Text("Sessions (${state.sessions.size})")
-                        }
+                        WarTableMetricPill(
+                            label = "Party",
+                            value = if (downHeroes > 0) "$downHeroes Down!" else "$readyHeroes/${state.partyRoster.size} Up",
+                            accent = if (downHeroes > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        WarTableMetricPill(
+                            label = "Foes",
+                            value = "${state.encounterMonsters.size}",
+                            accent = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        WarTableMetricPill(
+                            label = "Stage",
+                            value = activeEnc?.let { "R${it.roundNumber}" } ?: "Prep",
+                            accent = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
         }
 
-        // 1B. DM Campaign Scene Banner Card (Syncs to Players' Home & TopBar so everyone remembers last location)
+        // 3. Current Scene Banner Card (Syncs to Players' Home & TopBar)
         item(key = "dm_scene_banner_card", contentType = "scene_card", span = { GridItemSpan(maxLineSpan) }) {
             val isDark = DndThemeTokens.isDark
             val scrimBase = MaterialTheme.colorScheme.surfaceContainer
@@ -232,7 +419,7 @@ fun DmControlTabContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(104.dp),
+                        .height(100.dp),
                 ) {
                     Image(
                         painter = painterResource(id = activeSceneBanner.drawableRes),
@@ -274,7 +461,7 @@ fun DmControlTabContent(
                                     modifier = Modifier.size(13.dp),
                                 )
                                 Text(
-                                    text = "SESSION LOCATION BANNER",
+                                    text = "CURRENT SCENE",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
@@ -291,7 +478,7 @@ fun DmControlTabContent(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "${activeSceneBanner.biomeTag} · Synced to all Players",
+                                text = "${activeSceneBanner.biomeTag} · Shown to all Players",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -305,10 +492,10 @@ fun DmControlTabContent(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                             ) {
                                 Text(
-                                    text = "Change Scene",
+                                    text = "Change",
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                 )
                             }
                         }
@@ -317,23 +504,23 @@ fun DmControlTabContent(
             }
         }
 
-        // 2. Copyable Campaign Invite Code Card
-        item(key = "dm_invite_card", contentType = "invite_card", span = { GridItemSpan(maxLineSpan) }) {
+        // 4. Table Utilities: Invite Code & Merchant Bazaar
+        item(key = "dm_invite_card", contentType = "invite_card") {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
+                shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(DndDimens.md),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        DndSectionHeader("CAMPAIGN INVITE CODE")
+                        DndSectionHeader("TABLE INVITE CODE")
                         Text(
                             text = state.campaign.inviteCode.ifBlank { "—" },
                             style = DndTextStyles.statValue,
@@ -345,13 +532,19 @@ fun DmControlTabContent(
                             onClick = {
                                 val cm = context.getSystemService(ClipboardManager::class.java)
                                 cm?.setPrimaryClip(ClipData.newPlainText("Invite Code", state.campaign.inviteCode))
+                                inviteCopied = true
                             },
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
                         ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy Invite Code", modifier = Modifier.size(16.dp))
+                            Icon(
+                                imageVector = if (inviteCopied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                                contentDescription = "Copy Invite Code",
+                                tint = if (inviteCopied) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copy")
+                            Text(if (inviteCopied) "Copied!" else "Copy")
                         }
                         OutlinedButton(
                             onClick = onJumpToSettings,
@@ -365,82 +558,7 @@ fun DmControlTabContent(
             }
         }
 
-        // 3. Encounter Quick-Jump Banner
-        item(key = "dm_encounter_banner", contentType = "encounter_banner", span = { GridItemSpan(maxLineSpan) }) {
-            Surface(
-                onClick = onJumpToCombat,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = DndDimens.minTouchTarget),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = DndDimens.md, vertical = DndDimens.md),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_gi_crossed_swords),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            text = state.activeEncounter?.let {
-                                "Combat Live · Round ${it.roundNumber} · ${state.initiativeEntries.size} Combatants"
-                            } ?: "Prep Encounter · Tap to Open Combat Tracker",
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                }
-            }
-        }
-
-        // 3b. Tactical Command Strip
-        item(key = "dm_tactical_strip", contentType = "metrics", span = { GridItemSpan(maxLineSpan) }) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 10.dp, horizontal = DndDimens.md),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${state.partyRoster.size}", style = DndTextStyles.statValue, color = MaterialTheme.colorScheme.primary)
-                        Text("Party", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${state.encounterMonsters.size}", style = DndTextStyles.statValue, color = MaterialTheme.colorScheme.tertiary)
-                        Text("Monsters", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = state.activeEncounter?.let { "R${it.roundNumber}" } ?: "Prep",
-                            style = DndTextStyles.statValue,
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
-                        Text("Encounter", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-
-        // 3.4 DM Live Merchant Shop Control Card
-        item(key = "dm_merchant_shop_card", contentType = "merchant_shop", span = { GridItemSpan(maxLineSpan) }) {
+        item(key = "dm_merchant_shop_card", contentType = "merchant_shop") {
             val activeShop = state.activeMerchantShop
             val shopAccent = activeShop?.let { Color(it.preset.accentHex) } ?: MaterialTheme.colorScheme.primary
             Surface(
@@ -483,7 +601,7 @@ fun DmControlTabContent(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = if (activeShop != null) "SHOP OPEN · ${activeShop.preset.title}" else "Merchant Shop (Pop-Up)",
+                                text = if (activeShop != null) "BAZAAR OPEN · ${activeShop.preset.title}" else "Merchant Bazaar",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
@@ -493,7 +611,7 @@ fun DmControlTabContent(
                                 text = if (activeShop != null) {
                                     "${activeShop.priceTierLabel} · Live on Players' screens"
                                 } else {
-                                    "Open a 3D Blacksmith, Alchemist, Market, or Arcane Shop"
+                                    "Summon a 3D Blacksmith, Alchemist, Market, or Arcane stall"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (activeShop != null) shopAccent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -536,7 +654,7 @@ fun DmControlTabContent(
             }
         }
 
-        // 3.5 Pending Player Coin Requests (DM Approval Queue)
+        // 5. Pending Player Coin Requests (DM Treasury Approval Queue)
         val pendingCoinItems = state.partyRoster.flatMap { hero ->
             hero.state.pendingCoinRequests.map { req -> hero to req }
         }
@@ -559,7 +677,7 @@ fun DmControlTabContent(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "COIN REQUESTS AWAITING APPROVAL (${pendingCoinItems.size})",
+                                text = "TREASURY REQUESTS (${pendingCoinItems.size})",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
@@ -586,7 +704,21 @@ fun DmControlTabContent(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         modifier = Modifier.weight(1f),
                                     ) {
-                                        DndCoinIcon(type = req.coinType, size = 24.dp)
+                                        Surface(
+                                            shape = CircleShape,
+                                            border = BorderStroke(1.dp, amberAccent.copy(alpha = 0.7f)),
+                                            modifier = Modifier.size(28.dp),
+                                        ) {
+                                            Hero2DAvatarPortrait(
+                                                species = hero.species,
+                                                className = hero.className,
+                                                appearance = hero.avatarAppearance,
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .clip(CircleShape),
+                                            )
+                                        }
+                                        DndCoinIcon(type = req.coinType, size = 22.dp)
                                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                             Text(
                                                 text = "${hero.name} · ${req.formattedSummary()}",
@@ -641,7 +773,7 @@ fun DmControlTabContent(
             }
         }
 
-        // 4. Party Roster Header
+        // 6. Party Roster Header
         item(key = "dm_roster_header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -651,7 +783,7 @@ fun DmControlTabContent(
                 val heroWord = if (state.partyRoster.size == 1) "HERO" else "HEROES"
                 DndSectionHeader("PARTY ROSTER (${state.partyRoster.size} $heroWord)")
                 Text(
-                    text = "Tap LV, HP, or FX",
+                    text = "Tap a hero's tools",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -670,9 +802,9 @@ fun DmControlTabContent(
                         modifier = Modifier.padding(DndDimens.lg),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        DndSectionHeader("WAITING FOR PLAYERS")
+                        DndSectionHeader("EMPTY TABLE")
                         Text(
-                            text = "Share your invite code (${state.campaign.inviteCode}) so players can join and assign their heroes.",
+                            text = "No heroes seated yet. Share invite code ${state.campaign.inviteCode} so your party can join.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -697,6 +829,7 @@ fun DmControlTabContent(
             }
         }
     }
+    } // end BoxWithConstraints
 
     if (showScenePicker) {
         ModalBottomSheet(
@@ -820,6 +953,41 @@ fun DmControlTabContent(
 }
 
 @Composable
+private fun WarTableMetricPill(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.30f)),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = value,
+                style = DndTextStyles.statCompact,
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun DmPartyRosterCard(
     hero: PartyMemberRosterItem,
     enabled: Boolean,
@@ -830,173 +998,241 @@ private fun DmPartyRosterCard(
     onEditCoins: () -> Unit,
 ) {
     val isDying = hero.state.currentHp <= 0
-    val artRes = SrdArtMapper.portraitForPreset(
-        presetId = hero.avatarPresetId,
-        speciesFallback = hero.species,
-        classFallback = hero.className,
-    )
+    val rawProgress = if (hero.state.maxHp > 0) {
+        (hero.state.currentHp.toFloat() / hero.state.maxHp.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val hpProgress by animateFloatAsState(targetValue = rawProgress, label = "party_hp_bar_${hero.state.id}")
+    val hpBarColor = when {
+        isDying -> MaterialTheme.colorScheme.error
+        rawProgress <= 0.5f -> DndThemeTokens.extendedColors.hpBloodied
+        else -> DndThemeTokens.extendedColors.hpHealthy
+    }
+    val speciesLabel = hero.subspecies.ifBlank { hero.species }.ifBlank { "Adventurer" }
 
-    Surface(
-        color = if (isDying) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isDying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
-        ),
+    DndRpgTacticalCard(
+        containerColor = if (isDying) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainer,
+        accentColor = if (isDying) MaterialTheme.colorScheme.error else hpBarColor,
+        borderColor = if (isDying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
+        contentPadding = PaddingValues(14.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
+        // Tier 1: Hero Avatar (with status ring + LV crest) & Core Identity / HP / Coins
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(DndDimens.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DndDimens.sm),
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(
-                shape = CircleShape,
-                border = BorderStroke(
-                    width = 1.5.dp,
-                    color = if (isDying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                ),
-                modifier = Modifier.size(50.dp),
-            ) {
-                Image(
-                    painter = painterResource(id = artRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = hero.name,
-                    style = DndTextStyles.titleBar,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "AC ${hero.baseAc} · ${hero.className}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val hpProgress = if (hero.state.maxHp > 0) {
-                    (hero.state.currentHp.toFloat() / hero.state.maxHp.toFloat()).coerceIn(0f, 1f)
-                } else {
-                    0f
-                }
-                val hpBarColor = when {
-                    isDying -> MaterialTheme.colorScheme.error
-                    hpProgress <= 0.5f -> DndThemeTokens.extendedColors.hpBloodied
-                    else -> DndThemeTokens.extendedColors.hpHealthy
-                }
-                LinearProgressIndicator(
-                    progress = { hpProgress },
-                    color = hpBarColor,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(MaterialTheme.shapes.extraSmall),
-                )
-                Text(
-                    text = if (isDying) {
-                        "0 / ${hero.state.maxHp} HP · S:${hero.state.deathSaveSuccesses}/3 F:${hero.state.deathSaveFailures}/3"
-                    } else {
-                        "HP ${hero.state.currentHp} / ${hero.state.maxHp}" +
-                            if (hero.state.tempHp > 0) " (+${hero.state.tempHp})" else ""
-                    },
-                    style = DndTextStyles.statCompact,
-                    color = hpBarColor,
-                )
-                if (hero.effects.isNotEmpty()) {
-                    Text(
-                        text = hero.effects.joinToString(" · ") { it.name },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            Box(modifier = Modifier.size(62.dp)) {
+                Surface(
+                    shape = CircleShape,
+                    border = BorderStroke(2.dp, hpBarColor),
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Hero2DAvatarPortrait(
+                        species = hero.species,
+                        className = hero.className,
+                        appearance = hero.avatarAppearance,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
                     )
                 }
-                DndCoinInlinePill(
-                    pouch = hero.state.coinPouch,
-                    pendingCount = hero.state.pendingCoinRequests.size,
-                    onClick = if (enabled) onEditCoins else null,
-                )
-            }
-
-            // >=48.dp DM Quick Action Buttons: [LV X], [HP], [FX]
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Surface(
                     onClick = onEditLevel,
                     enabled = enabled,
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.defaultMinSize(minWidth = DndDimens.minTouchTarget, minHeight = DndDimens.minTouchTarget),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.align(Alignment.BottomEnd),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Text("LV ${hero.state.campaignLevel}", style = DndTextStyles.statCompact)
-                    }
+                    Text(
+                        text = "LV ${hero.state.campaignLevel}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
                 }
-                Surface(
-                    onClick = onEditHp,
-                    enabled = enabled,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.defaultMinSize(minWidth = DndDimens.minTouchTarget, minHeight = DndDimens.minTouchTarget),
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Text("HP", style = MaterialTheme.typography.labelLarge)
-                    }
+                    Text(
+                        text = hero.name,
+                        style = DndTextStyles.titleBar,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DndCoinInlinePill(
+                        pouch = hero.state.coinPouch,
+                        pendingCount = hero.state.pendingCoinRequests.size,
+                        onClick = if (enabled) onEditCoins else null,
+                    )
                 }
-                Surface(
-                    onClick = onEditEffects,
-                    enabled = enabled,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.defaultMinSize(minWidth = DndDimens.minTouchTarget, minHeight = DndDimens.minTouchTarget),
+
+                Text(
+                    text = "AC ${hero.baseAc} · $speciesLabel ${hero.className}".trim(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Text("FX", style = MaterialTheme.typography.labelMedium)
-                    }
+                    LinearProgressIndicator(
+                        progress = { hpProgress },
+                        color = hpBarColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(7.dp)
+                            .clip(CircleShape),
+                    )
+                    Text(
+                        text = if (isDying) {
+                            "DOWN · S:${hero.state.deathSaveSuccesses} F:${hero.state.deathSaveFailures}"
+                        } else {
+                            "${hero.state.currentHp}/${hero.state.maxHp}" +
+                                if (hero.state.tempHp > 0) " (+${hero.state.tempHp})" else ""
+                        },
+                        style = DndTextStyles.statCompact,
+                        color = hpBarColor,
+                    )
                 }
-                Surface(
-                    onClick = onGrantLoot,
-                    enabled = enabled,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.defaultMinSize(minWidth = DndDimens.minTouchTarget, minHeight = DndDimens.minTouchTarget),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+
+                if (hero.effects.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text("Loot", style = MaterialTheme.typography.labelMedium)
+                        hero.effects.take(4).forEach { fx ->
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.8f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)),
+                            ) {
+                                Text(
+                                    text = fx.name,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                        if (hero.effects.size > 4) {
+                            Text(
+                                text = "+${hero.effects.size - 4} more",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
                     }
                 }
             }
+        }
+
+        // Tier 2: 4 Evenly-Weighted Tactile RPG Tool Buttons
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PartyRosterToolButton(
+                iconRes = R.drawable.ic_gi_heart_beats,
+                label = "HP",
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                borderColor = null,
+                enabled = enabled,
+                onClick = onEditHp,
+                modifier = Modifier.weight(1f),
+            )
+            PartyRosterToolButton(
+                iconRes = R.drawable.ic_gi_sparkles,
+                label = if (hero.effects.isNotEmpty()) "FX (${hero.effects.size})" else "Effects",
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                enabled = enabled,
+                onClick = onEditEffects,
+                modifier = Modifier.weight(1f),
+            )
+            PartyRosterToolButton(
+                iconRes = R.drawable.ic_rpg_pack,
+                label = "Loot",
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f),
+                enabled = enabled,
+                onClick = onGrantLoot,
+                modifier = Modifier.weight(1f),
+            )
+            PartyRosterToolButton(
+                iconRes = R.drawable.ic_gi_laurel_crown,
+                label = "Level",
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.primary,
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                enabled = enabled,
+                onClick = onEditLevel,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PartyRosterToolButton(
+    iconRes: Int,
+    label: String,
+    containerColor: Color,
+    contentColor: Color,
+    borderColor: Color?,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        color = containerColor,
+        contentColor = contentColor,
+        shape = RoundedCornerShape(10.dp),
+        border = borderColor?.let { BorderStroke(1.dp, it) },
+        modifier = modifier.defaultMinSize(minHeight = 44.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = label,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

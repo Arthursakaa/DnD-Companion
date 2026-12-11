@@ -443,6 +443,20 @@ class DmCampaignViewModel(
         }
     }
 
+    fun quickAdjustHeroHp(hero: PartyMemberRosterItem, delta: Int) {
+        val newHp = (hero.state.currentHp + delta).coerceIn(0, hero.state.maxHp)
+        val shouldResetDeathSaves = hero.state.currentHp <= 0 && newHp > 0
+        val succ = if (shouldResetDeathSaves) 0 else hero.state.deathSaveSuccesses
+        val fail = if (shouldResetDeathSaves) 0 else hero.state.deathSaveFailures
+        savePartyHpAndDeathSaves(
+            ccsId = hero.state.id,
+            currentHp = newHp,
+            tempHp = hero.state.tempHp,
+            deathSuccesses = succ,
+            deathFailures = fail,
+        )
+    }
+
     fun saveCampaignLevel(ccsId: Long, newLevel: Int) {
         viewModelScope.launch {
             dmRepository.updateCampaignLevel(ccsId, newLevel).fold(
@@ -502,10 +516,20 @@ class DmCampaignViewModel(
     }
 
     fun endActiveEncounter() {
-        val encId = _uiState.value.activeEncounter?.id ?: return
+        val state = _uiState.value
+        val encId = state.activeEncounter?.id
         viewModelScope.launch {
-            dmRepository.endEncounter(encId).fold(
-                onSuccess = { refreshAll() },
+            dmRepository.endEncounter(state.campaign.id, encId).fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(
+                            activeEncounter = null,
+                            encounterMonsters = emptyList(),
+                            initiativeEntries = emptyList(),
+                        )
+                    }
+                    refreshAll()
+                },
                 onFailure = { err -> _uiState.update { it.copy(errorMessage = err.message) } },
             )
         }

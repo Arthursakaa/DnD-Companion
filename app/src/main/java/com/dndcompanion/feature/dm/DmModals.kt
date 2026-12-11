@@ -2,12 +2,14 @@ package com.dndcompanion.feature.dm
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -48,7 +51,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.dndcompanion.core.audio.DndSfx
+import com.dndcompanion.core.audio.LocalDndSoundManager
 import com.dndcompanion.core.data.repository.EncounterMonsterDto
 import com.dndcompanion.core.data.repository.MonsterVisibilityConfig
 import com.dndcompanion.core.data.repository.PartyMemberRosterItem
@@ -58,6 +67,8 @@ import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndSectionHeader
 import com.dndcompanion.core.designsystem.DndTextStyles
 import com.dndcompanion.core.designsystem.DndThemeTokens
+import com.dndcompanion.core.designsystem.Hero2DAvatarPortrait
+import com.dndcompanion.core.designsystem.ThreeD20RollerView
 
 /**
  * MOD-01 — DM HP, Temp HP & Death Saving Throws ModalBottomSheet (Owner Lock 1: DM-Only).
@@ -589,20 +600,89 @@ fun DmInitiativeOverrideDialog(
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
+    val soundManager = LocalDndSoundManager.current
     val modStr = if (hero.dexModifier >= 0) "+${hero.dexModifier}" else "${hero.dexModifier}"
     var scoreText by rememberSaveable(hero.state.id) { mutableStateOf("") }
+    var lastRolledFace by rememberSaveable(hero.state.id) { mutableStateOf<Int?>(null) }
+    var rollSeq by rememberSaveable(hero.state.id) { mutableIntStateOf(0) }
     val parsedScore = scoreText.toIntOrNull()?.takeIf { it in 1..40 }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Set Initiative · ${hero.name}") },
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Hero2DAvatarPortrait(
+                        species = hero.species,
+                        className = hero.className,
+                        appearance = hero.avatarAppearance,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                    )
+                }
+                Column {
+                    Text("Roll Initiative · ${hero.name}", style = DndTextStyles.titleBar)
+                    Text(
+                        text = "${hero.className} · DEX $modStr",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = DndThemeTokens.extendedColors.alcoveBackdrop,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(116.dp),
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        ThreeD20RollerView(
+                            rolledResult = lastRolledFace,
+                            rollTriggerSeq = rollSeq,
+                            dieSides = 20,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        lastRolledFace?.let { face ->
+                            val total = (face + hero.dexModifier).coerceAtLeast(1)
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 6.dp),
+                            ) {
+                                Text(
+                                    text = "d20 ($face) $modStr = $total",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
                 Text(
-                    text = "Players roll on their own screen by default. Use this only to enter a table roll or roll on their behalf (DEX $modStr).",
+                    text = "Players roll on their own screen by default, or roll 3D d20 / enter a physical table roll here.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
                 OutlinedTextField(
                     value = scoreText,
                     onValueChange = { scoreText = it.filter(Char::isDigit).take(2) },
@@ -611,17 +691,19 @@ fun DmInitiativeOverrideDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedButton(
+                BevelPrimaryButton(
+                    text = "Roll d20 $modStr",
                     onClick = {
-                        val total = (Random.nextInt(1, 21) + hero.dexModifier).coerceAtLeast(1)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        soundManager?.play(DndSfx.DICE_ROLL)
+                        val d20 = Random.nextInt(1, 21)
+                        val total = (d20 + hero.dexModifier).coerceAtLeast(1)
+                        lastRolledFace = d20
+                        rollSeq += 1
                         scoreText = total.toString()
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = DndDimens.minTouchTarget),
-                ) {
-                    Text("Roll d20 $modStr")
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
         confirmButton = {
