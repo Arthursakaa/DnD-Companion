@@ -135,6 +135,43 @@ begin
     end if;
 
     raise notice 'ALL 5 NEGATIVE RLS SECURITY TESTS PASSED!';
+
+    -- DM reactivation returns an archived campaign to prep and preserves its history.
+    perform set_config('request.jwt.claim.sub', v_dm_id::text, true);
+    insert into public.sessions (campaign_id, session_number, created_by)
+    values (v_campaign_id, 1, v_dm_id);
+    insert into public.encounters (campaign_id, title, status)
+    values (v_campaign_id, 'Prepared encounter', 'prep');
+    update public.campaigns set status = 'archived' where id = v_campaign_id;
+
+    perform set_config('request.jwt.claim.sub', v_player_id::text, true);
+    if public.reactivate_campaign(v_campaign_id) then
+        raise exception 'Player reactivation reported success!';
+    end if;
+    if not exists (select 1 from public.campaigns where id = v_campaign_id and status = 'archived')
+       or not exists (select 1 from public.encounters where id = v_enc_id and status = 'active') then
+        raise exception 'Player reactivation changed archived campaign or encounter!';
+    end if;
+
+    perform set_config('request.jwt.claim.sub', v_dm_id::text, true);
+    if not public.reactivate_campaign(v_campaign_id) then
+        raise exception 'DM reactivation reported failure!';
+    end if;
+    if not public.reactivate_campaign(v_campaign_id) then
+        raise exception 'Retrying DM reactivation reported failure!';
+    end if;
+    if not exists (select 1 from public.campaigns where id = v_campaign_id and status = 'active')
+       or not exists (
+           select 1 from public.sessions
+           where campaign_id = v_campaign_id and session_number = 1 and status = 'ended' and ended_at is not null
+       )
+       or (select count(*) from public.encounters where campaign_id = v_campaign_id and status = 'ended') <> 2
+       or not exists (select 1 from public.initiative_entries where encounter_id = v_enc_id and initiative_score = 14)
+       or not exists (select 1 from public.campaign_character_states where id = v_ccs_id and current_hp = 24) then
+        raise exception 'DM reactivation failed to close live activity or preserve history!';
+    end if;
+
+    raise notice 'CAMPAIGN REACTIVATION REGRESSION PASSED!';
 end $$;
 
 rollback;

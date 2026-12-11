@@ -42,6 +42,7 @@ import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.StatusEffect
 import io.github.jan.supabase.realtime.RealtimeChannel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -110,6 +111,7 @@ class PlayerCampaignViewModel(
 
     private var realtimeChannel: RealtimeChannel? = null
     private var realtimeJob: Job? = null
+    private var refreshJob: Job? = null
 
     init {
         loadSrdReferenceCatalog()
@@ -149,10 +151,13 @@ class PlayerCampaignViewModel(
 
     fun refreshAll() {
         val campaignId = _uiState.value.campaign.id
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = it.activeState == null && it.availableCharacters.isEmpty()) }
             val chars = characterRepository.fetchMyCharacters(includeArchived = false).getOrDefault(emptyList())
-            playerRepository.loadPlayerSnapshot(campaignId).fold(
+            val snapshot = playerRepository.loadPlayerSnapshot(campaignId)
+            ensureActive()
+            snapshot.fold(
                 onSuccess = { snap ->
                     _uiState.update { current ->
                         val shouldKeepLocalDraft = current.noteSaveStatus == NoteSaveStatus.UNSAVED ||
@@ -164,15 +169,15 @@ class PlayerCampaignViewModel(
                             CampaignSceneBannerCache.set(campaignId, syncedSceneKey)
                         }
                         current.copy(
-                            campaign = current.campaign.copy(sceneBannerKey = syncedSceneKey),
+                            campaign = current.campaign.copy(status = snap.campaignStatus, sceneBannerKey = syncedSceneKey),
                             isLoading = false,
                             errorMessage = null,
                             activeState = snap.activeState,
                             linkedProfile = snap.linkedProfile,
                             statusEffects = snap.statusEffects,
-                            activeSession = snap.activeSession,
+                            activeSession = snap.activeSession.takeUnless { snap.campaignStatus == "archived" },
                             members = snap.members,
-                            activeEncounter = snap.activeEncounter,
+                            activeEncounter = snap.activeEncounter.takeUnless { snap.campaignStatus == "archived" },
                             initiativeEntries = snap.initiativeEntries,
                             sharedMonsters = snap.sharedMonsters,
                             partyAllies = snap.partyAllies,

@@ -146,6 +146,7 @@ Requirements:
 - FR-02.3: Sistem menyimpan identitas DM sebagai pemilik campaign pada keanggotaan campaign tersebut.
 - FR-02.4: Sistem menyediakan satu kode undangan permanen yang acak, sulit ditebak, dan dapat digunakan ulang oleh banyak Player hingga DM menonaktifkan atau melakukan *regenerate* kode.
 - FR-02.5: DM dapat melihat dan mengelola informasi serta status dasar campaign (*Active*, *Archived*, serta perlindungan penghapusan permanen jika memiliki riwayat).
+- FR-02.5a: DM dapat mengaktifkan kembali campaign Archived ke Active dalam Prep Mode. Sesi dan encounter yang masih terbuka diakhiri dalam transaksi yang sama. Riwayat serta data karakter tetap tersimpan, dan Player menerima status terbaru melalui Realtime.
 - FR-02.6: DM dapat memulai dan mengakhiri sebuah *Session*, serta melihat daftar *Session* pada campaign tersebut; status campaign dan karakter tetap persisten lintas sesi (Decision 101).
 
 Acceptance Criteria:

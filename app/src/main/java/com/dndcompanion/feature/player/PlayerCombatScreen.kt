@@ -184,7 +184,11 @@ fun PlayerCombatTabContent(
                                     DndSectionHeader("COMBAT ARENA")
                                 }
                                 DndLivePulseBadge(
-                                    label = if (state.isRealtimeLive) "Standby" else "Syncing",
+                                    label = when {
+                                        state.isArchived -> "Archived"
+                                        state.isRealtimeLive -> "Standby"
+                                        else -> "Syncing"
+                                    },
                                     isLive = state.isRealtimeLive,
                                     isWarning = !state.isRealtimeLive,
                                 )

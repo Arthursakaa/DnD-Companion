@@ -5,9 +5,20 @@ import com.dndcompanion.core.model.CampaignRole
 import com.dndcompanion.core.model.CampaignSceneBannerCache
 import com.dndcompanion.core.model.CampaignSceneBannerCatalog
 import com.dndcompanion.core.model.CampaignSummary
+import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.RealtimeChannel
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
+import io.github.jan.supabase.realtime.realtime
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
@@ -22,6 +33,11 @@ private data class CampaignRowDto(
     @SerialName("invite_code") val inviteCode: String = "",
     @SerialName("invite_enabled") val inviteEnabled: Boolean = true,
 )
+
+internal suspend fun SupabaseClient.loadCampaignStatus(campaignId: Long): String =
+    postgrest.from("campaigns").select {
+        filter { eq("id", campaignId) }
+    }.decodeSingle<CampaignRowDto>().status
 
 @Serializable
 private data class MembershipRowDto(
@@ -108,7 +124,7 @@ class CampaignRepository(
                 val campaignStates = statesByCampaign[row.id].orEmpty()
                 val myHeroState = campaignStates.firstOrNull { it.playerUserId == userId }
                 val campaignSessions = sessionsByCampaign[row.id].orEmpty()
-                val liveSession = campaignSessions.firstOrNull { it.status == "active" }
+                val liveSession = campaignSessions.firstOrNull { row.status == "active" && it.status == "active" }
                 val latestSessionWithScene = campaignSessions
                     .sortedByDescending { it.sessionNumber }
                     .firstNotNullOfOrNull { CampaignSceneBannerCatalog.extractSceneKey(it.title) }
@@ -133,6 +149,30 @@ class CampaignRepository(
                     assignedHeroMaxHp = myHeroState?.maxHp,
                     sceneBannerKey = resolvedSceneKey,
                 )
+            }
+        }
+    }
+
+    suspend fun observeCampaignUpdates(onRefresh: () -> Unit) {
+        val client = provider.client ?: return
+        val channel = client.realtime.channel("guild-hall-campaigns")
+        val updates = channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+            table = "campaigns"
+        }
+
+        try {
+            coroutineScope {
+                launch { updates.collect { onRefresh() } }
+                launch {
+                    channel.status.collect {
+                        if (it == RealtimeChannel.Status.SUBSCRIBED) onRefresh()
+                    }
+                }
+                channel.subscribe()
+            }
+        } finally {
+            withContext(NonCancellable) {
+                runCatching { client.realtime.removeChannel(channel) }
             }
         }
     }

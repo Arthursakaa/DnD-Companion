@@ -297,6 +297,7 @@ fun DmCampaignShell(
                     state = state,
                     contentPadding = innerPadding,
                     onArchiveCampaign = { viewModel.archiveCampaign(onExitCampaign) },
+                    onReactivateCampaign = viewModel::reactivateCampaign,
                 )
             }
             }
@@ -1532,8 +1533,10 @@ private fun DmSettingsTabContent(
     state: DmCampaignUiState,
     contentPadding: PaddingValues,
     onArchiveCampaign: () -> Unit,
+    onReactivateCampaign: () -> Unit,
 ) {
     var showArchiveConfirm by rememberSaveable { mutableStateOf(false) }
+    var showReactivateConfirm by rememberSaveable { mutableStateOf(false) }
     val isDark = DndThemeTokens.isDark
     val bannerRes = SrdArtMapper.campaignBannerDrawable(state.campaign.name, state.campaign.id, isDark)
 
@@ -1591,6 +1594,28 @@ private fun DmSettingsTabContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+            }
+        }
+
+        if (state.isArchived) {
+            item(key = "dm_reactivate", contentType = "action") {
+                Column(verticalArrangement = Arrangement.spacedBy(DndDimens.sm)) {
+                    Text(
+                        "Archived Campaign",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    state.reactivationError?.let { message ->
+                        Text(message, color = MaterialTheme.colorScheme.error)
+                    }
+                    OutlinedButton(
+                        onClick = { showReactivateConfirm = true },
+                        enabled = !state.isSubmitting,
+                        modifier = Modifier.fillMaxWidth()
+                            .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                    ) {
+                        Text(if (state.isSubmitting) "Reactivating…" else "Reactivate Campaign")
                     }
                 }
             }
@@ -1668,6 +1693,28 @@ private fun DmSettingsTabContent(
             }
         }
     }
+    }
+
+    if (showReactivateConfirm && state.isArchived) {
+        AlertDialog(
+            onDismissRequest = { showReactivateConfirm = false },
+            title = { Text("Reactivate ${state.campaign.name}?") },
+            text = {
+                Text("This campaign will return to Prep Mode. Any open session or encounter will end and remain in the campaign history.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showReactivateConfirm = false
+                        onReactivateCampaign()
+                    },
+                    enabled = !state.isSubmitting,
+                ) { Text("Reactivate") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReactivateConfirm = false }) { Text("Cancel") }
+            },
+        )
     }
 
     if (showArchiveConfirm) {

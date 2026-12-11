@@ -100,6 +100,7 @@ data class PartyMemberRosterItem(
 )
 
 data class DmCampaignSnapshot(
+    val campaignStatus: String,
     val sessions: List<SessionInfo>,
     val partyRoster: List<PartyMemberRosterItem>,
     val members: List<CampaignMemberInfo>,
@@ -231,6 +232,7 @@ class DmCampaignRepository(
             ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
 
         return runCatching {
+            val campaignStatus = client.loadCampaignStatus(campaignId)
             val sessions = client.postgrest.from("sessions")
                 .select {
                     filter { eq("campaign_id", campaignId) }
@@ -338,6 +340,7 @@ class DmCampaignRepository(
             }
 
             DmCampaignSnapshot(
+                campaignStatus = campaignStatus,
                 sessions = sessions,
                 partyRoster = roster,
                 members = members,
@@ -764,6 +767,18 @@ class DmCampaignRepository(
         }
     }
 
+    suspend fun reactivateCampaign(campaignId: Long): Result<Unit> {
+        val client = provider.client
+            ?: return Result.failure(IllegalStateException("Supabase is not configured."))
+        return runCatching {
+            val reactivated = client.postgrest.rpc(
+                function = "reactivate_campaign",
+                parameters = buildJsonObject { put("p_campaign_id", campaignId) },
+            ).decodeAs<Boolean>()
+            check(reactivated) { "Campaign is still archived." }
+        }
+    }
+
     suspend fun archiveCampaign(campaignId: Long): Result<Unit> {
         val client = provider.client
             ?: return Result.failure(IllegalStateException("Supabase belum dikonfigurasi."))
@@ -781,6 +796,10 @@ class DmCampaignRepository(
     fun createDmRealtimeChannel(campaignId: Long): Pair<RealtimeChannel?, Flow<Unit>> {
         val client = provider.client ?: return null to emptyFlow()
         val channel = client.realtime.channel("campaign-dm-$campaignId")
+        val campaignFlow = channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+            table = "campaigns"
+            filter("id", FilterOperator.EQ, campaignId)
+        }.map { Unit }
 
         val sessionsFlow = channel.postgresChangeFlow<PostgresAction>(schema = "public") {
             table = "sessions"
@@ -812,6 +831,6 @@ class DmCampaignRepository(
             filter("campaign_id", FilterOperator.EQ, campaignId)
         }.map { Unit }
 
-        return channel to merge(sessionsFlow, ccsFlow, effectsFlow, encountersFlow, monstersFlow, initFlow)
+        return channel to merge(campaignFlow, sessionsFlow, ccsFlow, effectsFlow, encountersFlow, monstersFlow, initFlow)
     }
 }

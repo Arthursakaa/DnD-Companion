@@ -114,6 +114,10 @@ import com.dndcompanion.core.model.CharacterProfile
 import com.dndcompanion.core.model.HealthTier
 import com.dndcompanion.core.model.healthTierForHp
 import com.dndcompanion.feature.character.CharacterLibraryContent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 private enum class GlobalTab(val label: String) {
@@ -166,10 +170,15 @@ fun CampaignHomeScreen(
     var showJoinDialog by rememberSaveable { mutableStateOf(false) }
     var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
 
+    var campaignRefreshJob by remember { mutableStateOf<Job?>(null) }
+
     fun refreshCampaigns() {
         if (!isBackendConfigured) return
-        scope.launch {
-            campaignRepository.fetchMyCampaigns().fold(
+        campaignRefreshJob?.cancel()
+        campaignRefreshJob = scope.launch {
+            val result = campaignRepository.fetchMyCampaigns()
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            result.fold(
                 onSuccess = {
                     campaigns = it
                     statusError = null
@@ -206,7 +215,15 @@ fun CampaignHomeScreen(
         srdConditionsCount = srdCatalogLoader.loadConditions().size
     }
 
-    val homeDestinations = remember(campaigns.size, characters.size) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshCampaigns() }
+
+    LaunchedEffect(isBackendConfigured, campaignRepository) {
+        if (isBackendConfigured) runCatching {
+            campaignRepository.observeCampaignUpdates(::refreshCampaigns)
+        }
+    }
+
+    val homeDestinations = remember(campaigns, characters.size) {
         listOf(
             DndNavDestination(
                 label = "Campaigns",

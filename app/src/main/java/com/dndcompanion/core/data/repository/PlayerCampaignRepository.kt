@@ -110,6 +110,7 @@ data class PlayerAllyCombatSummary(
 )
 
 data class PlayerCampaignSnapshot(
+    val campaignStatus: String,
     val activeState: CampaignCharacterState?,
     val linkedProfile: CharacterProfile?,
     val statusEffects: List<StatusEffect>,
@@ -139,6 +140,7 @@ class PlayerCampaignRepository(
             ?: return Result.failure(IllegalStateException("User not signed in."))
 
         return runCatching {
+            val campaignStatus = client.loadCampaignStatus(campaignId)
             val activeState = client.postgrest.from("campaign_character_states")
                 .select {
                     filter {
@@ -287,6 +289,7 @@ class PlayerCampaignRepository(
             }
 
             PlayerCampaignSnapshot(
+                campaignStatus = campaignStatus,
                 activeState = activeState,
                 linkedProfile = linkedProfile,
                 statusEffects = effects,
@@ -524,6 +527,10 @@ class PlayerCampaignRepository(
     fun createCampaignRealtimeChannel(campaignId: Long): Pair<RealtimeChannel?, Flow<Unit>> {
         val client = provider.client ?: return null to emptyFlow()
         val channel = client.realtime.channel("campaign-player-$campaignId")
+        val campaignFlow = channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+            table = "campaigns"
+            filter("id", FilterOperator.EQ, campaignId)
+        }.map { Unit }
         val ccsFlow = channel.postgresChangeFlow<PostgresAction>(schema = "public") {
             table = "campaign_character_states"
             filter("campaign_id", FilterOperator.EQ, campaignId)
@@ -554,6 +561,6 @@ class PlayerCampaignRepository(
             filter("campaign_id", FilterOperator.EQ, campaignId)
         }.map { Unit }
 
-        return channel to merge(ccsFlow, effectsFlow, sessionsFlow, encountersFlow, initFlow, sharedMonstersFlow)
+        return channel to merge(campaignFlow, ccsFlow, effectsFlow, sessionsFlow, encountersFlow, initFlow, sharedMonstersFlow)
     }
 }

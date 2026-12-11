@@ -28,6 +28,7 @@ import com.dndcompanion.core.model.EquipmentEntry
 import com.dndcompanion.core.model.StatusEffect
 import io.github.jan.supabase.realtime.RealtimeChannel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,9 +55,10 @@ data class DmCampaignUiState(
     val srdEquipment: List<SrdEquipmentItem> = emptyList(),
     val srdSpells: List<SrdSpell> = emptyList(),
     val isSubmitting: Boolean = false,
+    val reactivationError: String? = null,
 ) {
     val activeSession: SessionInfo?
-        get() = sessions.firstOrNull { it.status == "active" }
+        get() = sessions.firstOrNull { !isArchived && it.status == "active" }
 
     val activeMerchantShop: ActiveMerchantShopState?
         get() = activeSession?.let { CampaignMerchantCatalog.extractShopState(it.title) }
@@ -76,6 +78,7 @@ class DmCampaignViewModel(
 
     private var realtimeChannel: RealtimeChannel? = null
     private var realtimeJob: Job? = null
+    private var refreshJob: Job? = null
 
     init {
         refreshAll()
@@ -304,8 +307,11 @@ class DmCampaignViewModel(
 
     fun refreshAll() {
         val campaignId = _uiState.value.campaign.id
-        viewModelScope.launch {
-            dmRepository.loadDmSnapshot(campaignId).fold(
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            val snapshot = dmRepository.loadDmSnapshot(campaignId)
+            ensureActive()
+            snapshot.fold(
                 onSuccess = { snap ->
                     val latestSceneKey = snap.sessions
                         .sortedByDescending { it.sessionNumber }
@@ -317,13 +323,13 @@ class DmCampaignViewModel(
                     }
                     _uiState.update {
                         it.copy(
-                            campaign = it.campaign.copy(sceneBannerKey = latestSceneKey),
+                            campaign = it.campaign.copy(status = snap.campaignStatus, sceneBannerKey = latestSceneKey),
                             isLoading = false,
                             errorMessage = null,
                             sessions = snap.sessions,
                             partyRoster = snap.partyRoster,
                             members = snap.members,
-                            activeEncounter = snap.activeEncounter,
+                            activeEncounter = snap.activeEncounter.takeUnless { snap.campaignStatus == "archived" },
                             encounterMonsters = snap.encounterMonsters,
                             initiativeEntries = snap.initiativeEntries,
                             allActiveEffects = snap.allActiveEffects,
@@ -617,6 +623,28 @@ class DmCampaignViewModel(
             dmRepository.createCustomMonster(campaignId, name, cr, creatureType, ac, maxHp).fold(
                 onSuccess = { loadMonsterCatalog(_uiState.value.monsterSearchQuery) },
                 onFailure = { err -> _uiState.update { it.copy(errorMessage = err.message) } },
+            )
+        }
+    }
+
+    fun reactivateCampaign() {
+        val state = _uiState.value
+        if (!state.isArchived || state.isSubmitting) return
+        _uiState.update { it.copy(isSubmitting = true, reactivationError = null) }
+        viewModelScope.launch {
+            dmRepository.reactivateCampaign(state.campaign.id).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    refreshAll()
+                },
+                onFailure = {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            reactivationError = "Could not reactivate this campaign. Check your connection and try again.",
+                        )
+                    }
+                },
             )
         }
     }
