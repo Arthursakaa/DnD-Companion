@@ -1,0 +1,4481 @@
+{
+  "version": "v4_hybrid_0.2",
+  "canvas_px": [
+    256,
+    384
+  ],
+  "master_canvas_px": [
+    512,
+    768
+  ],
+  "origin": "top_left",
+  "root_pivot_px": [
+    128,
+    363
+  ],
+  "image_format": "cropped PNG RGBA",
+  "coordinate_note": "All bounds, offsets, pivots and transforms are in runtime pixels, except master assets (2x). screen_left/right refer to viewer perspective.",
+  "bases": {
+    "dwarf_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/dwarf_female/head_hair.png",
+          "offset_px": [
+            87,
+            25
+          ],
+          "size_px": [
+            81,
+            131
+          ],
+          "pivot_px": [
+            127.5,
+            25
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/dwarf_female/hand_screen_left.png",
+          "offset_px": [
+            49,
+            210
+          ],
+          "size_px": [
+            36,
+            32
+          ],
+          "pivot_px": [
+            67.0,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/dwarf_female/hand_screen_right.png",
+          "offset_px": [
+            170,
+            210
+          ],
+          "size_px": [
+            36,
+            32
+          ],
+          "pivot_px": [
+            188.0,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/dwarf_female/arm_screen_left.png",
+          "offset_px": [
+            51,
+            99
+          ],
+          "size_px": [
+            47,
+            111
+          ],
+          "pivot_px": [
+            74.5,
+            99
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/dwarf_female/arm_screen_right.png",
+          "offset_px": [
+            159,
+            99
+          ],
+          "size_px": [
+            46,
+            111
+          ],
+          "pivot_px": [
+            182.0,
+            99
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/dwarf_female/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            142,
+            174
+          ],
+          "pivot_px": [
+            128.0,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/dwarf_female/torso_neck.png",
+          "offset_px": [
+            93,
+            95
+          ],
+          "size_px": [
+            69,
+            100
+          ],
+          "pivot_px": [
+            127.5,
+            95
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 210
+    },
+    "dwarf_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/dwarf_male/head_hair.png",
+          "offset_px": [
+            89,
+            30
+          ],
+          "size_px": [
+            75,
+            130
+          ],
+          "pivot_px": [
+            126.5,
+            30
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/dwarf_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            211
+          ],
+          "size_px": [
+            35,
+            31
+          ],
+          "pivot_px": [
+            66.5,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/dwarf_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            211
+          ],
+          "size_px": [
+            36,
+            31
+          ],
+          "pivot_px": [
+            188.0,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/dwarf_male/arm_screen_left.png",
+          "offset_px": [
+            49,
+            101
+          ],
+          "size_px": [
+            51,
+            110
+          ],
+          "pivot_px": [
+            74.5,
+            101
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/dwarf_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            100
+          ],
+          "size_px": [
+            48,
+            111
+          ],
+          "pivot_px": [
+            181.0,
+            100
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/dwarf_male/lower_body.png",
+          "offset_px": [
+            56,
+            195
+          ],
+          "size_px": [
+            143,
+            174
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/dwarf_male/torso_neck.png",
+          "offset_px": [
+            93,
+            103
+          ],
+          "size_px": [
+            69,
+            92
+          ],
+          "pivot_px": [
+            127.5,
+            103
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 211
+    },
+    "elf_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/elf_female/head_hair.png",
+          "offset_px": [
+            74,
+            21
+          ],
+          "size_px": [
+            107,
+            117
+          ],
+          "pivot_px": [
+            127.5,
+            21
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/elf_female/hand_screen_left.png",
+          "offset_px": [
+            59,
+            201
+          ],
+          "size_px": [
+            29,
+            28
+          ],
+          "pivot_px": [
+            73.5,
+            201
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/elf_female/hand_screen_right.png",
+          "offset_px": [
+            167,
+            201
+          ],
+          "size_px": [
+            29,
+            28
+          ],
+          "pivot_px": [
+            181.5,
+            201
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/elf_female/arm_screen_left.png",
+          "offset_px": [
+            61,
+            107
+          ],
+          "size_px": [
+            43,
+            94
+          ],
+          "pivot_px": [
+            82.5,
+            107
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/elf_female/arm_screen_right.png",
+          "offset_px": [
+            153,
+            105
+          ],
+          "size_px": [
+            42,
+            96
+          ],
+          "pivot_px": [
+            174.0,
+            105
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/elf_female/lower_body.png",
+          "offset_px": [
+            60,
+            195
+          ],
+          "size_px": [
+            135,
+            172
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/elf_female/torso_neck.png",
+          "offset_px": [
+            93,
+            91
+          ],
+          "size_px": [
+            69,
+            104
+          ],
+          "pivot_px": [
+            127.5,
+            91
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 201
+    },
+    "elf_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/elf_male/head_hair.png",
+          "offset_px": [
+            87,
+            21
+          ],
+          "size_px": [
+            81,
+            79
+          ],
+          "pivot_px": [
+            127.5,
+            21
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/elf_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            211
+          ],
+          "size_px": [
+            36,
+            31
+          ],
+          "pivot_px": [
+            67.0,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/elf_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            211
+          ],
+          "size_px": [
+            36,
+            31
+          ],
+          "pivot_px": [
+            188.0,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/elf_male/arm_screen_left.png",
+          "offset_px": [
+            50,
+            103
+          ],
+          "size_px": [
+            50,
+            108
+          ],
+          "pivot_px": [
+            75.0,
+            103
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/elf_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            104
+          ],
+          "size_px": [
+            48,
+            107
+          ],
+          "pivot_px": [
+            181.0,
+            104
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/elf_male/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            142,
+            174
+          ],
+          "pivot_px": [
+            128.0,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/elf_male/torso_neck.png",
+          "offset_px": [
+            93,
+            92
+          ],
+          "size_px": [
+            69,
+            103
+          ],
+          "pivot_px": [
+            127.5,
+            92
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 211
+    },
+    "human_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/human_female/head_hair.png",
+          "offset_px": [
+            89,
+            27
+          ],
+          "size_px": [
+            78,
+            85
+          ],
+          "pivot_px": [
+            128.0,
+            27
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/human_female/hand_screen_left.png",
+          "offset_px": [
+            57,
+            205
+          ],
+          "size_px": [
+            30,
+            29
+          ],
+          "pivot_px": [
+            72.0,
+            205
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/human_female/hand_screen_right.png",
+          "offset_px": [
+            167,
+            205
+          ],
+          "size_px": [
+            31,
+            29
+          ],
+          "pivot_px": [
+            182.5,
+            205
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/human_female/arm_screen_left.png",
+          "offset_px": [
+            58,
+            101
+          ],
+          "size_px": [
+            46,
+            104
+          ],
+          "pivot_px": [
+            81.0,
+            101
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/human_female/arm_screen_right.png",
+          "offset_px": [
+            153,
+            101
+          ],
+          "size_px": [
+            44,
+            104
+          ],
+          "pivot_px": [
+            175.0,
+            101
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/human_female/lower_body.png",
+          "offset_px": [
+            61,
+            195
+          ],
+          "size_px": [
+            133,
+            173
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/human_female/torso_neck.png",
+          "offset_px": [
+            93,
+            94
+          ],
+          "size_px": [
+            69,
+            101
+          ],
+          "pivot_px": [
+            127.5,
+            94
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 205
+    },
+    "human_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/human_male/head_hair.png",
+          "offset_px": [
+            89,
+            20
+          ],
+          "size_px": [
+            76,
+            79
+          ],
+          "pivot_px": [
+            127.0,
+            20
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/human_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            210
+          ],
+          "size_px": [
+            35,
+            32
+          ],
+          "pivot_px": [
+            66.5,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/human_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            210
+          ],
+          "size_px": [
+            36,
+            32
+          ],
+          "pivot_px": [
+            188.0,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/human_male/arm_screen_left.png",
+          "offset_px": [
+            50,
+            103
+          ],
+          "size_px": [
+            50,
+            107
+          ],
+          "pivot_px": [
+            75.0,
+            103
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/human_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            104
+          ],
+          "size_px": [
+            48,
+            106
+          ],
+          "pivot_px": [
+            181.0,
+            104
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/human_male/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            141,
+            174
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/human_male/torso_neck.png",
+          "offset_px": [
+            93,
+            89
+          ],
+          "size_px": [
+            69,
+            106
+          ],
+          "pivot_px": [
+            127.5,
+            89
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 210
+    },
+    "orc_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/orc_female/head_hair.png",
+          "offset_px": [
+            90,
+            23
+          ],
+          "size_px": [
+            75,
+            92
+          ],
+          "pivot_px": [
+            127.5,
+            23
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/orc_female/hand_screen_left.png",
+          "offset_px": [
+            49,
+            211
+          ],
+          "size_px": [
+            35,
+            31
+          ],
+          "pivot_px": [
+            66.5,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/orc_female/hand_screen_right.png",
+          "offset_px": [
+            170,
+            211
+          ],
+          "size_px": [
+            36,
+            31
+          ],
+          "pivot_px": [
+            188.0,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/orc_female/arm_screen_left.png",
+          "offset_px": [
+            51,
+            104
+          ],
+          "size_px": [
+            49,
+            107
+          ],
+          "pivot_px": [
+            75.5,
+            104
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/orc_female/arm_screen_right.png",
+          "offset_px": [
+            157,
+            104
+          ],
+          "size_px": [
+            48,
+            107
+          ],
+          "pivot_px": [
+            181.0,
+            104
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/orc_female/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            142,
+            174
+          ],
+          "pivot_px": [
+            128.0,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/orc_female/torso_neck.png",
+          "offset_px": [
+            93,
+            93
+          ],
+          "size_px": [
+            69,
+            102
+          ],
+          "pivot_px": [
+            127.5,
+            93
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 211
+    },
+    "orc_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/orc_male/head_hair.png",
+          "offset_px": [
+            95,
+            11
+          ],
+          "size_px": [
+            66,
+            88
+          ],
+          "pivot_px": [
+            128.0,
+            11
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/orc_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            211
+          ],
+          "size_px": [
+            35,
+            31
+          ],
+          "pivot_px": [
+            66.5,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/orc_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            211
+          ],
+          "size_px": [
+            37,
+            31
+          ],
+          "pivot_px": [
+            188.5,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/orc_male/arm_screen_left.png",
+          "offset_px": [
+            50,
+            102
+          ],
+          "size_px": [
+            50,
+            109
+          ],
+          "pivot_px": [
+            75.0,
+            102
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/orc_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            102
+          ],
+          "size_px": [
+            49,
+            109
+          ],
+          "pivot_px": [
+            181.5,
+            102
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/orc_male/lower_body.png",
+          "offset_px": [
+            56,
+            195
+          ],
+          "size_px": [
+            143,
+            175
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/orc_male/torso_neck.png",
+          "offset_px": [
+            93,
+            91
+          ],
+          "size_px": [
+            69,
+            104
+          ],
+          "pivot_px": [
+            127.5,
+            91
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 211
+    },
+    "tiefling_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/tiefling_female/head_hair.png",
+          "offset_px": [
+            85,
+            18
+          ],
+          "size_px": [
+            84,
+            93
+          ],
+          "pivot_px": [
+            127.0,
+            18
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/tiefling_female/hand_screen_left.png",
+          "offset_px": [
+            51,
+            209
+          ],
+          "size_px": [
+            33,
+            33
+          ],
+          "pivot_px": [
+            67.5,
+            209
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/tiefling_female/hand_screen_right.png",
+          "offset_px": [
+            170,
+            209
+          ],
+          "size_px": [
+            38,
+            30
+          ],
+          "pivot_px": [
+            189.0,
+            209
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/tiefling_female/arm_screen_left.png",
+          "offset_px": [
+            52,
+            101
+          ],
+          "size_px": [
+            50,
+            108
+          ],
+          "pivot_px": [
+            77.0,
+            101
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/tiefling_female/arm_screen_right.png",
+          "offset_px": [
+            155,
+            106
+          ],
+          "size_px": [
+            48,
+            103
+          ],
+          "pivot_px": [
+            179.0,
+            106
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/tiefling_female/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            166,
+            174
+          ],
+          "pivot_px": [
+            140.0,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/tiefling_female/torso_neck.png",
+          "offset_px": [
+            93,
+            95
+          ],
+          "size_px": [
+            69,
+            100
+          ],
+          "pivot_px": [
+            127.5,
+            95
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 209
+    },
+    "tiefling_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/tiefling_male/head_hair.png",
+          "offset_px": [
+            87,
+            17
+          ],
+          "size_px": [
+            82,
+            82
+          ],
+          "pivot_px": [
+            128.0,
+            17
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/tiefling_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            210
+          ],
+          "size_px": [
+            36,
+            32
+          ],
+          "pivot_px": [
+            67.0,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/tiefling_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            210
+          ],
+          "size_px": [
+            36,
+            29
+          ],
+          "pivot_px": [
+            188.0,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/tiefling_male/arm_screen_left.png",
+          "offset_px": [
+            50,
+            103
+          ],
+          "size_px": [
+            50,
+            107
+          ],
+          "pivot_px": [
+            75.0,
+            103
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/tiefling_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            103
+          ],
+          "size_px": [
+            48,
+            107
+          ],
+          "pivot_px": [
+            181.0,
+            103
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/tiefling_male/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            164,
+            174
+          ],
+          "pivot_px": [
+            139.0,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/tiefling_male/torso_neck.png",
+          "offset_px": [
+            93,
+            91
+          ],
+          "size_px": [
+            69,
+            104
+          ],
+          "pivot_px": [
+            127.5,
+            91
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 210
+    },
+    "dragonborn_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/dragonborn_male/head_hair.png",
+          "offset_px": [
+            82,
+            18
+          ],
+          "size_px": [
+            92,
+            88
+          ],
+          "pivot_px": [
+            128.0,
+            18.0
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/dragonborn_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            210
+          ],
+          "size_px": [
+            35,
+            32
+          ],
+          "pivot_px": [
+            66.5,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/dragonborn_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            210
+          ],
+          "size_px": [
+            36,
+            32
+          ],
+          "pivot_px": [
+            188.0,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/dragonborn_male/arm_screen_left.png",
+          "offset_px": [
+            50,
+            103
+          ],
+          "size_px": [
+            50,
+            107
+          ],
+          "pivot_px": [
+            75.0,
+            103
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/dragonborn_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            104
+          ],
+          "size_px": [
+            48,
+            106
+          ],
+          "pivot_px": [
+            181.0,
+            104
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/dragonborn_male/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            141,
+            174
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/dragonborn_male/torso_neck.png",
+          "offset_px": [
+            93,
+            89
+          ],
+          "size_px": [
+            69,
+            106
+          ],
+          "pivot_px": [
+            127.5,
+            89
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 210
+    },
+    "dragonborn_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/dragonborn_female/head_hair.png",
+          "offset_px": [
+            86,
+            20
+          ],
+          "size_px": [
+            84,
+            87
+          ],
+          "pivot_px": [
+            128.0,
+            20.0
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/dragonborn_female/hand_screen_left.png",
+          "offset_px": [
+            57,
+            205
+          ],
+          "size_px": [
+            30,
+            29
+          ],
+          "pivot_px": [
+            72.0,
+            205
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/dragonborn_female/hand_screen_right.png",
+          "offset_px": [
+            167,
+            205
+          ],
+          "size_px": [
+            31,
+            29
+          ],
+          "pivot_px": [
+            182.5,
+            205
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/dragonborn_female/arm_screen_left.png",
+          "offset_px": [
+            58,
+            101
+          ],
+          "size_px": [
+            46,
+            104
+          ],
+          "pivot_px": [
+            81.0,
+            101
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/dragonborn_female/arm_screen_right.png",
+          "offset_px": [
+            153,
+            101
+          ],
+          "size_px": [
+            44,
+            104
+          ],
+          "pivot_px": [
+            175.0,
+            101
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/dragonborn_female/lower_body.png",
+          "offset_px": [
+            61,
+            195
+          ],
+          "size_px": [
+            133,
+            173
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/dragonborn_female/torso_neck.png",
+          "offset_px": [
+            93,
+            94
+          ],
+          "size_px": [
+            69,
+            101
+          ],
+          "pivot_px": [
+            127.5,
+            94
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 205
+    },
+    "gnome_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/gnome_male/head_hair.png",
+          "offset_px": [
+            86,
+            24
+          ],
+          "size_px": [
+            84,
+            81
+          ],
+          "pivot_px": [
+            128.0,
+            24.0
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/gnome_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            211
+          ],
+          "size_px": [
+            36,
+            31
+          ],
+          "pivot_px": [
+            67.0,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/gnome_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            211
+          ],
+          "size_px": [
+            36,
+            31
+          ],
+          "pivot_px": [
+            188.0,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/gnome_male/arm_screen_left.png",
+          "offset_px": [
+            50,
+            103
+          ],
+          "size_px": [
+            50,
+            108
+          ],
+          "pivot_px": [
+            75.0,
+            103
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/gnome_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            104
+          ],
+          "size_px": [
+            48,
+            107
+          ],
+          "pivot_px": [
+            181.0,
+            104
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/gnome_male/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            142,
+            174
+          ],
+          "pivot_px": [
+            128.0,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/gnome_male/torso_neck.png",
+          "offset_px": [
+            93,
+            92
+          ],
+          "size_px": [
+            69,
+            103
+          ],
+          "pivot_px": [
+            127.5,
+            92
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 211
+    },
+    "gnome_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/gnome_female/head_hair.png",
+          "offset_px": [
+            86,
+            28
+          ],
+          "size_px": [
+            84,
+            79
+          ],
+          "pivot_px": [
+            128.0,
+            28.0
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/gnome_female/hand_screen_left.png",
+          "offset_px": [
+            59,
+            201
+          ],
+          "size_px": [
+            29,
+            28
+          ],
+          "pivot_px": [
+            73.5,
+            201
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/gnome_female/hand_screen_right.png",
+          "offset_px": [
+            167,
+            201
+          ],
+          "size_px": [
+            29,
+            28
+          ],
+          "pivot_px": [
+            181.5,
+            201
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/gnome_female/arm_screen_left.png",
+          "offset_px": [
+            61,
+            107
+          ],
+          "size_px": [
+            43,
+            94
+          ],
+          "pivot_px": [
+            82.5,
+            107
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/gnome_female/arm_screen_right.png",
+          "offset_px": [
+            153,
+            105
+          ],
+          "size_px": [
+            42,
+            96
+          ],
+          "pivot_px": [
+            174.0,
+            105
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/gnome_female/lower_body.png",
+          "offset_px": [
+            60,
+            195
+          ],
+          "size_px": [
+            135,
+            172
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/gnome_female/torso_neck.png",
+          "offset_px": [
+            93,
+            91
+          ],
+          "size_px": [
+            69,
+            104
+          ],
+          "pivot_px": [
+            127.5,
+            91
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 201
+    },
+    "goliath_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/goliath_male/head_hair.png",
+          "offset_px": [
+            89,
+            21
+          ],
+          "size_px": [
+            78,
+            84
+          ],
+          "pivot_px": [
+            128.0,
+            21.0
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/goliath_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            210
+          ],
+          "size_px": [
+            35,
+            32
+          ],
+          "pivot_px": [
+            66.5,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/goliath_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            210
+          ],
+          "size_px": [
+            36,
+            32
+          ],
+          "pivot_px": [
+            188.0,
+            210
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/goliath_male/arm_screen_left.png",
+          "offset_px": [
+            50,
+            103
+          ],
+          "size_px": [
+            50,
+            107
+          ],
+          "pivot_px": [
+            75.0,
+            103
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/goliath_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            104
+          ],
+          "size_px": [
+            48,
+            106
+          ],
+          "pivot_px": [
+            181.0,
+            104
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/goliath_male/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            141,
+            174
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/goliath_male/torso_neck.png",
+          "offset_px": [
+            93,
+            89
+          ],
+          "size_px": [
+            69,
+            106
+          ],
+          "pivot_px": [
+            127.5,
+            89
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 210
+    },
+    "goliath_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/goliath_female/head_hair.png",
+          "offset_px": [
+            92,
+            23
+          ],
+          "size_px": [
+            72,
+            84
+          ],
+          "pivot_px": [
+            128.0,
+            23.0
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/goliath_female/hand_screen_left.png",
+          "offset_px": [
+            57,
+            205
+          ],
+          "size_px": [
+            30,
+            29
+          ],
+          "pivot_px": [
+            72.0,
+            205
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/goliath_female/hand_screen_right.png",
+          "offset_px": [
+            167,
+            205
+          ],
+          "size_px": [
+            31,
+            29
+          ],
+          "pivot_px": [
+            182.5,
+            205
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/goliath_female/arm_screen_left.png",
+          "offset_px": [
+            58,
+            101
+          ],
+          "size_px": [
+            46,
+            104
+          ],
+          "pivot_px": [
+            81.0,
+            101
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/goliath_female/arm_screen_right.png",
+          "offset_px": [
+            153,
+            101
+          ],
+          "size_px": [
+            44,
+            104
+          ],
+          "pivot_px": [
+            175.0,
+            101
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/goliath_female/lower_body.png",
+          "offset_px": [
+            61,
+            195
+          ],
+          "size_px": [
+            133,
+            173
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/goliath_female/torso_neck.png",
+          "offset_px": [
+            93,
+            94
+          ],
+          "size_px": [
+            69,
+            101
+          ],
+          "pivot_px": [
+            127.5,
+            94
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 205
+    },
+    "halfling_male": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/halfling_male/head_hair.png",
+          "offset_px": [
+            87,
+            25
+          ],
+          "size_px": [
+            82,
+            80
+          ],
+          "pivot_px": [
+            128.0,
+            25.0
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/halfling_male/hand_screen_left.png",
+          "offset_px": [
+            49,
+            211
+          ],
+          "size_px": [
+            36,
+            31
+          ],
+          "pivot_px": [
+            67.0,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/halfling_male/hand_screen_right.png",
+          "offset_px": [
+            170,
+            211
+          ],
+          "size_px": [
+            36,
+            31
+          ],
+          "pivot_px": [
+            188.0,
+            211
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/halfling_male/arm_screen_left.png",
+          "offset_px": [
+            50,
+            103
+          ],
+          "size_px": [
+            50,
+            108
+          ],
+          "pivot_px": [
+            75.0,
+            103
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/halfling_male/arm_screen_right.png",
+          "offset_px": [
+            157,
+            104
+          ],
+          "size_px": [
+            48,
+            107
+          ],
+          "pivot_px": [
+            181.0,
+            104
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/halfling_male/lower_body.png",
+          "offset_px": [
+            57,
+            195
+          ],
+          "size_px": [
+            142,
+            174
+          ],
+          "pivot_px": [
+            128.0,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/halfling_male/torso_neck.png",
+          "offset_px": [
+            93,
+            92
+          ],
+          "size_px": [
+            69,
+            103
+          ],
+          "pivot_px": [
+            127.5,
+            92
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 211
+    },
+    "halfling_female": {
+      "parts": {
+        "head_hair": {
+          "path": "bases/halfling_female/head_hair.png",
+          "offset_px": [
+            85,
+            32
+          ],
+          "size_px": [
+            86,
+            75
+          ],
+          "pivot_px": [
+            128.0,
+            32.0
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_left": {
+          "path": "bases/halfling_female/hand_screen_left.png",
+          "offset_px": [
+            59,
+            201
+          ],
+          "size_px": [
+            29,
+            28
+          ],
+          "pivot_px": [
+            73.5,
+            201
+          ],
+          "group": "body_shared"
+        },
+        "hand_screen_right": {
+          "path": "bases/halfling_female/hand_screen_right.png",
+          "offset_px": [
+            167,
+            201
+          ],
+          "size_px": [
+            29,
+            28
+          ],
+          "pivot_px": [
+            181.5,
+            201
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_left": {
+          "path": "bases/halfling_female/arm_screen_left.png",
+          "offset_px": [
+            61,
+            107
+          ],
+          "size_px": [
+            43,
+            94
+          ],
+          "pivot_px": [
+            82.5,
+            107
+          ],
+          "group": "body_shared"
+        },
+        "arm_screen_right": {
+          "path": "bases/halfling_female/arm_screen_right.png",
+          "offset_px": [
+            153,
+            105
+          ],
+          "size_px": [
+            42,
+            96
+          ],
+          "pivot_px": [
+            174.0,
+            105
+          ],
+          "group": "body_shared"
+        },
+        "lower_body": {
+          "path": "bases/halfling_female/lower_body.png",
+          "offset_px": [
+            60,
+            195
+          ],
+          "size_px": [
+            135,
+            172
+          ],
+          "pivot_px": [
+            127.5,
+            195
+          ],
+          "group": "body_shared"
+        },
+        "torso_neck": {
+          "path": "bases/halfling_female/torso_neck.png",
+          "offset_px": [
+            93,
+            91
+          ],
+          "size_px": [
+            69,
+            104
+          ],
+          "pivot_px": [
+            127.5,
+            91
+          ],
+          "group": "body_shared"
+        }
+      },
+      "order": [
+        "lower_body",
+        "torso_neck",
+        "arm_screen_left",
+        "arm_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "head_hair"
+      ],
+      "wrist_y": 201
+    }
+  },
+  "outfits": {
+    "fighter": {
+      "parts": {
+        "armwear_screen_left": {
+          "path": "outfits/fighter/armwear_screen_left.png",
+          "offset_px": [
+            49,
+            171
+          ],
+          "size_px": [
+            39,
+            44
+          ],
+          "pivot_px": [
+            68.5,
+            171
+          ],
+          "group": "detached_cuff"
+        },
+        "armwear_screen_right": {
+          "path": "outfits/fighter/armwear_screen_right.png",
+          "offset_px": [
+            169,
+            171
+          ],
+          "size_px": [
+            39,
+            44
+          ],
+          "pivot_px": [
+            188.5,
+            171
+          ],
+          "group": "detached_cuff"
+        },
+        "boots_screen_left": {
+          "path": "outfits/fighter/boots_screen_left.png",
+          "offset_px": [
+            55,
+            296
+          ],
+          "size_px": [
+            67,
+            76
+          ],
+          "pivot_px": [
+            88.5,
+            296
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_right": {
+          "path": "outfits/fighter/boots_screen_right.png",
+          "offset_px": [
+            134,
+            296
+          ],
+          "size_px": [
+            67,
+            76
+          ],
+          "pivot_px": [
+            167.5,
+            296
+          ],
+          "group": "body_shared"
+        },
+        "collar_shoulders": {
+          "path": "outfits/fighter/collar_shoulders.png",
+          "offset_px": [
+            76,
+            95
+          ],
+          "size_px": [
+            117,
+            32
+          ],
+          "pivot_px": [
+            134.5,
+            95
+          ],
+          "group": "body_shared"
+        },
+        "waist_trim": {
+          "path": "outfits/fighter/waist_trim.png",
+          "offset_px": [
+            83,
+            181
+          ],
+          "size_px": [
+            90,
+            42
+          ],
+          "pivot_px": [
+            128.0,
+            181
+          ],
+          "group": "body_shared"
+        },
+        "lower_outfit": {
+          "path": "outfits/fighter/lower_outfit.png",
+          "offset_px": [
+            72,
+            223
+          ],
+          "size_px": [
+            112,
+            73
+          ],
+          "pivot_px": [
+            128.0,
+            223
+          ],
+          "group": "body_shared"
+        },
+        "chest": {
+          "path": "outfits/fighter/chest.png",
+          "offset_px": [
+            84,
+            127
+          ],
+          "size_px": [
+            109,
+            54
+          ],
+          "pivot_px": [
+            138.5,
+            127
+          ],
+          "group": "body_shared"
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": false
+    },
+    "bard": {
+      "parts": {
+        "armwear_screen_left": {
+          "path": "outfits/bard/armwear_screen_left.png",
+          "offset_px": [
+            47,
+            99
+          ],
+          "size_px": [
+            54,
+            117
+          ],
+          "pivot_px": [
+            74.0,
+            99
+          ],
+          "group": "body_shared"
+        },
+        "armwear_screen_right": {
+          "path": "outfits/bard/armwear_screen_right.png",
+          "offset_px": [
+            150,
+            98
+          ],
+          "size_px": [
+            60,
+            121
+          ],
+          "pivot_px": [
+            180.0,
+            98
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_left": {
+          "path": "outfits/bard/boots_screen_left.png",
+          "offset_px": [
+            55,
+            297
+          ],
+          "size_px": [
+            66,
+            75
+          ],
+          "pivot_px": [
+            88.0,
+            297
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_right": {
+          "path": "outfits/bard/boots_screen_right.png",
+          "offset_px": [
+            135,
+            297
+          ],
+          "size_px": [
+            66,
+            75
+          ],
+          "pivot_px": [
+            168.0,
+            297
+          ],
+          "group": "body_shared"
+        },
+        "collar_shoulders": {
+          "path": "outfits/bard/collar_shoulders.png",
+          "offset_px": [
+            97,
+            92
+          ],
+          "size_px": [
+            60,
+            37
+          ],
+          "pivot_px": [
+            127.0,
+            92
+          ],
+          "group": "body_shared"
+        },
+        "waist_trim": {
+          "path": "outfits/bard/waist_trim.png",
+          "offset_px": [
+            52,
+            181
+          ],
+          "size_px": [
+            147,
+            44
+          ],
+          "pivot_px": [
+            125.5,
+            181
+          ],
+          "group": "body_shared"
+        },
+        "lower_outfit": {
+          "path": "outfits/bard/lower_outfit.png",
+          "offset_px": [
+            73,
+            225
+          ],
+          "size_px": [
+            109,
+            72
+          ],
+          "pivot_px": [
+            127.5,
+            225
+          ],
+          "group": "body_shared"
+        },
+        "chest": {
+          "path": "outfits/bard/chest.png",
+          "offset_px": [
+            87,
+            129
+          ],
+          "size_px": [
+            83,
+            52
+          ],
+          "pivot_px": [
+            128.5,
+            129
+          ],
+          "group": "body_shared"
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": true
+    },
+    "cleric": {
+      "parts": {
+        "armwear_screen_left": {
+          "path": "outfits/cleric/armwear_screen_left.png",
+          "offset_px": [
+            47,
+            159
+          ],
+          "size_px": [
+            42,
+            57
+          ],
+          "pivot_px": [
+            68.0,
+            159
+          ],
+          "group": "detached_cuff"
+        },
+        "armwear_screen_right": {
+          "path": "outfits/cleric/armwear_screen_right.png",
+          "offset_px": [
+            168,
+            159
+          ],
+          "size_px": [
+            41,
+            57
+          ],
+          "pivot_px": [
+            188.5,
+            159
+          ],
+          "group": "detached_cuff"
+        },
+        "boots_screen_left": {
+          "path": "outfits/cleric/boots_screen_left.png",
+          "offset_px": [
+            54,
+            295
+          ],
+          "size_px": [
+            67,
+            77
+          ],
+          "pivot_px": [
+            87.5,
+            295
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_right": {
+          "path": "outfits/cleric/boots_screen_right.png",
+          "offset_px": [
+            136,
+            295
+          ],
+          "size_px": [
+            66,
+            77
+          ],
+          "pivot_px": [
+            169.0,
+            295
+          ],
+          "group": "body_shared"
+        },
+        "collar_shoulders": {
+          "path": "outfits/cleric/collar_shoulders.png",
+          "offset_px": [
+            62,
+            86
+          ],
+          "size_px": [
+            132,
+            38
+          ],
+          "pivot_px": [
+            128.0,
+            86
+          ],
+          "group": "body_shared"
+        },
+        "waist_trim": {
+          "path": "outfits/cleric/waist_trim.png",
+          "offset_px": [
+            46,
+            180
+          ],
+          "size_px": [
+            164,
+            42
+          ],
+          "pivot_px": [
+            128.0,
+            180
+          ],
+          "group": "body_shared"
+        },
+        "lower_outfit": {
+          "path": "outfits/cleric/lower_outfit.png",
+          "offset_px": [
+            46,
+            222
+          ],
+          "size_px": [
+            164,
+            73
+          ],
+          "pivot_px": [
+            128.0,
+            222
+          ],
+          "group": "body_shared"
+        },
+        "chest": {
+          "path": "outfits/cleric/chest.png",
+          "offset_px": [
+            57,
+            124
+          ],
+          "size_px": [
+            142,
+            56
+          ],
+          "pivot_px": [
+            128.0,
+            124
+          ],
+          "group": "body_shared"
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": false
+    },
+    "paladin": {
+      "parts": {
+        "armwear_screen_left": {
+          "path": "outfits/paladin/armwear_screen_left.png",
+          "offset_px": [
+            47,
+            155
+          ],
+          "size_px": [
+            42,
+            61
+          ],
+          "pivot_px": [
+            68.0,
+            155
+          ],
+          "group": "detached_cuff"
+        },
+        "armwear_screen_right": {
+          "path": "outfits/paladin/armwear_screen_right.png",
+          "offset_px": [
+            168,
+            156
+          ],
+          "size_px": [
+            41,
+            60
+          ],
+          "pivot_px": [
+            188.5,
+            156
+          ],
+          "group": "detached_cuff"
+        },
+        "boots_screen_left": {
+          "path": "outfits/paladin/boots_screen_left.png",
+          "offset_px": [
+            57,
+            273
+          ],
+          "size_px": [
+            71,
+            99
+          ],
+          "pivot_px": [
+            92.5,
+            273
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_right": {
+          "path": "outfits/paladin/boots_screen_right.png",
+          "offset_px": [
+            128,
+            273
+          ],
+          "size_px": [
+            71,
+            99
+          ],
+          "pivot_px": [
+            163.5,
+            273
+          ],
+          "group": "body_shared"
+        },
+        "collar_shoulders": {
+          "path": "outfits/paladin/collar_shoulders.png",
+          "offset_px": [
+            60,
+            84
+          ],
+          "size_px": [
+            136,
+            43
+          ],
+          "pivot_px": [
+            128.0,
+            84
+          ],
+          "group": "body_shared"
+        },
+        "waist_trim": {
+          "path": "outfits/paladin/waist_trim.png",
+          "offset_px": [
+            45,
+            181
+          ],
+          "size_px": [
+            163,
+            43
+          ],
+          "pivot_px": [
+            126.5,
+            181
+          ],
+          "group": "body_shared"
+        },
+        "lower_outfit": {
+          "path": "outfits/paladin/lower_outfit.png",
+          "offset_px": [
+            48,
+            224
+          ],
+          "size_px": [
+            160,
+            49
+          ],
+          "pivot_px": [
+            128.0,
+            224
+          ],
+          "group": "body_shared"
+        },
+        "chest": {
+          "path": "outfits/paladin/chest.png",
+          "offset_px": [
+            57,
+            127
+          ],
+          "size_px": [
+            142,
+            54
+          ],
+          "pivot_px": [
+            128.0,
+            127
+          ],
+          "group": "body_shared"
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": false
+    },
+    "ranger": {
+      "parts": {
+        "armwear_screen_left": {
+          "path": "outfits/ranger/armwear_screen_left.png",
+          "offset_px": [
+            48,
+            170
+          ],
+          "size_px": [
+            39,
+            49
+          ],
+          "pivot_px": [
+            67.5,
+            170
+          ],
+          "group": "detached_cuff"
+        },
+        "armwear_screen_right": {
+          "path": "outfits/ranger/armwear_screen_right.png",
+          "offset_px": [
+            170,
+            170
+          ],
+          "size_px": [
+            38,
+            49
+          ],
+          "pivot_px": [
+            189.0,
+            170
+          ],
+          "group": "detached_cuff"
+        },
+        "boots_screen_left": {
+          "path": "outfits/ranger/boots_screen_left.png",
+          "offset_px": [
+            54,
+            297
+          ],
+          "size_px": [
+            74,
+            75
+          ],
+          "pivot_px": [
+            91.0,
+            297
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_right": {
+          "path": "outfits/ranger/boots_screen_right.png",
+          "offset_px": [
+            128,
+            297
+          ],
+          "size_px": [
+            74,
+            75
+          ],
+          "pivot_px": [
+            165.0,
+            297
+          ],
+          "group": "body_shared"
+        },
+        "collar_shoulders": {
+          "path": "outfits/ranger/collar_shoulders.png",
+          "offset_px": [
+            64,
+            92
+          ],
+          "size_px": [
+            128,
+            34
+          ],
+          "pivot_px": [
+            128.0,
+            92
+          ],
+          "group": "body_shared"
+        },
+        "lower_outfit": {
+          "path": "outfits/ranger/lower_outfit.png",
+          "offset_px": [
+            68,
+            180
+          ],
+          "size_px": [
+            120,
+            117
+          ],
+          "pivot_px": [
+            128.0,
+            180
+          ],
+          "group": "body_shared"
+        },
+        "chest": {
+          "path": "outfits/ranger/chest.png",
+          "offset_px": [
+            64,
+            126
+          ],
+          "size_px": [
+            127,
+            54
+          ],
+          "pivot_px": [
+            127.5,
+            126
+          ],
+          "group": "body_shared"
+        },
+        "cape_back": {
+          "path": "outfits/ranger/cape_back.png",
+          "offset_px": [
+            33,
+            117
+          ],
+          "size_px": [
+            190,
+            184
+          ],
+          "pivot_px": [
+            128.0,
+            117
+          ],
+          "group": "body_shared"
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [
+        "cape_back"
+      ],
+      "armwear_integrated": false
+    },
+    "rogue": {
+      "parts": {
+        "armwear_screen_left": {
+          "path": "outfits/rogue/armwear_screen_left.png",
+          "offset_px": [
+            51,
+            173
+          ],
+          "size_px": [
+            35,
+            43
+          ],
+          "pivot_px": [
+            68.5,
+            173
+          ],
+          "group": "detached_cuff"
+        },
+        "armwear_screen_right": {
+          "path": "outfits/rogue/armwear_screen_right.png",
+          "offset_px": [
+            171,
+            173
+          ],
+          "size_px": [
+            34,
+            43
+          ],
+          "pivot_px": [
+            188.0,
+            173
+          ],
+          "group": "detached_cuff"
+        },
+        "boots_screen_left": {
+          "path": "outfits/rogue/boots_screen_left.png",
+          "offset_px": [
+            57,
+            297
+          ],
+          "size_px": [
+            62,
+            75
+          ],
+          "pivot_px": [
+            88.0,
+            297
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_right": {
+          "path": "outfits/rogue/boots_screen_right.png",
+          "offset_px": [
+            136,
+            297
+          ],
+          "size_px": [
+            63,
+            75
+          ],
+          "pivot_px": [
+            167.5,
+            297
+          ],
+          "group": "body_shared"
+        },
+        "collar_shoulders": {
+          "path": "outfits/rogue/collar_shoulders.png",
+          "offset_px": [
+            78,
+            84
+          ],
+          "size_px": [
+            114,
+            44
+          ],
+          "pivot_px": [
+            135.0,
+            84
+          ],
+          "group": "body_shared"
+        },
+        "waist_trim": {
+          "path": "outfits/rogue/waist_trim.png",
+          "offset_px": [
+            52,
+            182
+          ],
+          "size_px": [
+            151,
+            40
+          ],
+          "pivot_px": [
+            127.5,
+            182
+          ],
+          "group": "body_shared"
+        },
+        "lower_outfit": {
+          "path": "outfits/rogue/lower_outfit.png",
+          "offset_px": [
+            55,
+            222
+          ],
+          "size_px": [
+            146,
+            75
+          ],
+          "pivot_px": [
+            128.0,
+            222
+          ],
+          "group": "body_shared"
+        },
+        "chest": {
+          "path": "outfits/rogue/chest.png",
+          "offset_px": [
+            81,
+            128
+          ],
+          "size_px": [
+            114,
+            54
+          ],
+          "pivot_px": [
+            138.0,
+            128
+          ],
+          "group": "body_shared"
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": false
+    },
+    "sorcerer": {
+      "parts": {
+        "armwear_screen_left": {
+          "path": "outfits/sorcerer/armwear_screen_left.png",
+          "offset_px": [
+            42,
+            95
+          ],
+          "size_px": [
+            58,
+            127
+          ],
+          "pivot_px": [
+            71.0,
+            95
+          ],
+          "group": "body_shared"
+        },
+        "armwear_screen_right": {
+          "path": "outfits/sorcerer/armwear_screen_right.png",
+          "offset_px": [
+            157,
+            95
+          ],
+          "size_px": [
+            57,
+            127
+          ],
+          "pivot_px": [
+            185.5,
+            95
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_left": {
+          "path": "outfits/sorcerer/boots_screen_left.png",
+          "offset_px": [
+            55,
+            318
+          ],
+          "size_px": [
+            61,
+            54
+          ],
+          "pivot_px": [
+            85.5,
+            318
+          ],
+          "group": "body_shared"
+        },
+        "boots_screen_right": {
+          "path": "outfits/sorcerer/boots_screen_right.png",
+          "offset_px": [
+            139,
+            318
+          ],
+          "size_px": [
+            62,
+            54
+          ],
+          "pivot_px": [
+            170.0,
+            318
+          ],
+          "group": "body_shared"
+        },
+        "collar_shoulders": {
+          "path": "outfits/sorcerer/collar_shoulders.png",
+          "offset_px": [
+            92,
+            92
+          ],
+          "size_px": [
+            71,
+            37
+          ],
+          "pivot_px": [
+            127.5,
+            92
+          ],
+          "group": "body_shared"
+        },
+        "waist_trim": {
+          "path": "outfits/sorcerer/waist_trim.png",
+          "offset_px": [
+            87,
+            177
+          ],
+          "size_px": [
+            83,
+            37
+          ],
+          "pivot_px": [
+            128.5,
+            177
+          ],
+          "group": "body_shared"
+        },
+        "lower_outfit": {
+          "path": "outfits/sorcerer/lower_outfit.png",
+          "offset_px": [
+            56,
+            214
+          ],
+          "size_px": [
+            144,
+            104
+          ],
+          "pivot_px": [
+            128.0,
+            214
+          ],
+          "group": "body_shared"
+        },
+        "chest": {
+          "path": "outfits/sorcerer/chest.png",
+          "offset_px": [
+            93,
+            129
+          ],
+          "size_px": [
+            70,
+            48
+          ],
+          "pivot_px": [
+            128.0,
+            129
+          ],
+          "group": "body_shared"
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": true
+    },
+    "barbarian": {
+      "parts": {
+        "collar_shoulders": {
+          "group": "body_shared",
+          "path": "outfits/barbarian/collar_shoulders.png",
+          "offset_px": [
+            68,
+            94
+          ],
+          "size_px": [
+            120,
+            47
+          ],
+          "pivot_px": [
+            128.0,
+            94.0
+          ]
+        },
+        "chest": {
+          "group": "body_shared",
+          "path": "outfits/barbarian/chest.png",
+          "offset_px": [
+            86,
+            95
+          ],
+          "size_px": [
+            84,
+            94
+          ],
+          "pivot_px": [
+            128.0,
+            95.0
+          ]
+        },
+        "waist_trim": {
+          "group": "body_shared",
+          "path": "outfits/barbarian/waist_trim.png",
+          "offset_px": [
+            76,
+            175
+          ],
+          "size_px": [
+            104,
+            81
+          ],
+          "pivot_px": [
+            128.0,
+            175.0
+          ]
+        },
+        "lower_outfit": {
+          "group": "body_shared",
+          "path": "outfits/barbarian/lower_outfit.png",
+          "offset_px": [
+            71,
+            220
+          ],
+          "size_px": [
+            114,
+            79
+          ],
+          "pivot_px": [
+            128.0,
+            220.0
+          ]
+        },
+        "boots_screen_left": {
+          "group": "body_shared",
+          "path": "outfits/barbarian/boots_screen_left.png",
+          "offset_px": [
+            54,
+            284
+          ],
+          "size_px": [
+            69,
+            89
+          ],
+          "pivot_px": [
+            88.5,
+            284.0
+          ]
+        },
+        "boots_screen_right": {
+          "group": "body_shared",
+          "path": "outfits/barbarian/boots_screen_right.png",
+          "offset_px": [
+            134,
+            284
+          ],
+          "size_px": [
+            68,
+            89
+          ],
+          "pivot_px": [
+            168.0,
+            284.0
+          ]
+        },
+        "armwear_screen_left": {
+          "group": "detached_cuff",
+          "path": "outfits/barbarian/armwear_screen_left.png",
+          "offset_px": [
+            45,
+            160
+          ],
+          "size_px": [
+            45,
+            58
+          ],
+          "pivot_px": [
+            67.5,
+            160.0
+          ]
+        },
+        "armwear_screen_right": {
+          "group": "detached_cuff",
+          "path": "outfits/barbarian/armwear_screen_right.png",
+          "offset_px": [
+            166,
+            160
+          ],
+          "size_px": [
+            45,
+            58
+          ],
+          "pivot_px": [
+            188.5,
+            160.0
+          ]
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": false
+    },
+    "druid": {
+      "parts": {
+        "collar_shoulders": {
+          "group": "body_shared",
+          "path": "outfits/druid/collar_shoulders.png",
+          "offset_px": [
+            62,
+            97
+          ],
+          "size_px": [
+            132,
+            35
+          ],
+          "pivot_px": [
+            128.0,
+            97.0
+          ]
+        },
+        "chest": {
+          "group": "body_shared",
+          "path": "outfits/druid/chest.png",
+          "offset_px": [
+            87,
+            95
+          ],
+          "size_px": [
+            82,
+            94
+          ],
+          "pivot_px": [
+            128.0,
+            95.0
+          ]
+        },
+        "waist_trim": {
+          "group": "body_shared",
+          "path": "outfits/druid/waist_trim.png",
+          "offset_px": [
+            76,
+            175
+          ],
+          "size_px": [
+            104,
+            64
+          ],
+          "pivot_px": [
+            128.0,
+            175.0
+          ]
+        },
+        "lower_outfit": {
+          "group": "body_shared",
+          "path": "outfits/druid/lower_outfit.png",
+          "offset_px": [
+            71,
+            220
+          ],
+          "size_px": [
+            114,
+            79
+          ],
+          "pivot_px": [
+            128.0,
+            220.0
+          ]
+        },
+        "boots_screen_left": {
+          "group": "body_shared",
+          "path": "outfits/druid/boots_screen_left.png",
+          "offset_px": [
+            54,
+            293
+          ],
+          "size_px": [
+            69,
+            80
+          ],
+          "pivot_px": [
+            88.5,
+            293.0
+          ]
+        },
+        "boots_screen_right": {
+          "group": "body_shared",
+          "path": "outfits/druid/boots_screen_right.png",
+          "offset_px": [
+            134,
+            293
+          ],
+          "size_px": [
+            68,
+            80
+          ],
+          "pivot_px": [
+            168.0,
+            293.0
+          ]
+        },
+        "armwear_screen_left": {
+          "group": "detached_cuff",
+          "path": "outfits/druid/armwear_screen_left.png",
+          "offset_px": [
+            47,
+            167
+          ],
+          "size_px": [
+            41,
+            51
+          ],
+          "pivot_px": [
+            67.5,
+            167.0
+          ]
+        },
+        "armwear_screen_right": {
+          "group": "detached_cuff",
+          "path": "outfits/druid/armwear_screen_right.png",
+          "offset_px": [
+            168,
+            167
+          ],
+          "size_px": [
+            41,
+            51
+          ],
+          "pivot_px": [
+            188.5,
+            167.0
+          ]
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": false
+    },
+    "monk": {
+      "parts": {
+        "collar_shoulders": {
+          "group": "body_shared",
+          "path": "outfits/monk/collar_shoulders.png",
+          "offset_px": [
+            89,
+            95
+          ],
+          "size_px": [
+            78,
+            30
+          ],
+          "pivot_px": [
+            128.0,
+            95.0
+          ]
+        },
+        "chest": {
+          "group": "body_shared",
+          "path": "outfits/monk/chest.png",
+          "offset_px": [
+            87,
+            95
+          ],
+          "size_px": [
+            82,
+            94
+          ],
+          "pivot_px": [
+            128.0,
+            95.0
+          ]
+        },
+        "waist_trim": {
+          "group": "body_shared",
+          "path": "outfits/monk/waist_trim.png",
+          "offset_px": [
+            76,
+            174
+          ],
+          "size_px": [
+            104,
+            76
+          ],
+          "pivot_px": [
+            128.0,
+            174.0
+          ]
+        },
+        "lower_outfit": {
+          "group": "body_shared",
+          "path": "outfits/monk/lower_outfit.png",
+          "offset_px": [
+            70,
+            206
+          ],
+          "size_px": [
+            116,
+            108
+          ],
+          "pivot_px": [
+            128.0,
+            206.0
+          ]
+        },
+        "boots_screen_left": {
+          "group": "body_shared",
+          "path": "outfits/monk/boots_screen_left.png",
+          "offset_px": [
+            54,
+            290
+          ],
+          "size_px": [
+            69,
+            82
+          ],
+          "pivot_px": [
+            88.5,
+            290.0
+          ]
+        },
+        "boots_screen_right": {
+          "group": "body_shared",
+          "path": "outfits/monk/boots_screen_right.png",
+          "offset_px": [
+            133,
+            290
+          ],
+          "size_px": [
+            69,
+            82
+          ],
+          "pivot_px": [
+            167.5,
+            290.0
+          ]
+        },
+        "armwear_screen_left": {
+          "group": "detached_cuff",
+          "path": "outfits/monk/armwear_screen_left.png",
+          "offset_px": [
+            47,
+            168
+          ],
+          "size_px": [
+            40,
+            49
+          ],
+          "pivot_px": [
+            67.0,
+            168.0
+          ]
+        },
+        "armwear_screen_right": {
+          "group": "detached_cuff",
+          "path": "outfits/monk/armwear_screen_right.png",
+          "offset_px": [
+            169,
+            168
+          ],
+          "size_px": [
+            40,
+            49
+          ],
+          "pivot_px": [
+            189.0,
+            168.0
+          ]
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": false
+    },
+    "warlock": {
+      "parts": {
+        "collar_shoulders": {
+          "group": "body_shared",
+          "path": "outfits/warlock/collar_shoulders.png",
+          "offset_px": [
+            74,
+            95
+          ],
+          "size_px": [
+            108,
+            53
+          ],
+          "pivot_px": [
+            128.0,
+            95.0
+          ]
+        },
+        "chest": {
+          "group": "body_shared",
+          "path": "outfits/warlock/chest.png",
+          "offset_px": [
+            76,
+            95
+          ],
+          "size_px": [
+            104,
+            94
+          ],
+          "pivot_px": [
+            128.0,
+            95.0
+          ]
+        },
+        "waist_trim": {
+          "group": "body_shared",
+          "path": "outfits/warlock/waist_trim.png",
+          "offset_px": [
+            83,
+            175
+          ],
+          "size_px": [
+            90,
+            57
+          ],
+          "pivot_px": [
+            128.0,
+            175.0
+          ]
+        },
+        "lower_outfit": {
+          "group": "body_shared",
+          "path": "outfits/warlock/lower_outfit.png",
+          "offset_px": [
+            52,
+            185
+          ],
+          "size_px": [
+            152,
+            138
+          ],
+          "pivot_px": [
+            128.0,
+            185.0
+          ]
+        },
+        "boots_screen_left": {
+          "group": "body_shared",
+          "path": "outfits/warlock/boots_screen_left.png",
+          "offset_px": [
+            54,
+            315
+          ],
+          "size_px": [
+            63,
+            58
+          ],
+          "pivot_px": [
+            85.5,
+            315.0
+          ]
+        },
+        "boots_screen_right": {
+          "group": "body_shared",
+          "path": "outfits/warlock/boots_screen_right.png",
+          "offset_px": [
+            138,
+            315
+          ],
+          "size_px": [
+            64,
+            58
+          ],
+          "pivot_px": [
+            170.0,
+            315.0
+          ]
+        },
+        "armwear_screen_left": {
+          "group": "body_shared",
+          "path": "outfits/warlock/armwear_screen_left.png",
+          "offset_px": [
+            39,
+            100
+          ],
+          "size_px": [
+            66,
+            123
+          ],
+          "pivot_px": [
+            72.0,
+            100.0
+          ]
+        },
+        "armwear_screen_right": {
+          "group": "body_shared",
+          "path": "outfits/warlock/armwear_screen_right.png",
+          "offset_px": [
+            151,
+            100
+          ],
+          "size_px": [
+            66,
+            123
+          ],
+          "pivot_px": [
+            184.0,
+            100.0
+          ]
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": true
+    },
+    "wizard": {
+      "parts": {
+        "collar_shoulders": {
+          "group": "body_shared",
+          "path": "outfits/wizard/collar_shoulders.png",
+          "offset_px": [
+            74,
+            95
+          ],
+          "size_px": [
+            108,
+            53
+          ],
+          "pivot_px": [
+            128.0,
+            95.0
+          ]
+        },
+        "chest": {
+          "group": "body_shared",
+          "path": "outfits/wizard/chest.png",
+          "offset_px": [
+            76,
+            95
+          ],
+          "size_px": [
+            104,
+            94
+          ],
+          "pivot_px": [
+            128.0,
+            95.0
+          ]
+        },
+        "waist_trim": {
+          "group": "body_shared",
+          "path": "outfits/wizard/waist_trim.png",
+          "offset_px": [
+            83,
+            175
+          ],
+          "size_px": [
+            90,
+            57
+          ],
+          "pivot_px": [
+            128.0,
+            175.0
+          ]
+        },
+        "lower_outfit": {
+          "group": "body_shared",
+          "path": "outfits/wizard/lower_outfit.png",
+          "offset_px": [
+            52,
+            185
+          ],
+          "size_px": [
+            152,
+            138
+          ],
+          "pivot_px": [
+            128.0,
+            185.0
+          ]
+        },
+        "boots_screen_left": {
+          "group": "body_shared",
+          "path": "outfits/wizard/boots_screen_left.png",
+          "offset_px": [
+            54,
+            315
+          ],
+          "size_px": [
+            63,
+            58
+          ],
+          "pivot_px": [
+            85.5,
+            315.0
+          ]
+        },
+        "boots_screen_right": {
+          "group": "body_shared",
+          "path": "outfits/wizard/boots_screen_right.png",
+          "offset_px": [
+            138,
+            315
+          ],
+          "size_px": [
+            64,
+            58
+          ],
+          "pivot_px": [
+            170.0,
+            315.0
+          ]
+        },
+        "armwear_screen_left": {
+          "group": "body_shared",
+          "path": "outfits/wizard/armwear_screen_left.png",
+          "offset_px": [
+            39,
+            100
+          ],
+          "size_px": [
+            66,
+            123
+          ],
+          "pivot_px": [
+            72.0,
+            100.0
+          ]
+        },
+        "armwear_screen_right": {
+          "group": "body_shared",
+          "path": "outfits/wizard/armwear_screen_right.png",
+          "offset_px": [
+            151,
+            100
+          ],
+          "size_px": [
+            66,
+            123
+          ],
+          "pivot_px": [
+            184.0,
+            100.0
+          ]
+        }
+      },
+      "front_order": [
+        "lower_outfit",
+        "boots_screen_left",
+        "boots_screen_right",
+        "chest",
+        "waist_trim",
+        "collar_shoulders",
+        "armwear_screen_left",
+        "armwear_screen_right"
+      ],
+      "back_order": [],
+      "armwear_integrated": true
+    }
+  },
+  "equipment": {
+    "axe": {
+      "path": "equipment/axe/inventory.png",
+      "offset_px": [
+        37,
+        8
+      ],
+      "size_px": [
+        182,
+        368
+      ],
+      "pivot_px": [
+        128.0,
+        8
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/axe/held.png",
+        "size_px": [
+          182,
+          367
+        ],
+        "grip_px": [
+          76,
+          249
+        ],
+        "pose": "one_hand_out",
+        "attach_to": "screen_left",
+        "layer_z": "between_hand_and_fingers",
+        "scale": 0.26,
+        "rotation_deg": -6,
+        "offset_px": [
+          0,
+          0
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        }
+      }
+    },
+    "bard_instrument": {
+      "path": "equipment/bard_instrument/inventory.png",
+      "offset_px": [
+        56,
+        6
+      ],
+      "size_px": [
+        144,
+        371
+      ],
+      "pivot_px": [
+        128.0,
+        6
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/bard_instrument/held.png",
+        "size_px": [
+          247,
+          325
+        ],
+        "grip_px": [
+          134,
+          187
+        ],
+        "pose": "idle",
+        "attach_to": "back",
+        "layer_z": "behind_body",
+        "scale": 0.68,
+        "rotation_deg": 0.0,
+        "offset_px": [
+          0,
+          0
+        ],
+        "anim": {
+          "sway_deg": 0.0,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        },
+        "back_anchor_px": [
+          128,
+          174
+        ]
+      }
+    },
+    "bow": {
+      "path": "equipment/bow/inventory.png",
+      "offset_px": [
+        88,
+        3
+      ],
+      "size_px": [
+        79,
+        369
+      ],
+      "pivot_px": [
+        127.5,
+        3
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/bow/held.png",
+        "size_px": [
+          79,
+          369
+        ],
+        "grip_px": [
+          53,
+          178
+        ],
+        "pose": "bow_stance",
+        "attach_to": "screen_right",
+        "layer_z": "between_hand_and_fingers",
+        "scale": 0.38,
+        "rotation_deg": 6,
+        "offset_px": [
+          8,
+          2
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        }
+      }
+    },
+    "dagger": {
+      "path": "equipment/dagger/inventory.png",
+      "offset_px": [
+        71,
+        35
+      ],
+      "size_px": [
+        114,
+        312
+      ],
+      "pivot_px": [
+        128.0,
+        35
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/dagger/held.png",
+        "size_px": [
+          118,
+          295
+        ],
+        "grip_px": [
+          80,
+          69
+        ],
+        "pose": "dual_stance",
+        "attach_to": "dual_hands",
+        "layer_z": "between_hand_and_fingers",
+        "scale": 0.27,
+        "rotation_deg": 135,
+        "offset_px": [
+          0,
+          0
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        },
+        "mirror_second": true
+      }
+    },
+    "mace": {
+      "path": "equipment/mace/inventory.png",
+      "offset_px": [
+        68,
+        12
+      ],
+      "size_px": [
+        120,
+        356
+      ],
+      "pivot_px": [
+        128.0,
+        12
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/mace/held.png",
+        "size_px": [
+          120,
+          356
+        ],
+        "grip_px": [
+          47,
+          245
+        ],
+        "pose": "one_hand_out",
+        "attach_to": "screen_left",
+        "layer_z": "between_hand_and_fingers",
+        "scale": 0.35,
+        "rotation_deg": -6,
+        "offset_px": [
+          0,
+          0
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        }
+      }
+    },
+    "staff": {
+      "path": "equipment/staff/inventory.png",
+      "offset_px": [
+        82,
+        4
+      ],
+      "size_px": [
+        92,
+        375
+      ],
+      "pivot_px": [
+        128.0,
+        4
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/staff/held.png",
+        "size_px": [
+          92,
+          375
+        ],
+        "grip_px": [
+          46,
+          205
+        ],
+        "pose": "staff_hold",
+        "attach_to": "screen_left",
+        "layer_z": "between_hand_and_fingers",
+        "scale": 0.5,
+        "rotation_deg": 0,
+        "offset_px": [
+          0,
+          0
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        }
+      }
+    },
+    "sword": {
+      "path": "equipment/sword/inventory.png",
+      "offset_px": [
+        72,
+        23
+      ],
+      "size_px": [
+        112,
+        338
+      ],
+      "pivot_px": [
+        128.0,
+        23
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/sword/held.png",
+        "size_px": [
+          111,
+          335
+        ],
+        "grip_px": [
+          63,
+          270
+        ],
+        "pose": "one_hand_out",
+        "attach_to": "screen_left",
+        "layer_z": "between_hand_and_fingers",
+        "scale": 0.32,
+        "rotation_deg": 0,
+        "offset_px": [
+          -6,
+          0
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        }
+      }
+    },
+    "fire_magic": {
+      "path": "equipment/fire_magic/inventory.png",
+      "offset_px": [
+        94,
+        155
+      ],
+      "size_px": [
+        81,
+        78
+      ],
+      "pivot_px": [
+        134.5,
+        155.0
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/fire_magic/held.png",
+        "size_px": [
+          81,
+          78
+        ],
+        "grip_px": [
+          41,
+          76
+        ],
+        "pose": "cast_magic",
+        "attach_to": "screen_left",
+        "layer_z": "front_of_open_hand",
+        "scale": 0.52,
+        "rotation_deg": 0,
+        "offset_px": [
+          0,
+          0
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 2.5,
+          "vfx_pulse_scale": 0.06
+        }
+      }
+    },
+    "greatsword": {
+      "path": "equipment/greatsword/inventory.png",
+      "offset_px": [
+        45,
+        8
+      ],
+      "size_px": [
+        166,
+        368
+      ],
+      "pivot_px": [
+        128,
+        8
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/greatsword/held.png",
+        "size_px": [
+          134,
+          384
+        ],
+        "grip_px": [
+          72.911,
+          326.481
+        ],
+        "pose": "one_hand_out",
+        "attach_to": "screen_left",
+        "layer_z": "between_hand_and_fingers",
+        "scale": 0.29316,
+        "rotation_deg": -12,
+        "offset_px": [
+          -2,
+          4
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        }
+      }
+    },
+    "quarterstaff": {
+      "path": "equipment/quarterstaff/inventory.png",
+      "offset_px": [
+        112,
+        5
+      ],
+      "size_px": [
+        32,
+        374
+      ],
+      "pivot_px": [
+        128,
+        5
+      ],
+      "group": "body_shared",
+      "usage": "inventory_only",
+      "held": {
+        "path": "equipment/quarterstaff/held.png",
+        "size_px": [
+          32,
+          374
+        ],
+        "grip_px": [
+          13,
+          190
+        ],
+        "pose": "staff_hold",
+        "attach_to": "screen_left",
+        "layer_z": "between_hand_and_fingers",
+        "scale": 0.53,
+        "rotation_deg": 0,
+        "offset_px": [
+          0,
+          0
+        ],
+        "anim": {
+          "sway_deg": 1.8,
+          "phase_offset": 0.15,
+          "vfx_bob_px": 0.0,
+          "vfx_pulse_scale": 0.0
+        }
+      }
+    }
+  },
+  "animation": {
+    "mode": "grouped_procedural_candidate",
+    "duration_ms": 2600,
+    "suggested_fps": 30,
+    "recommended": "Rotate complete posed arm groups around their shoulder_pivot_px; use shared root transform. Desktop QA only; Android integration requires renderer support."
+  },
+  "fitting": "configs/fitting.json",
+  "part_order_note": "Order below is back-to-front. Parts belonging to same contiguous source are disjoint in rest pose; composite before resampling. Draw extracted head/hair once above costume in dressed render.",
+  "usage": "stage3_assets_preview",
+  "dressed_render_contract": [
+    "Draw outfit back parts.",
+    "Draw lower_body only through tail_clip_polygon if tail_clip; otherwise hide.",
+    "Draw torso_neck, arms, hands in that order. For integrated sleeves apply arm_skin_clip_y to arm parts only.",
+    "Draw outfit front_order, applying cuff overrides to detached cuffs in full runtime coordinates.",
+    "Draw head_hair once above outfit, using its original alpha.",
+    "Use one shared root transform on completed character."
+  ],
+  "held_render_contract": [
+    "Back equipment uses back_anchor_px and renders behind body.",
+    "Draw torso, inactive idle limbs and outfit chest; draw posed arm groups in front of chest, then collar_shoulders and head.",
+    "Each posed group: arm, transformed cuff or shared sleeve, hand_back/open, held, fingers_front. For integrated sleeves, mask bare arm below shoulder (same principle as idle arm_skin_clip_y). No DST_OUT.",
+    "Mirror dagger for screen_right; rotate complete posed arm group about shoulder_pivot_px.",
+    "fire_magic floats above hand; its VFX offsets are independent."
+  ],
+  "poses_config": "configs/poses.json"
+}

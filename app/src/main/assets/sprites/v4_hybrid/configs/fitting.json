@@ -1,0 +1,6334 @@
+{
+  "dwarf_female": {
+    "wrist_y": 210,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -1.0
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -1.0
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.75,
+              -4.5
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.25,
+              -4.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              -1.0
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        67.0,
+        230.5
+      ],
+      "screen_right": [
+        188.0,
+        230.5
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "dwarf_male": {
+    "wrist_y": 211,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.75,
+              0.0
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              0.0
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.5,
+              -0.5
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -0.5
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.5,
+              -0.5
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -0.5
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -4.0
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.0,
+              -4.0
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -4.0,
+              -0.5
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -0.5
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        66.5,
+        230.8
+      ],
+      "screen_right": [
+        188.0,
+        230.8
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "elf_female": {
+    "wrist_y": 201,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.25,
+              -10.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.5,
+              -10.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.25,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              9.25,
+              -14.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -10.25,
+              -14.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.0,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.25,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        73.5,
+        218.9
+      ],
+      "screen_right": [
+        181.5,
+        218.9
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "elf_male": {
+    "wrist_y": 211,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              0.0
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.0,
+              -4.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.25,
+              -4.0
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.25,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        67.0,
+        230.8
+      ],
+      "screen_right": [
+        188.0,
+        230.8
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "human_female": {
+    "wrist_y": 205,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              5.75,
+              -5.5
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.25,
+              -5.5
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.25,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.75,
+              -9.5
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -8.0,
+              -9.5
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              5.5,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        72.0,
+        223.6
+      ],
+      "screen_right": [
+        182.5,
+        223.6
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "human_male": {
+    "wrist_y": 210,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.75,
+              -4.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.75,
+              -4.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        66.5,
+        230.5
+      ],
+      "screen_right": [
+        188.0,
+        230.5
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "orc_female": {
+    "wrist_y": 211,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              0.0
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              0.0
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -0.5
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -0.5
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -0.5
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -0.5
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.75,
+              -4.0
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.0,
+              -4.0
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              -0.5
+            ],
+            "scale_x": 0.955,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -0.5
+            ],
+            "scale_x": 0.933,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        66.5,
+        230.8
+      ],
+      "screen_right": [
+        188.0,
+        230.8
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "orc_male": {
+    "wrist_y": 211,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.25,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.5,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.25,
+              -4.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -4.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.5,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.5,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.0,
+              0.0
+            ],
+            "scale_x": 1.0571428571428572,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.0,
+              0.0
+            ],
+            "scale_x": 1.0571428571428572,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.0,
+              0.0
+            ],
+            "scale_x": 1.0571428571428572,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        66.5,
+        230.8
+      ],
+      "screen_right": [
+        188.5,
+        230.8
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "tiefling_female": {
+    "wrist_y": 209,
+    "dressed_lower_body": "tail_clip",
+    "tail_clip_polygon": [
+      [
+        169,
+        230
+      ],
+      [
+        256,
+        230
+      ],
+      [
+        256,
+        384
+      ],
+      [
+        184,
+        384
+      ],
+      [
+        174,
+        275
+      ],
+      [
+        169,
+        249
+      ]
+    ],
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              -1.5
+            ],
+            "scale_x": 0.932,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.5
+            ],
+            "scale_x": 0.911,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.25,
+              -2.0
+            ],
+            "scale_x": 0.932,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.25,
+              -2.0
+            ],
+            "scale_x": 0.911,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.25,
+              -2.0
+            ],
+            "scale_x": 0.932,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -2.0
+            ],
+            "scale_x": 0.911,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              0.5,
+              -5.5
+            ],
+            "scale_x": 0.932,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -1.25,
+              -5.5
+            ],
+            "scale_x": 0.911,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.75,
+              -2.0
+            ],
+            "scale_x": 0.932,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.25,
+              -2.0
+            ],
+            "scale_x": 0.911,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              0.0,
+              -2.0
+            ],
+            "scale_x": 0.9428571428571428,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.5,
+              -2.0
+            ],
+            "scale_x": 1.0857142857142856,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              0.0,
+              -2.0
+            ],
+            "scale_x": 0.9428571428571428,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.5,
+              -2.0
+            ],
+            "scale_x": 1.0857142857142856,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              0.0,
+              -2.0
+            ],
+            "scale_x": 0.9428571428571428,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.5,
+              -2.0
+            ],
+            "scale_x": 1.0857142857142856,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        67.5,
+        230.1
+      ],
+      "screen_right": [
+        189.0,
+        228.2
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "tiefling_male": {
+    "wrist_y": 210,
+    "dressed_lower_body": "tail_clip",
+    "tail_clip_polygon": [
+      [
+        169,
+        230
+      ],
+      [
+        256,
+        230
+      ],
+      [
+        256,
+        384
+      ],
+      [
+        184,
+        384
+      ],
+      [
+        174,
+        275
+      ],
+      [
+        169,
+        249
+      ]
+    ],
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              -0.5
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -1.0
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -1.0
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.0,
+              -4.5
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.75,
+              -4.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.25,
+              -1.0
+            ],
+            "scale_x": 1.023,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        67.0,
+        230.5
+      ],
+      "screen_right": [
+        188.0,
+        228.6
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "dragonborn_male": {
+    "wrist_y": 210,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.75,
+              -4.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.75,
+              -4.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        66.5,
+        230.5
+      ],
+      "screen_right": [
+        188.0,
+        230.5
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "dragonborn_female": {
+    "wrist_y": 205,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              5.75,
+              -5.5
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.25,
+              -5.5
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.25,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.75,
+              -9.5
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -8.0,
+              -9.5
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              5.5,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        72.0,
+        223.6
+      ],
+      "screen_right": [
+        182.5,
+        223.6
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "gnome_male": {
+    "wrist_y": 211,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              0.0
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.0,
+              -4.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.25,
+              -4.0
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.25,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        67.0,
+        230.8
+      ],
+      "screen_right": [
+        188.0,
+        230.8
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "gnome_female": {
+    "wrist_y": 201,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.25,
+              -10.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.5,
+              -10.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.25,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              9.25,
+              -14.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -10.25,
+              -14.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.0,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.25,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        73.5,
+        218.9
+      ],
+      "screen_right": [
+        181.5,
+        218.9
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "goliath_male": {
+    "wrist_y": 210,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.5,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.75,
+              -4.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              0.75,
+              -4.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.75,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -1.0,
+              -1.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              -1.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        66.5,
+        230.5
+      ],
+      "screen_right": [
+        188.0,
+        230.5
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "goliath_female": {
+    "wrist_y": 205,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              5.75,
+              -5.5
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.25,
+              -5.5
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.25,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.75,
+              -9.5
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -8.0,
+              -9.5
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              5.5,
+              -6.0
+            ],
+            "scale_x": 0.909,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -6.0
+            ],
+            "scale_x": 0.889,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              4.5,
+              -6.0
+            ],
+            "scale_x": 0.8571428571428571,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -6.0,
+              -6.0
+            ],
+            "scale_x": 0.8857142857142857,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        72.0,
+        223.6
+      ],
+      "screen_right": [
+        182.5,
+        223.6
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "halfling_male": {
+    "wrist_y": 211,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.0,
+              0.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              0.0
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.75,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.0,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -2.0,
+              -4.0
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              1.25,
+              -4.0
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -3.25,
+              -0.5
+            ],
+            "scale_x": 1.0,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              2.25,
+              -0.5
+            ],
+            "scale_x": 0.978,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -0.5,
+              0.0
+            ],
+            "scale_x": 1.0285714285714285,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        67.0,
+        230.8
+      ],
+      "screen_right": [
+        188.0,
+        230.8
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  },
+  "halfling_female": {
+    "wrist_y": 201,
+    "dressed_lower_body": "hide",
+    "tail_clip_polygon": null,
+    "outfits": {
+      "fighter": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.25,
+              -10.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.5,
+              210.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.5,
+              -10.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.5,
+              210.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "bard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "cleric": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.25,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "paladin": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.25,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.5,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "ranger": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              9.25,
+              -14.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              66.5,
+              214.5
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -10.25,
+              -14.0
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              189.25,
+              214.5
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "rogue": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              8.0,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              67.75,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -9.25,
+              -10.5
+            ],
+            "scale_x": 0.82,
+            "pivot_px": [
+              188.25,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "sorcerer": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148
+      },
+      "barbarian": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "druid": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "monk": {
+        "cuffs": {
+          "screen_left": {
+            "translate_px": [
+              6.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              67.5,
+              211.0
+            ]
+          },
+          "screen_right": {
+            "translate_px": [
+              -7.0,
+              -10.0
+            ],
+            "scale_x": 0.8285714285714286,
+            "pivot_px": [
+              188.5,
+              211.0
+            ]
+          }
+        },
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": null
+      },
+      "warlock": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      },
+      "wizard": {
+        "cuffs": {},
+        "outfit_translate_px": [
+          0,
+          0
+        ],
+        "outfit_scale": [
+          1,
+          1
+        ],
+        "arm_skin_clip_y": 148.0
+      }
+    },
+    "hand_anchors": {
+      "screen_left": [
+        73.5,
+        218.9
+      ],
+      "screen_right": [
+        181.5,
+        218.9
+      ],
+      "chest": [
+        128.0,
+        190.0
+      ]
+    }
+  }
+}

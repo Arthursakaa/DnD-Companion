@@ -1,0 +1,904 @@
+{
+  "version": "v4_hybrid_stage5b_0.1",
+  "canvas_px": [
+    256,
+    384
+  ],
+  "cloak": {
+    "recolorable": true,
+    "cloak_y": [
+      74.17,
+      120.99,
+      134.88
+    ],
+    "back": {
+      "path": "cloak/back.png",
+      "offset_px": [
+        39,
+        90
+      ],
+      "size_px": [
+        179,
+        236
+      ],
+      "pivot_px": [
+        128.0,
+        90.0
+      ],
+      "group": "cloak_back"
+    },
+    "front": {
+      "path": "cloak/front.png",
+      "offset_px": [
+        74,
+        85
+      ],
+      "size_px": [
+        108,
+        59
+      ],
+      "pivot_px": [
+        128.0,
+        85.0
+      ],
+      "group": "cloak_front"
+    }
+  },
+  "accessories": {
+    "circlet": {
+      "recolorable": false,
+      "part": {
+        "path": "accessories/circlet.png",
+        "offset_px": [
+          100,
+          46
+        ],
+        "size_px": [
+          56,
+          18
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "head_above_hair"
+      }
+    },
+    "scarf": {
+      "recolorable": false,
+      "part": {
+        "path": "accessories/scarf.png",
+        "offset_px": [
+          91,
+          83
+        ],
+        "size_px": [
+          75,
+          72
+        ],
+        "pivot_px": [
+          128.0,
+          108.0
+        ],
+        "group": "collar_overlay"
+      }
+    },
+    "pauldrons": {
+      "recolorable": false,
+      "part": {
+        "path": "accessories/pauldrons.png",
+        "offset_px": [
+          58,
+          83
+        ],
+        "size_px": [
+          140,
+          74
+        ],
+        "pivot_px": [
+          128.0,
+          108.0
+        ],
+        "group": "collar_overlay"
+      }
+    },
+    "scar": {
+      "recolorable": false,
+      "part": {
+        "path": "accessories/scar.png",
+        "offset_px": [
+          109,
+          56
+        ],
+        "size_px": [
+          12,
+          30
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "face_under_hair"
+      }
+    },
+    "eyepatch": {
+      "recolorable": false,
+      "part": {
+        "path": "accessories/eyepatch.png",
+        "offset_px": [
+          89,
+          54
+        ],
+        "size_px": [
+          46,
+          28
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "face_under_hair"
+      }
+    },
+    "glasses": {
+      "recolorable": false,
+      "part": {
+        "path": "accessories/glasses.png",
+        "offset_px": [
+          101,
+          61
+        ],
+        "size_px": [
+          54,
+          20
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "head_above_hair"
+      }
+    },
+    "halo": {
+      "recolorable": false,
+      "part": {
+        "path": "accessories/halo.png",
+        "offset_px": [
+          96,
+          2
+        ],
+        "size_px": [
+          64,
+          20
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "head_above_hair"
+      }
+    }
+  },
+  "bases": {
+    "dragonborn_female": {
+      "head_translate_px": [
+        -0.27,
+        -7.2
+      ],
+      "head_scale": [
+        1.18,
+        1.18
+      ],
+      "collar_translate_px": [
+        0.0,
+        2.75
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.27,
+            -1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.27,
+            -9.0
+          ],
+          "scale": [
+            1.16,
+            1.0
+          ]
+        }
+      }
+    },
+    "dragonborn_male": {
+      "head_translate_px": [
+        -0.67,
+        -5.61
+      ],
+      "head_scale": [
+        1.18,
+        1.18
+      ],
+      "collar_translate_px": [
+        0.0,
+        0.0
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.67,
+            -1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.67,
+            -6.0
+          ],
+          "scale": [
+            1.16,
+            1.0
+          ]
+        }
+      }
+    },
+    "dwarf_female": {
+      "head_translate_px": [
+        -0.87,
+        0.0
+      ],
+      "head_scale": [
+        1.001,
+        1.001
+      ],
+      "collar_translate_px": [
+        0.0,
+        3.3
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.87,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.87,
+            -1.0
+          ],
+          "scale": [
+            1.038,
+            1.0
+          ]
+        }
+      }
+    },
+    "dwarf_male": {
+      "head_translate_px": [
+        -1.03,
+        5.07
+      ],
+      "head_scale": [
+        0.922,
+        0.922
+      ],
+      "collar_translate_px": [
+        0.0,
+        6.0
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -1.03,
+            2.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -1.03,
+            4.0
+          ],
+          "scale": [
+            1.075,
+            1.0
+          ]
+        }
+      }
+    },
+    "elf_female": {
+      "head_translate_px": [
+        -0.93,
+        -0.4
+      ],
+      "head_scale": [
+        1.045,
+        1.045
+      ],
+      "collar_translate_px": [
+        0.0,
+        1.1
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.93,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.93,
+            -1.0
+          ],
+          "scale": [
+            1.16,
+            1.0
+          ]
+        }
+      }
+    },
+    "elf_male": {
+      "head_translate_px": [
+        -0.81,
+        -2.29
+      ],
+      "head_scale": [
+        0.963,
+        0.963
+      ],
+      "collar_translate_px": [
+        0.0,
+        1.65
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.81,
+            -1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.81,
+            -2.0
+          ],
+          "scale": [
+            1.038,
+            1.0
+          ]
+        }
+      }
+    },
+    "gnome_female": {
+      "head_translate_px": [
+        -0.73,
+        4.83
+      ],
+      "head_scale": [
+        1.18,
+        1.18
+      ],
+      "collar_translate_px": [
+        0.0,
+        1.1
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.73,
+            2.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.73,
+            3.0
+          ],
+          "scale": [
+            1.038,
+            1.0
+          ]
+        }
+      }
+    },
+    "gnome_male": {
+      "head_translate_px": [
+        -0.88,
+        -1.83
+      ],
+      "head_scale": [
+        1.18,
+        1.18
+      ],
+      "collar_translate_px": [
+        0.0,
+        1.65
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.88,
+            -1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.88,
+            -4.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "goliath_female": {
+      "head_translate_px": [
+        -1.27,
+        -2.4
+      ],
+      "head_scale": [
+        1.14,
+        1.14
+      ],
+      "collar_translate_px": [
+        0.0,
+        2.75
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -1.27,
+            -1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -1.27,
+            -6.0
+          ],
+          "scale": [
+            1.038,
+            1.0
+          ]
+        }
+      }
+    },
+    "goliath_male": {
+      "head_translate_px": [
+        -0.26,
+        -9.31
+      ],
+      "head_scale": [
+        1.174,
+        1.174
+      ],
+      "collar_translate_px": [
+        0.0,
+        0.0
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.26,
+            -1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.26,
+            -10.0
+          ],
+          "scale": [
+            1.057,
+            1.0
+          ]
+        }
+      }
+    },
+    "halfling_female": {
+      "head_translate_px": [
+        -0.33,
+        6.09
+      ],
+      "head_scale": [
+        1.163,
+        1.163
+      ],
+      "collar_translate_px": [
+        0.0,
+        1.1
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.33,
+            3.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.33,
+            3.0
+          ],
+          "scale": [
+            1.038,
+            1.0
+          ]
+        }
+      }
+    },
+    "halfling_male": {
+      "head_translate_px": [
+        -1.01,
+        2.43
+      ],
+      "head_scale": [
+        1.18,
+        1.18
+      ],
+      "collar_translate_px": [
+        0.0,
+        1.65
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -1.01,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -1.01,
+            -2.0
+          ],
+          "scale": [
+            1.075,
+            1.0
+          ]
+        }
+      }
+    },
+    "human_female": {
+      "head_translate_px": [
+        -0.94,
+        3.59
+      ],
+      "head_scale": [
+        1.038,
+        1.038
+      ],
+      "collar_translate_px": [
+        0.0,
+        2.75
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.94,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.94,
+            3.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "human_male": {
+      "head_translate_px": [
+        -0.95,
+        -0.14
+      ],
+      "head_scale": [
+        1.0,
+        1.0
+      ],
+      "collar_translate_px": [
+        0.0,
+        0.0
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.95,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.95,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "orc_female": {
+      "head_translate_px": [
+        -0.87,
+        0.83
+      ],
+      "head_scale": [
+        1.003,
+        1.003
+      ],
+      "collar_translate_px": [
+        0.0,
+        2.2
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.87,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.87,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "orc_male": {
+      "head_translate_px": [
+        -0.88,
+        -3.15
+      ],
+      "head_scale": [
+        1.071,
+        1.071
+      ],
+      "collar_translate_px": [
+        0.0,
+        1.1
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.88,
+            -1.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.88,
+            -3.0
+          ],
+          "scale": [
+            0.962,
+            1.0
+          ]
+        }
+      }
+    },
+    "tiefling_female": {
+      "head_translate_px": [
+        -0.84,
+        0.37
+      ],
+      "head_scale": [
+        0.958,
+        0.958
+      ],
+      "collar_translate_px": [
+        0.0,
+        3.3
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.84,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.84,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "tiefling_male": {
+      "head_translate_px": [
+        -0.92,
+        -0.51
+      ],
+      "head_scale": [
+        0.994,
+        0.994
+      ],
+      "collar_translate_px": [
+        0.0,
+        1.1
+      ],
+      "collar_scale": [
+        1.0,
+        1.0
+      ],
+      "accessory_overrides": {
+        "halo": {
+          "translate_px": [
+            -0.92,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        "circlet": {
+          "translate_px": [
+            -0.92,
+            -2.0
+          ],
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    }
+  }
+}

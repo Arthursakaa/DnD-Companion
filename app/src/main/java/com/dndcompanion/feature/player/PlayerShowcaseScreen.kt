@@ -113,6 +113,7 @@ import com.dndcompanion.core.designsystem.HpBarAndReadout
 import com.dndcompanion.core.designsystem.OrnamentalCard
 import com.dndcompanion.core.designsystem.OrnamentalDivider
 import com.dndcompanion.core.designsystem.StatusFeedbackBanner
+import com.dndcompanion.core.designsystem.V4HybridEquipmentIcon
 import com.dndcompanion.core.model.CampaignCharacterState
 import com.dndcompanion.core.model.CharacterProfile
 import com.dndcompanion.core.model.EquipmentEntry
@@ -151,6 +152,7 @@ private data class GearSlotDisplay(
     val slotKind: String,
     @DrawableRes val iconRes: Int,
     val isEmpty: Boolean = false,
+    val equipmentLookup: String = "",
 )
 
 @DrawableRes
@@ -201,6 +203,7 @@ private fun buildSyncedGearSlots(profile: CharacterProfile): List<GearSlotDispla
             slotKind = "Main Weapon",
             iconRes = if (hasMainHand) rpgIconForItem(mainWeaponName, "Weapon", app.weaponId) else R.drawable.ic_rpg_slot_empty,
             isEmpty = !hasMainHand,
+            equipmentLookup = if (hasMainHand) app.weaponId.ifBlank { mainWeaponName } else "",
         ),
         GearSlotDisplay(
             slotKey = "offHand",
@@ -208,6 +211,7 @@ private fun buildSyncedGearSlots(profile: CharacterProfile): List<GearSlotDispla
             slotKind = "Sub Weapon / Off-Hand",
             iconRes = if (hasOffHand) rpgIconForItem(app.equippedUtilityName, "Shield") else R.drawable.ic_rpg_slot_empty,
             isEmpty = !hasOffHand,
+            equipmentLookup = if (hasOffHand) app.equippedUtilityName else "",
         ),
         GearSlotDisplay(
             slotKey = "armor",
@@ -222,6 +226,7 @@ private fun buildSyncedGearSlots(profile: CharacterProfile): List<GearSlotDispla
             slotKind = "Accessory / Belt",
             iconRes = if (hasAccessory) rpgIconForItem(app.equippedAccessoryName, "Potion") else R.drawable.ic_rpg_slot_empty,
             isEmpty = !hasAccessory,
+            equipmentLookup = if (hasAccessory) app.equippedAccessoryName else "",
         ),
     )
 }
@@ -1052,12 +1057,27 @@ private fun GearSocketTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Image(
-                painter = painterResource(id = slot.iconRes),
-                contentDescription = slot.label,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(40.dp),
-            )
+            if (!slot.isEmpty && slot.equipmentLookup.isNotBlank()) {
+                V4HybridEquipmentIcon(
+                    weaponIdOrName = slot.equipmentLookup,
+                    modifier = Modifier.size(40.dp),
+                    fallback = {
+                        Image(
+                            painter = painterResource(id = slot.iconRes),
+                            contentDescription = slot.label,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(40.dp),
+                        )
+                    },
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = slot.iconRes),
+                    contentDescription = slot.label,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
             Text(
                 text = slot.label,
                 style = MaterialTheme.typography.labelSmall,
@@ -2486,11 +2506,17 @@ private fun GearTabSection(
                                     modifier = Modifier.size(42.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(5.dp)) {
-                                        Image(
-                                            painter = painterResource(id = iconRes),
-                                            contentDescription = item.name,
-                                            contentScale = ContentScale.Fit,
+                                        V4HybridEquipmentIcon(
+                                            weaponIdOrName = item.name,
                                             modifier = Modifier.fillMaxSize(),
+                                            fallback = {
+                                                Image(
+                                                    painter = painterResource(id = iconRes),
+                                                    contentDescription = item.name,
+                                                    contentScale = ContentScale.Fit,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            },
                                         )
                                     }
                                 }

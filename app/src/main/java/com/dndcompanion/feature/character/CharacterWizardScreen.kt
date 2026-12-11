@@ -118,6 +118,8 @@ import com.dndcompanion.core.designsystem.DndCoinAdjustDialog
 import com.dndcompanion.core.designsystem.DndCoinIcon
 import com.dndcompanion.core.designsystem.DndCoinInlinePill
 import com.dndcompanion.core.designsystem.DndCoinPouchCard
+import com.dndcompanion.core.designsystem.V4HybridAvatarSupport
+import com.dndcompanion.core.designsystem.V4HybridEquipmentIcon
 import com.dndcompanion.core.designsystem.DndCompactRpgTopBar
 import com.dndcompanion.core.designsystem.DndDimens
 import com.dndcompanion.core.designsystem.DndEquipmentInspectorDialog
@@ -2963,11 +2965,17 @@ private fun HeroWeaponGearTab(
                                     modifier = Modifier.size(40.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            painter = painterResource(id = Dnd2024SpellCatalog.rpgIconForEquipment(defaultWeaponName, "Weapon")),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp),
+                                        V4HybridEquipmentIcon(
+                                            weaponIdOrName = defaultWeaponName,
+                                            modifier = Modifier.size(32.dp),
+                                            fallback = {
+                                                Icon(
+                                                    painter = painterResource(id = Dnd2024SpellCatalog.rpgIconForEquipment(defaultWeaponName, "Weapon")),
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            },
                                         )
                                     }
                                 }
