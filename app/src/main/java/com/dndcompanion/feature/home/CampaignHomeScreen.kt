@@ -230,7 +230,7 @@ fun CampaignHomeScreen(
                 iconRes = R.drawable.ic_gi_tower_flag,
                 darkArtRes = R.drawable.ic_nav_campaigns_vellum,
                 lightArtRes = R.drawable.ic_nav_campaigns_vellum,
-                hasAlertPip = campaigns.any { it.activeSessionNumber != null },
+                hasAlertPip = campaigns.any { it.campaignStatus != CampaignStatus.ARCHIVED && it.activeSessionNumber != null },
             ),
             DndNavDestination(
                 label = "Characters",
@@ -809,6 +809,10 @@ fun CampaignHomeScreen(
     if (showJoinDialog) {
         JoinTableDialog(
             onDismiss = { showJoinDialog = false },
+            onCreateCharacter = {
+                showJoinDialog = false
+                onCreateCharacter()
+            },
             onJoinCampaign = { code, onDone ->
                 scope.launch {
                     campaignRepository.joinCampaignByCode(code).fold(
@@ -871,6 +875,7 @@ private fun CampaignCardItem(
     val isDark = DndThemeTokens.isDark
     val isDm = campaign.role == CampaignRole.DM
     val isArchived = campaign.campaignStatus == CampaignStatus.ARCHIVED
+    val hasAlertBadge = !isArchived && campaign.activeSessionNumber != null
     val sceneBanner = remember(campaign.sceneBannerKey, campaign.name, campaign.id) {
         CampaignSceneBannerCatalog.resolveBanner(campaign.sceneBannerKey, campaign.name, campaign.id)
     }
@@ -944,6 +949,41 @@ private fun CampaignCardItem(
                         .padding(end = 26.dp)
                         .size(82.dp),
                 )
+            }
+
+            if (hasAlertBadge) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xCC12100E),
+                    border = BorderStroke(1.dp, Color(0xFFD9383A).copy(alpha = 0.78f)),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 12.dp, end = 14.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 5.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(15.dp)
+                                .background(Color(0xFFD9383A), CircleShape),
+                        ) {
+                            Text(
+                                text = "!",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color.White,
+                            )
+                        }
+                        Text(
+                            text = "LIVE · S#${campaign.activeSessionNumber}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
+                    }
+                }
             }
 
             Row(
@@ -2051,6 +2091,7 @@ private fun HostTableDialog(
 @Composable
 private fun JoinTableDialog(
     onDismiss: () -> Unit,
+    onCreateCharacter: () -> Unit,
     onJoinCampaign: (code: String, onDone: (error: String?) -> Unit) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -2222,6 +2263,17 @@ private fun JoinTableDialog(
                         loading = isSubmitting,
                         modifier = Modifier.weight(1.25f),
                     )
+                }
+
+                OutlinedButton(
+                    onClick = onCreateCharacter,
+                    enabled = !isSubmitting,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                ) {
+                    Text("+ Create New Hero First")
                 }
             }
         }

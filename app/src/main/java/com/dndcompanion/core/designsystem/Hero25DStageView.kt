@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +37,73 @@ fun Hero25DStageView(
     zoomMode: String = "full", // "full" | "face"
     isDark: Boolean = DndThemeTokens.isDark,
     effectEvent: Pair<String, Int>? = null, // e.g. "hit" to seq, "heal" to seq
+    modifier: Modifier = Modifier,
+) {
+    val resolvedGender = appearance.gender.ifBlank { "male" }
+    val resolvedOutfit = appearance.outfitStyle.ifBlank { className.lowercase().ifBlank { "fighter" } }
+    val resolvedWeapon = appearance.weaponId.ifBlank {
+        appearance.equippedWeaponName.ifBlank { AvatarAppearance.defaultWeaponForClass(className) }
+    }
+    val resolvedHairStyle = appearance.hairStyle.ifBlank {
+        if (resolvedGender.equals("female", ignoreCase = true)) "long" else "spiky"
+    }
+    val supportsV4Hybrid =
+        V4HybridAvatarSupport.resolveBaseKey(species, resolvedGender) != null &&
+            V4HybridAvatarSupport.resolveOutfitKey(resolvedOutfit) != null
+
+    if (supportsV4Hybrid) {
+        V4HybridAvatarView(
+            species = species,
+            gender = resolvedGender,
+            outfit = resolvedOutfit,
+            modifier = modifier,
+            animate = true,
+            active = true,
+            weaponId = resolvedWeapon,
+            hairStyle = resolvedHairStyle,
+            skinTone = appearance.skinTone,
+            hairColor = appearance.hairColor,
+            eyeColor = appearance.eyeColor,
+            cloakColor = appearance.cloakColor,
+            cosmeticAccessory = appearance.cosmeticAccessory,
+            zoomMode = zoomMode,
+            fallback = {
+                Hero25DWebStageView(
+                    species = species,
+                    className = className,
+                    appearance = appearance,
+                    subspecies = subspecies,
+                    zoomMode = zoomMode,
+                    isDark = isDark,
+                    effectEvent = effectEvent,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            },
+        )
+    } else {
+        Hero25DWebStageView(
+            species = species,
+            className = className,
+            appearance = appearance,
+            subspecies = subspecies,
+            zoomMode = zoomMode,
+            isDark = isDark,
+            effectEvent = effectEvent,
+            modifier = modifier,
+        )
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun Hero25DWebStageView(
+    species: String,
+    className: String,
+    appearance: AvatarAppearance,
+    subspecies: String = "",
+    zoomMode: String = "full",
+    isDark: Boolean = DndThemeTokens.isDark,
+    effectEvent: Pair<String, Int>? = null,
     modifier: Modifier = Modifier,
 ) {
     var webViewRef by remember { mutableStateOf<WebView?>(null) }

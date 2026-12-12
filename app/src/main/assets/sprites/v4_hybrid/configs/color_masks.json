@@ -1,0 +1,393 @@
+{
+  "version": "v4_hybrid_color_0.1",
+  "bases": {
+    "dragonborn_female": {
+      "path": "masks/dragonborn_female_head_mask.png",
+      "size_px": [
+        84,
+        87
+      ],
+      "arm_skin_y": [
+        99.0,
+        142.2,
+        143.8
+      ],
+      "hair_y": null,
+      "iris_y": [
+        39.8,
+        88.2,
+        137.3
+      ]
+    },
+    "dragonborn_male": {
+      "path": "masks/dragonborn_male_head_mask.png",
+      "size_px": [
+        92,
+        88
+      ],
+      "arm_skin_y": [
+        80.3,
+        142.2,
+        143.8
+      ],
+      "hair_y": null,
+      "iris_y": [
+        43.3,
+        76.7,
+        157.6
+      ]
+    },
+    "dwarf_female": {
+      "path": "masks/dwarf_female_head_mask.png",
+      "size_px": [
+        81,
+        131
+      ],
+      "arm_skin_y": [
+        152.9,
+        197.5,
+        199.3
+      ],
+      "hair_y": [
+        38.9,
+        80.6,
+        104.2
+      ],
+      "iris_y": [
+        32.6,
+        129.5,
+        165.0
+      ]
+    },
+    "dwarf_male": {
+      "path": "masks/dwarf_male_head_mask.png",
+      "size_px": [
+        75,
+        130
+      ],
+      "arm_skin_y": [
+        79.6,
+        193.0,
+        195.0
+      ],
+      "hair_y": [
+        39.4,
+        72.6,
+        80.6
+      ],
+      "iris_y": [
+        33.8,
+        87.0,
+        179.0
+      ]
+    },
+    "elf_female": {
+      "path": "masks/elf_female_head_mask.png",
+      "size_px": [
+        107,
+        117
+      ],
+      "arm_skin_y": [
+        151.0,
+        199.8,
+        201.8
+      ],
+      "hair_y": [
+        63.5,
+        172.7,
+        214.6
+      ],
+      "iris_y": [
+        44.2,
+        72.6,
+        161.3
+      ]
+    },
+    "elf_male": {
+      "path": "masks/elf_male_head_mask.png",
+      "size_px": [
+        81,
+        79
+      ],
+      "arm_skin_y": [
+        90.0,
+        199.2,
+        201.0
+      ],
+      "hair_y": [
+        55.0,
+        157.0,
+        224.1
+      ],
+      "iris_y": [
+        30.2,
+        61.6,
+        178.7
+      ]
+    },
+    "gnome_female": {
+      "path": "masks/gnome_female_head_mask.png",
+      "size_px": [
+        84,
+        79
+      ],
+      "arm_skin_y": [
+        148.9,
+        200.1,
+        204.9
+      ],
+      "hair_y": [
+        41.9,
+        81.1,
+        89.8
+      ],
+      "iris_y": [
+        45.1,
+        76.3,
+        180.1
+      ]
+    },
+    "gnome_male": {
+      "path": "masks/gnome_male_head_mask.png",
+      "size_px": [
+        84,
+        81
+      ],
+      "arm_skin_y": [
+        90.0,
+        199.2,
+        201.0
+      ],
+      "hair_y": [
+        41.7,
+        76.6,
+        88.2
+      ],
+      "iris_y": [
+        33.2,
+        81.5,
+        215.4
+      ]
+    },
+    "goliath_female": {
+      "path": "masks/goliath_female_head_mask.png",
+      "size_px": [
+        72,
+        84
+      ],
+      "arm_skin_y": [
+        145.0,
+        178.4,
+        180.4
+      ],
+      "hair_y": [
+        33.7,
+        55.1,
+        60.1
+      ],
+      "iris_y": [
+        39.1,
+        66.3,
+        149.4
+      ]
+    },
+    "goliath_male": {
+      "path": "masks/goliath_male_head_mask.png",
+      "size_px": [
+        78,
+        84
+      ],
+      "arm_skin_y": [
+        136.1,
+        178.4,
+        180.4
+      ],
+      "hair_y": [
+        27.7,
+        44.6,
+        85.3
+      ],
+      "iris_y": [
+        78.9,
+        94.0,
+        160.1
+      ]
+    },
+    "halfling_female": {
+      "path": "masks/halfling_female_head_mask.png",
+      "size_px": [
+        86,
+        75
+      ],
+      "arm_skin_y": [
+        148.9,
+        200.1,
+        204.9
+      ],
+      "hair_y": [
+        39.6,
+        79.3,
+        90.2
+      ],
+      "iris_y": [
+        39.4,
+        70.6,
+        111.6
+      ]
+    },
+    "halfling_male": {
+      "path": "masks/halfling_male_head_mask.png",
+      "size_px": [
+        82,
+        80
+      ],
+      "arm_skin_y": [
+        90.0,
+        199.2,
+        201.0
+      ],
+      "hair_y": [
+        40.1,
+        78.6,
+        89.2
+      ],
+      "iris_y": [
+        41.5,
+        66.3,
+        158.9
+      ]
+    },
+    "human_female": {
+      "path": "masks/human_female_head_mask.png",
+      "size_px": [
+        78,
+        85
+      ],
+      "arm_skin_y": [
+        142.9,
+        194.5,
+        196.7
+      ],
+      "hair_y": [
+        31.4,
+        53.3,
+        68.2
+      ],
+      "iris_y": [
+        33.5,
+        66.3,
+        172.6
+      ]
+    },
+    "human_male": {
+      "path": "masks/human_male_head_mask.png",
+      "size_px": [
+        76,
+        79
+      ],
+      "arm_skin_y": [
+        81.3,
+        194.5,
+        196.6
+      ],
+      "hair_y": [
+        31.4,
+        49.8,
+        70.8
+      ],
+      "iris_y": [
+        35.8,
+        107.9,
+        169.2
+      ]
+    },
+    "orc_female": {
+      "path": "masks/orc_female_head_mask.png",
+      "size_px": [
+        75,
+        92
+      ],
+      "arm_skin_y": [
+        92.6,
+        157.4,
+        159.5
+      ],
+      "hair_y": [
+        27.5,
+        45.2,
+        59.2
+      ],
+      "iris_y": [
+        35.9,
+        121.6,
+        164.3
+      ]
+    },
+    "orc_male": {
+      "path": "masks/orc_male_head_mask.png",
+      "size_px": [
+        66,
+        88
+      ],
+      "arm_skin_y": [
+        81.0,
+        166.9,
+        169.4
+      ],
+      "hair_y": [
+        29.8,
+        47.4,
+        54.3
+      ],
+      "iris_y": [
+        32.9,
+        58.8,
+        136.9
+      ]
+    },
+    "tiefling_female": {
+      "path": "masks/tiefling_female_head_mask.png",
+      "size_px": [
+        84,
+        93
+      ],
+      "arm_skin_y": [
+        116.4,
+        168.2,
+        170.4
+      ],
+      "hair_y": [
+        32.5,
+        56.2,
+        65.3
+      ],
+      "iris_y": [
+        40.0,
+        114.6,
+        160.6
+      ]
+    },
+    "tiefling_male": {
+      "path": "masks/tiefling_male_head_mask.png",
+      "size_px": [
+        82,
+        82
+      ],
+      "arm_skin_y": [
+        77.0,
+        121.0,
+        123.3
+      ],
+      "hair_y": [
+        27.2,
+        33.9,
+        47.4
+      ],
+      "iris_y": [
+        63.1,
+        98.9,
+        155.7
+      ]
+    }
+  }
+}

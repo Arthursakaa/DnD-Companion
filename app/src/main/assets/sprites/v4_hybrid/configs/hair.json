@@ -1,0 +1,1421 @@
+{
+  "version": "v4_hybrid_hair_0.1",
+  "styles": {
+    "spiky": {
+      "recolorable": true,
+      "hair_y": [
+        62.88,
+        69.66,
+        75.15
+      ],
+      "front": {
+        "path": "hairs/spiky/front.png",
+        "offset_px": [
+          89,
+          20
+        ],
+        "size_px": [
+          76,
+          72
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": null
+    },
+    "swept": {
+      "recolorable": true,
+      "hair_y": [
+        69.25,
+        112.52,
+        129.19
+      ],
+      "front": {
+        "path": "hairs/swept/front.png",
+        "offset_px": [
+          87,
+          21
+        ],
+        "size_px": [
+          81,
+          75
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": null
+    },
+    "warrior": {
+      "recolorable": true,
+      "hair_y": [
+        62.88,
+        72.85,
+        77.33
+      ],
+      "front": {
+        "path": "hairs/warrior/front.png",
+        "offset_px": [
+          89,
+          22
+        ],
+        "size_px": [
+          77,
+          78
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": {
+        "path": "hairs/warrior/back.png",
+        "offset_px": [
+          90,
+          83
+        ],
+        "size_px": [
+          77,
+          24
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_back"
+      }
+    },
+    "mohawk": {
+      "recolorable": true,
+      "hair_y": [
+        43.13,
+        74.73,
+        100.75
+      ],
+      "front": {
+        "path": "hairs/mohawk/front.png",
+        "offset_px": [
+          90,
+          6
+        ],
+        "size_px": [
+          74,
+          71
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": null
+    },
+    "braid": {
+      "recolorable": true,
+      "hair_y": [
+        62.88,
+        68.36,
+        76.03
+      ],
+      "front": {
+        "path": "hairs/braid/front.png",
+        "offset_px": [
+          90,
+          21
+        ],
+        "size_px": [
+          75,
+          82
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": {
+        "path": "hairs/braid/back.png",
+        "offset_px": [
+          91,
+          83
+        ],
+        "size_px": [
+          15,
+          30
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_back"
+      }
+    },
+    "hood": {
+      "recolorable": false,
+      "hair_y": null,
+      "front": {
+        "path": "hairs/hood/front.png",
+        "offset_px": [
+          85,
+          16
+        ],
+        "size_px": [
+          86,
+          78
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": {
+        "path": "hairs/hood/back.png",
+        "offset_px": [
+          80,
+          27
+        ],
+        "size_px": [
+          96,
+          73
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_back"
+      },
+      "under_front": {
+        "path": "hairs/hood/bangs.png",
+        "offset_px": [
+          97,
+          24
+        ],
+        "size_px": [
+          61,
+          51
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_under_front"
+      },
+      "under_front_recolorable": true,
+      "under_front_hair_y": [
+        43.85,
+        77.56,
+        98.33
+      ]
+    },
+    "long": {
+      "recolorable": true,
+      "hair_y": [
+        72.85,
+        117.71,
+        129.49
+      ],
+      "front": {
+        "path": "hairs/long/front.png",
+        "offset_px": [
+          83,
+          21
+        ],
+        "size_px": [
+          90,
+          110
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": {
+        "path": "hairs/long/back.png",
+        "offset_px": [
+          74,
+          86
+        ],
+        "size_px": [
+          107,
+          52
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_back"
+      }
+    },
+    "ponytail": {
+      "recolorable": true,
+      "hair_y": [
+        47.1,
+        86.91,
+        112.02
+      ],
+      "front": {
+        "path": "hairs/ponytail/front.png",
+        "offset_px": [
+          89,
+          22
+        ],
+        "size_px": [
+          78,
+          64
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": {
+        "path": "hairs/ponytail/back.png",
+        "offset_px": [
+          112,
+          18
+        ],
+        "size_px": [
+          68,
+          70
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_back"
+      }
+    },
+    "bob": {
+      "recolorable": true,
+      "hair_y": [
+        66.06,
+        110.64,
+        119.71
+      ],
+      "front": {
+        "path": "hairs/bob/front.png",
+        "offset_px": [
+          86,
+          22
+        ],
+        "size_px": [
+          84,
+          78
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": {
+        "path": "hairs/bob/back.png",
+        "offset_px": [
+          89,
+          83
+        ],
+        "size_px": [
+          78,
+          18
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_back"
+      }
+    },
+    "waves": {
+      "recolorable": true,
+      "hair_y": [
+        66.06,
+        105.45,
+        118.12
+      ],
+      "front": {
+        "path": "hairs/waves/front.png",
+        "offset_px": [
+          87,
+          21
+        ],
+        "size_px": [
+          84,
+          75
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": {
+        "path": "hairs/waves/back.png",
+        "offset_px": [
+          85,
+          57
+        ],
+        "size_px": [
+          82,
+          38
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_back"
+      }
+    },
+    "twintails": {
+      "recolorable": true,
+      "hair_y": [
+        48.24,
+        93.57,
+        118.89
+      ],
+      "front": {
+        "path": "hairs/twintails/front.png",
+        "offset_px": [
+          91,
+          22
+        ],
+        "size_px": [
+          74,
+          58
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_front"
+      },
+      "back": {
+        "path": "hairs/twintails/back.png",
+        "offset_px": [
+          66,
+          26
+        ],
+        "size_px": [
+          124,
+          90
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "hair_back"
+      }
+    },
+    "bald": {
+      "recolorable": false,
+      "hair_y": null,
+      "front": null,
+      "back": null
+    }
+  },
+  "bases": {
+    "dragonborn_female": {
+      "hair_translate_px": [
+        0.0,
+        -2.95
+      ],
+      "hair_scale": [
+        1.18,
+        0.94
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            0.0,
+            -8.95
+          ],
+          "hair_scale": [
+            1.18,
+            0.94
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/dragonborn_female/head_bald.png",
+        "offset_px": [
+          86,
+          20
+        ],
+        "size_px": [
+          84,
+          87
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/dragonborn_female_head_bald_mask.png",
+        "size_px": [
+          84,
+          87
+        ]
+      },
+      "horns_front": {
+        "path": "bases/dragonborn_female/horns_front.png",
+        "offset_px": [
+          90,
+          22
+        ],
+        "size_px": [
+          77,
+          26
+        ],
+        "group": "hair_front",
+        "pivot_px": [
+          128.0,
+          71.0
+        ]
+      },
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": false,
+      "bald_uses_default_head": true
+    },
+    "dragonborn_male": {
+      "hair_translate_px": [
+        -0.5,
+        -4.05
+      ],
+      "hair_scale": [
+        1.22,
+        0.94
+      ],
+      "style_overrides": {
+        "spiky": {
+          "hair_translate_px": [
+            -0.5,
+            -5.05
+          ],
+          "hair_scale": [
+            1.22,
+            0.94
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/dragonborn_male/head_bald.png",
+        "offset_px": [
+          82,
+          18
+        ],
+        "size_px": [
+          92,
+          88
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/dragonborn_male_head_bald_mask.png",
+        "size_px": [
+          92,
+          88
+        ]
+      },
+      "horns_front": {
+        "path": "bases/dragonborn_male/horns_front.png",
+        "offset_px": [
+          90,
+          21
+        ],
+        "size_px": [
+          76,
+          25
+        ],
+        "group": "hair_front",
+        "pivot_px": [
+          128.0,
+          71.0
+        ]
+      },
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": false,
+      "bald_uses_default_head": true
+    },
+    "dwarf_female": {
+      "hair_translate_px": [
+        -1.0,
+        0.0
+      ],
+      "hair_scale": [
+        1.058,
+        1.0
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -3.0
+          ],
+          "hair_scale": [
+            1.058,
+            1.0
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/dwarf_female/head_bald.png",
+        "offset_px": [
+          97,
+          28
+        ],
+        "size_px": [
+          61,
+          72
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/dwarf_female_head_bald_mask.png",
+        "size_px": [
+          61,
+          72
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "dwarf_male": {
+      "hair_translate_px": [
+        -1.0,
+        3.65
+      ],
+      "hair_scale": [
+        1.097,
+        1.002
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            1.65
+          ],
+          "hair_scale": [
+            1.097,
+            1.002
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/dwarf_male/head_bald.png",
+        "offset_px": [
+          96,
+          33
+        ],
+        "size_px": [
+          63,
+          77
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/dwarf_male_head_bald_mask.png",
+        "size_px": [
+          63,
+          77
+        ]
+      },
+      "horns_front": null,
+      "beard_front": {
+        "path": "bases/dwarf_male/beard_front.png",
+        "offset_px": [
+          96,
+          82
+        ],
+        "size_px": [
+          62,
+          78
+        ],
+        "group": "hair_front",
+        "pivot_px": [
+          128.0,
+          71.0
+        ]
+      },
+      "beard_front_mask": {
+        "path": "masks/dwarf_male_beard_front_mask.png",
+        "size_px": [
+          62,
+          78
+        ]
+      },
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "elf_female": {
+      "hair_translate_px": [
+        -0.5,
+        -0.4
+      ],
+      "hair_scale": [
+        1.04,
+        0.99
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -0.5,
+            -4.4
+          ],
+          "hair_scale": [
+            1.04,
+            0.99
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/elf_female/head_bald.png",
+        "offset_px": [
+          86,
+          28
+        ],
+        "size_px": [
+          83,
+          67
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/elf_female_head_bald_mask.png",
+        "size_px": [
+          83,
+          67
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "elf_male": {
+      "hair_translate_px": [
+        -1.0,
+        -1.65
+      ],
+      "hair_scale": [
+        1.058,
+        1.018
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -5.65
+          ],
+          "hair_scale": [
+            1.058,
+            1.018
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/elf_male/head_bald.png",
+        "offset_px": [
+          91,
+          26
+        ],
+        "size_px": [
+          75,
+          78
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/elf_male_head_bald_mask.png",
+        "size_px": [
+          75,
+          78
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "gnome_female": {
+      "hair_translate_px": [
+        -1.0,
+        3.48
+      ],
+      "hair_scale": [
+        1.058,
+        1.021
+      ],
+      "style_overrides": {},
+      "head_bald": {
+        "path": "bases/gnome_female/head_bald.png",
+        "offset_px": [
+          88,
+          33
+        ],
+        "size_px": [
+          80,
+          70
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/gnome_female_head_bald_mask.png",
+        "size_px": [
+          80,
+          70
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "gnome_male": {
+      "hair_translate_px": [
+        -1.0,
+        -1.32
+      ],
+      "hair_scale": [
+        1.02,
+        1.004
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -3.32
+          ],
+          "hair_scale": [
+            1.02,
+            1.004
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/gnome_male/head_bald.png",
+        "offset_px": [
+          89,
+          26
+        ],
+        "size_px": [
+          78,
+          77
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/gnome_male_head_bald_mask.png",
+        "size_px": [
+          78,
+          77
+        ]
+      },
+      "horns_front": null,
+      "beard_front": {
+        "path": "bases/gnome_male/beard_front.png",
+        "offset_px": [
+          102,
+          76
+        ],
+        "size_px": [
+          51,
+          27
+        ],
+        "group": "hair_front",
+        "pivot_px": [
+          128.0,
+          71.0
+        ]
+      },
+      "beard_front_mask": {
+        "path": "masks/gnome_male_beard_front_mask.png",
+        "size_px": [
+          51,
+          27
+        ]
+      },
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "goliath_female": {
+      "hair_translate_px": [
+        -1.0,
+        -1.73
+      ],
+      "hair_scale": [
+        1.058,
+        1.015
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -4.73
+          ],
+          "hair_scale": [
+            1.058,
+            1.015
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/goliath_female/head_bald.png",
+        "offset_px": [
+          94,
+          26
+        ],
+        "size_px": [
+          68,
+          77
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/goliath_female_head_bald_mask.png",
+        "size_px": [
+          68,
+          77
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": true
+    },
+    "goliath_male": {
+      "hair_translate_px": [
+        -0.5,
+        -8.5
+      ],
+      "hair_scale": [
+        1.12,
+        0.89
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -0.5,
+            -11.5
+          ],
+          "hair_scale": [
+            1.12,
+            0.89
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/goliath_male/head_bald.png",
+        "offset_px": [
+          89,
+          21
+        ],
+        "size_px": [
+          78,
+          84
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/goliath_male_head_bald_mask.png",
+        "size_px": [
+          78,
+          84
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": true
+    },
+    "halfling_female": {
+      "hair_translate_px": [
+        -1.0,
+        4.39
+      ],
+      "hair_scale": [
+        1.058,
+        1.002
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            2.39
+          ],
+          "hair_scale": [
+            1.058,
+            1.002
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/halfling_female/head_bald.png",
+        "offset_px": [
+          97,
+          34
+        ],
+        "size_px": [
+          65,
+          72
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/halfling_female_head_bald_mask.png",
+        "size_px": [
+          65,
+          72
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "halfling_male": {
+      "hair_translate_px": [
+        -1.0,
+        1.75
+      ],
+      "hair_scale": [
+        1.097,
+        1.011
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -3.25
+          ],
+          "hair_scale": [
+            1.097,
+            1.011
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/halfling_male/head_bald.png",
+        "offset_px": [
+          90,
+          30
+        ],
+        "size_px": [
+          76,
+          75
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/halfling_male_head_bald_mask.png",
+        "size_px": [
+          76,
+          75
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "human_female": {
+      "hair_translate_px": [
+        -1.0,
+        2.58
+      ],
+      "hair_scale": [
+        1.02,
+        1.015
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            0.58
+          ],
+          "hair_scale": [
+            1.02,
+            1.015
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/human_female/head_bald.png",
+        "offset_px": [
+          98,
+          32
+        ],
+        "size_px": [
+          59,
+          70
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/human_female_head_bald_mask.png",
+        "size_px": [
+          59,
+          70
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "human_male": {
+      "hair_translate_px": [
+        -1.0,
+        -0.1
+      ],
+      "hair_scale": [
+        1.02,
+        0.997
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -4.1
+          ],
+          "hair_scale": [
+            1.02,
+            0.997
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/human_male/head_bald.png",
+        "offset_px": [
+          98,
+          28
+        ],
+        "size_px": [
+          59,
+          75
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/human_male_head_bald_mask.png",
+        "size_px": [
+          59,
+          75
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": false
+    },
+    "orc_female": {
+      "hair_translate_px": [
+        -1.0,
+        0.59
+      ],
+      "hair_scale": [
+        1.02,
+        1.021
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -2.41
+          ],
+          "hair_scale": [
+            1.02,
+            1.021
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/orc_female/head_bald.png",
+        "offset_px": [
+          93,
+          29
+        ],
+        "size_px": [
+          70,
+          72
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/orc_female_head_bald_mask.png",
+        "size_px": [
+          70,
+          72
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": true
+    },
+    "orc_male": {
+      "hair_translate_px": [
+        -1.0,
+        -2.27
+      ],
+      "hair_scale": [
+        0.982,
+        1.021
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -5.27
+          ],
+          "hair_scale": [
+            0.982,
+            1.021
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/orc_male/head_bald.png",
+        "offset_px": [
+          97,
+          25
+        ],
+        "size_px": [
+          62,
+          75
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/orc_male_head_bald_mask.png",
+        "size_px": [
+          62,
+          75
+        ]
+      },
+      "horns_front": null,
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": true,
+      "bald_uses_default_head": true
+    },
+    "tiefling_female": {
+      "hair_translate_px": [
+        -1.0,
+        0.26
+      ],
+      "hair_scale": [
+        1.02,
+        1.009
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -3.74
+          ],
+          "hair_scale": [
+            1.02,
+            1.009
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/tiefling_female/head_bald.png",
+        "offset_px": [
+          96,
+          28
+        ],
+        "size_px": [
+          63,
+          73
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/tiefling_female_head_bald_mask.png",
+        "size_px": [
+          63,
+          73
+        ]
+      },
+      "horns_front": {
+        "path": "bases/tiefling_female/horns_front.png",
+        "offset_px": [
+          100,
+          22
+        ],
+        "size_px": [
+          55,
+          42
+        ],
+        "group": "hair_front",
+        "pivot_px": [
+          128.0,
+          71.0
+        ]
+      },
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": false,
+      "bald_uses_default_head": true
+    },
+    "tiefling_male": {
+      "hair_translate_px": [
+        -1.0,
+        -0.37
+      ],
+      "hair_scale": [
+        1.02,
+        1.012
+      ],
+      "style_overrides": {
+        "mohawk": {
+          "hair_translate_px": [
+            -1.0,
+            -4.37
+          ],
+          "hair_scale": [
+            1.02,
+            1.012
+          ]
+        }
+      },
+      "head_bald": {
+        "path": "bases/tiefling_male/head_bald.png",
+        "offset_px": [
+          95,
+          28
+        ],
+        "size_px": [
+          66,
+          74
+        ],
+        "pivot_px": [
+          128.0,
+          71.0
+        ],
+        "group": "body_shared"
+      },
+      "head_bald_mask": {
+        "path": "masks/tiefling_male_head_bald_mask.png",
+        "size_px": [
+          66,
+          74
+        ]
+      },
+      "horns_front": {
+        "path": "bases/tiefling_male/horns_front.png",
+        "offset_px": [
+          90,
+          20
+        ],
+        "size_px": [
+          76,
+          38
+        ],
+        "group": "hair_front",
+        "pivot_px": [
+          128.0,
+          71.0
+        ]
+      },
+      "beard_front": null,
+      "beard_front_mask": null,
+      "hood_show_bangs": false,
+      "bald_uses_default_head": true
+    }
+  },
+  "canvas_px": [
+    256,
+    384
+  ]
+}
