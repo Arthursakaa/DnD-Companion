@@ -1,6 +1,7 @@
 package com.dndcompanion.core.data.repository
 
 import com.dndcompanion.core.data.remote.SupabaseClientProvider
+import com.dndcompanion.core.model.AvatarAppearance
 import com.dndcompanion.core.model.CampaignCharacterState
 import com.dndcompanion.core.model.CampaignRole
 import com.dndcompanion.core.model.CharacterProfile
@@ -93,12 +94,18 @@ private data class PlayerInitiativeInsertDto(
 )
 
 @Serializable
+private data class PartyAllyBioDto(
+    @SerialName("avatar_appearance") val avatarAppearance: AvatarAppearance? = null,
+)
+
+@Serializable
 private data class PartyNameDto(
     val id: Long,
     val name: String = "Ally",
     @SerialName("class_name") val className: String = "",
     val species: String = "",
     @SerialName("avatar_preset_id") val avatarPresetId: String = "species_human_card",
+    val bio: PartyAllyBioDto? = null,
 )
 
 data class PlayerAllyCombatSummary(
@@ -107,6 +114,7 @@ data class PlayerAllyCombatSummary(
     val className: String,
     val species: String,
     val avatarPresetId: String,
+    val avatarAppearance: AvatarAppearance = AvatarAppearance(),
 )
 
 data class PlayerCampaignSnapshot(
@@ -279,12 +287,20 @@ class PlayerCampaignRepository(
 
             val partyAllies = visiblePartyStates.map { st ->
                 val p = partyProfiles[st.characterProfileId]
+                val rawApp = p?.bio?.avatarAppearance ?: AvatarAppearance()
+                val resolvedApp = rawApp.copy(
+                    gender = if (rawApp.gender.equals("female", ignoreCase = true)) "female" else "male",
+                    outfitStyle = rawApp.outfitStyle.ifBlank {
+                        p?.className?.lowercase()?.trim().orEmpty().ifBlank { "fighter" }
+                    },
+                )
                 PlayerAllyCombatSummary(
                     state = st,
                     name = p?.name?.ifBlank { "Ally" } ?: "Ally",
                     className = p?.className.orEmpty(),
                     species = p?.species.orEmpty(),
                     avatarPresetId = p?.avatarPresetId ?: "species_human_card",
+                    avatarAppearance = resolvedApp,
                 )
             }
 

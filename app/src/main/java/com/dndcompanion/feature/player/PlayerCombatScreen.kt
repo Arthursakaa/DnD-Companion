@@ -551,19 +551,21 @@ fun PlayerCombatTabContent(
                     horizontalArrangement = Arrangement.spacedBy(DndDimens.md),
                 ) {
                     if (ally != null) {
-                        val artRes = SrdArtMapper.portraitForPreset(
-                            presetId = ally.avatarPresetId,
-                            speciesFallback = ally.species,
-                            classFallback = ally.className,
-                        )
-                        Image(
-                            painter = painterResource(id = artRes),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape),
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            border = BorderStroke(
+                                width = 1.25.dp,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = if (isActive) 0.9f else 0.55f),
+                            ),
+                            modifier = Modifier.size(42.dp),
+                        ) {
+                            Hero2DAvatarPortrait(
+                                species = ally.species,
+                                className = ally.className,
+                                appearance = ally.avatarAppearance,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     } else {
                         val isUnknown = sharedMonster == null || sharedMonster.sharedDisplayName == "Unknown Enemy"
                         val monsterArt = if (!isUnknown && sharedMonster != null) {

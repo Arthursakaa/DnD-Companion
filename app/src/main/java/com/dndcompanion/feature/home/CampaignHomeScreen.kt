@@ -809,6 +809,10 @@ fun CampaignHomeScreen(
     if (showJoinDialog) {
         JoinTableDialog(
             onDismiss = { showJoinDialog = false },
+            onCreateCharacter = {
+                showJoinDialog = false
+                onCreateCharacter()
+            },
             onJoinCampaign = { code, onDone ->
                 scope.launch {
                     campaignRepository.joinCampaignByCode(code).fold(
@@ -2087,6 +2091,7 @@ private fun HostTableDialog(
 @Composable
 private fun JoinTableDialog(
     onDismiss: () -> Unit,
+    onCreateCharacter: () -> Unit,
     onJoinCampaign: (code: String, onDone: (error: String?) -> Unit) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -2258,6 +2263,17 @@ private fun JoinTableDialog(
                         loading = isSubmitting,
                         modifier = Modifier.weight(1.25f),
                     )
+                }
+
+                OutlinedButton(
+                    onClick = onCreateCharacter,
+                    enabled = !isSubmitting,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                ) {
+                    Text("+ Create New Hero First")
                 }
             }
         }

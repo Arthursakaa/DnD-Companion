@@ -26,9 +26,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -97,6 +99,15 @@ fun CharacterPickerScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = onCreateCharacter,
+                        enabled = !isSubmitting,
+                        modifier = Modifier.defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                    ) {
+                        Text("+ New Hero")
                     }
                 },
             )
@@ -221,6 +232,22 @@ fun CharacterPickerScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
+                    }
+                }
+            } else {
+                item(
+                    key = "picker_create_action",
+                    contentType = "create_action",
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    OutlinedButton(
+                        onClick = onCreateCharacter,
+                        enabled = !isSubmitting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = DndDimens.minTouchTarget),
+                    ) {
+                        Text("+ Create New Character")
                     }
                 }
             }
