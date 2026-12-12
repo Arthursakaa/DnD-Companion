@@ -1,5 +1,6 @@
 # GitHub Linguist language statistics overrides
 # Keep Kotlin as the primary detected language in GitHub's repository bar.
+*.sql linguist-detectable=false
 supabase/migrations/0004_seed_srd_5_2_1_monsters.sql linguist-generated=true
 app/src/main/assets/hero_stage/three.min.js linguist-vendored=true
 docs/ux/wireframes/** linguist-documentation=true

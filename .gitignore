@@ -32,3 +32,6 @@ reference/
 
 # Remotion promotional video workspace (kept locally)
 promo-video/
+
+# Local SQL test scripts (kept locally, excluded from GitHub)
+supabase/tests/
