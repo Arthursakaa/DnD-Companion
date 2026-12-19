@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "DndCampaignCompanion"
+rootProject.name = "Rolleum"
 include(":app")

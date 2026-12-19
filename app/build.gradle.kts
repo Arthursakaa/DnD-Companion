@@ -25,7 +25,7 @@ fun String.asBuildConfigString(): String {
 }
 
 android {
-    namespace = "com.dndcompanion"
+    namespace = "com.rolleum"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -33,7 +33,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.dndcompanion"
+        applicationId = "com.rolleum"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
